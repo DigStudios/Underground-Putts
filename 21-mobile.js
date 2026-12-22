@@ -51,7 +51,26 @@ function makeAim() {
   scene.add(group);
   return group;
 }
+let powerBar;
+function showPowerBar(p){
+  if(!powerBar){
+    powerBar=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({transparent:true,opacity:.75,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
+    scene.add(powerBar);
+  }
+  powerBar.visible=state==="aim" && charging && pw>0;
+  if(!powerBar.visible) return;
+  // a strip from the ball along the shot: longer and hotter with more power
+  const dx=Math.sin(aim),dz=-Math.cos(aim),max=.2+2.3*pw;
+  let len=0;
+  while(len<max && insideCourse(p.x+dx*(len+.05),p.z+dz*(len+.05))) len+=.05;
+  powerBar.position.set(p.x,groundAt(p.x,p.z).y+.008,p.z);
+  powerBar.rotation.y=-aim;
+  powerBar.scale.set(.09,1,Math.max(.05,len));
+  powerBar.material.color.setHex(pw<.5?0x4dffe3:pw<.8?0xffdf46:0xff6647);
+}
 function aimDots(p) {
+  showPowerBar(p);
   arrow.visible=state==="aim";
   if(!arrow.visible) return;
   const step=clamp((dist(p)-.33)/16,.055,.30),dx=Math.sin(aim),dz=-Math.cos(aim);
@@ -71,7 +90,19 @@ function aimDots(p) {
   });
 }
 let camBack=2.2,camUp=1.25;
+let intro=0;
+const introBuild=build;
+build=function(h){introBuild(h);intro=SET.calm?0:1;};
 function followBall(p,dt){
+  if(intro>0 && !charging && state==="aim"){
+    intro-=dt/2.2;
+    const last=hole.way.length-1, e=Math.max(0,intro)**1.3, i=Math.round(e*last);
+    const q=hole.way[i], fx=Math.sin(q.a), fz=-Math.cos(q.a);
+    camera.position.set(q.x-fx*(2+e),1.5+2.2*e,q.z-fz*(2+e));
+    camera.lookAt(q.x+fx*1.5,0,q.z+fz*1.5);
+    return;
+  }
+  intro=0;
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
   const drop=p.cup && (p.done || p.y<-BALL);
   const target=drop?1:dist(p)<3.6?.44*clamp(1-(dist(p)-.4)/3.2,0,1):0;

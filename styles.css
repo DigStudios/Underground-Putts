@@ -355,3 +355,6 @@ body.contrast .card button{background:black;color:white}
 .score th,.score td{padding:5px 1px;font-size:12px}.score i{min-width:17px}.menu .card,#pc{padding-left:12px;padding-right:12px}
 
 #hit{font-family:system-ui,sans-serif;font-size:19px}
+
+select{width:100%;padding:10px;margin:8px 0;border-radius:12px;font:800 16px system-ui}
+.menu h1{font-size:34px}

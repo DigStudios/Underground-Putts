@@ -50,7 +50,7 @@ function nextTurn() {
 function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong>${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
-  $("conditions").textContent=`Caves · ${hole.name}`;
+  $("conditions").textContent=`${COURSES[COURSE].name} · ${hole.name}`;
   if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,me:q===p})));
 }
 const rel = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "E");
@@ -86,7 +86,7 @@ function endHole() {
 function scores(auto) {
   const last = H >= N - 1;
   panel(
-    (auto && last ? "<h2>Caves complete</h2>" : holeTitle()) + card(P) +
+    (auto && last ? `<h2>${COURSES[COURSE].name} complete</h2>` : holeTitle()) + card(P) +
       (auto ? `<button class="go" data-go>${last ? "Back to menu" : "Next hole"}</button>` : '<button id="x">Close</button>'),
     auto ? () => { if (last) showSetup(); else { H++; load(); } } : null,
   );

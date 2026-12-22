@@ -1,7 +1,7 @@
 // Plays every hole with the real physics: a simple bot must finish each one.
 const assert=require("assert"), sim=require("./sim")();
-for(let i=0;i<9;i++){
-  const h=sim.course(i,0);
+for(const C of process.argv[2]?[+process.argv[2]]:[0,1,2,3]) for(let i=+process.argv[3]||0;i<9;i++){
+  const h=sim.course(i,0,C);
   const inside=(x,z)=>h.rails.reduce((c,r)=>(r.z>z)!==(r.bz>z)&&x<r.x+(z-r.z)*(r.bx-r.x)/(r.bz-r.z)?!c:c,false);
   const roll=(from,a,pw)=>{
     const p={...from,vx:0,vy:0,vz:0,st:from.st||0,done:false,moving:false,cup:false,air:false,n:0};

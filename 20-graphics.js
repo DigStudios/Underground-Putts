@@ -24,7 +24,7 @@ function add(geo, m, x, y, z, parent = world, shadow = true) {
 }
 // A single static triangle batch for the rock faces, timberwork, crystals
 // and lights. The scenery never changes the playable surface.
-let flag,pole,clock=0,sparks,halos;
+let flag,pole,clock=0,sparks,halos,water,falls,bars=[];
 function batch(){
   const pos=[], rgb=[];
   function tri(a,b,c,ca,cb=ca,cc=ca){
@@ -52,11 +52,29 @@ function batch(){
   }
   return {tri,solid,mesh};
 }
+// split triangles until they are small enough to bend over the mounds
+function fine(g){
+  const flatGeo=g.index?g.toNonIndexed():g, v=flatGeo.attributes.position, out=[];
+  const split=(a,b,c,n)=>{
+    const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]), e=[d(a,b),d(b,c),d(c,a)], m=Math.max(...e);
+    if(m<.35||n>14){out.push(...a,0,...b,0,...c,0);return;}
+    const k=e.indexOf(m), [p,q,r]=k===0?[a,b,c]:k===1?[b,c,a]:[c,a,b], mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+    split(p,mid,r,n+1);split(mid,q,r,n+1);
+  };
+  for(let i=0;i<v.count;i+=3) split(...[0,1,2].map(j=>[v.getX(i+j),v.getY(i+j)]),0);
+  const res=new THREE.BufferGeometry();
+  res.setAttribute("position",new THREE.Float32BufferAttribute(out,3));
+  res.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(out.length/3*2),2));
+  g.dispose();flatGeo.dispose();
+  return res;
+}
 function felt(h){
+  const T=THEMES[COURSE];
   // ShapeGeometry uses (x,-z) in local space. The outline exactly matches
   // the inside rail edges, including the four chamfered end corners.
   const shape=new THREE.Shape(h.points.map(([x,z])=>new THREE.Vector2(x,-z)));
-  const geo=new THREE.ShapeGeometry(shape), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
+  for(const q of h.islands) shape.holes.push(new THREE.Path(q.map(([x,z])=>new THREE.Vector2(x,-z))));
+  const geo=fine(new THREE.ShapeGeometry(shape)), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
   const a=geo.attributes.position, uv=geo.attributes.uv;
   for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
@@ -64,9 +82,9 @@ function felt(h){
   c.width=Math.ceil(W*ppm); c.height=Math.ceil(D*ppm);
   const ctx=c.getContext("2d"),rand=rng(8873);
   ctx.scale(c.width/W,c.height/D);ctx.translate(-X0,-h.zmin);
-  ctx.fillStyle="#258962";ctx.fillRect(X0,h.zmin,W,D);
+  ctx.fillStyle=T.turf[0];ctx.fillRect(X0,h.zmin,W,D);
   for(let i=Math.floor(X0/.83);i*.83<h.xmax;i++)for(let j=Math.floor(h.zmin/.83);j*.83<h.zmax;j++){
-    ctx.fillStyle=(i+j)&1?"#43b679":"#37aa71";
+    ctx.fillStyle=(i+j)&1?T.turf[1]:T.turf[2];
     ctx.fillRect(i*.83,j*.83,.84,.84);
   }
   for(let i=0;i<46000;i++){
@@ -77,6 +95,12 @@ function felt(h){
     const g=ctx.createRadialGradient(x,z,0,x,z,r);
     g.addColorStop(0,col);g.addColorStop(1,"#092e3100");
     ctx.fillStyle=g;ctx.fillRect(x-r,z-r,r*2,r*2);
+  }
+  // bake light and shade so mounds and dips read clearly
+  for(const q of h.hills){
+    const up=q.h>0;
+    light(q.x-.35,q.z+(up?-.35:.35),q.R*.8,up?"#f2ffb070":"#04202470");
+    light(q.x+.35,q.z+(up?.45:-.45),q.R*.8,up?"#04202460":"#f2ffb055");
   }
   h.way.forEach((q,i)=>i%7===0&&light(q.x,q.z,2.4,"#d6ff8620"));
   light(h.cup.x,h.cup.z,2.8,"#d6ff862d");
@@ -99,6 +123,7 @@ function felt(h){
     for(const s of [-1.3,1.3]){ctx.beginPath();ctx.moveTo(s-.09,.08);ctx.lineTo(s,0);ctx.lineTo(s+.09,.08);ctx.stroke();}
     ctx.restore();
   });
+  for(let i=0;i<a.count;i++) a.setZ(i,H0(a.getX(i),-a.getY(i)));
   const map=new THREE.CanvasTexture(c);
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const turf=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
@@ -149,7 +174,17 @@ function build(h) {
   // Dark mineral pool below the raised lane, rock walls and vaulted ceiling.
   box(cx,-.79,cz,W+12,.16,D+12,0x103956);
   box(cx,8,cz,W+12,1,D+12,0x161634);
-  const stones=[0x393460,0x34315c,0x413869,0x262850,0x20203f,0x534775];
+  const T=THEMES[COURSE], stones=T.rock;
+  scene.background.set(T.sky);scene.fog.color.set(T.sky);
+  bars=[];
+  for(const o of h.obs){
+    const turn=-Math.atan2(o.rz,o.rx), look=(c,a=1)=>new THREE.MeshBasicMaterial({color:c,transparent:a<1,opacity:a,depthWrite:a===1});
+    const pad=(w,d,c,a,y=.012)=>{const m=add(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),look(c,a),o.x,y,o.z);m.rotation.y=turn;};
+    if(o.k==="b") bars.push([o,add(new THREE.BoxGeometry(.9,.3,.24),look(0xffb13b),o.x,.15,o.z)]),bars.at(-1)[1].rotation.y=turn;
+    else if(o.k==="h") add(new THREE.CircleGeometry(.55,32).rotateX(-Math.PI/2),look(T.danger),o.x,.014,o.z);
+    else if(o.k==="f") pad(HW*2,1.1,0xffffff,.28);
+    else {pad(1.2,1.4,0x1d2a33,.85);for(const s of [-.4,0,.4]){const m=add(new THREE.CircleGeometry(.2,3),look(0xffe04a),o.x+o.fx*s,.02,o.z+o.fz*s);m.rotation.set(-Math.PI/2,0,Math.atan2(-o.fz,o.fx));}}
+  }
   const wall=(x,z)=>{for(let k=0;k<4;k++)stone(x,k*2.05,z,1.65+rand()*.7,2+rand()*.7,1.7+rand()*.65,stones[Math.floor(rand()*6)]);};
   for(let x=cx-W/2;x<=cx+W/2;x+=1.6){wall(x,cz-D/2);wall(x,cz+D/2);}
   for(let z=cz-D/2;z<=cz+D/2;z+=1.8){wall(cx-W/2,z);wall(cx+W/2,z);}
@@ -183,6 +218,20 @@ function build(h) {
     b(0,4.53,2*X+.86,.46,.62,0x864731);
     for(let j=1;j<10;j+=2)b((j/10-.5)*X*1.8,4.2-.4*Math.sin(j*Math.PI/10),.09,.14,.09,0xffcc67,0,0,false);
   }
+  for(const q of h.islands){
+    const x=(q[0][0]+q[2][0])/2, z=(q[0][1]+q[2][1])/2;
+    stone(x,.02,z,.2,.3,.3,0x534775);cluster(x,.1,z,.7,true);
+  }
+  const ripples=(key,rx,ry,base,line)=>paint(key,256,(ctx,s)=>{
+    ctx.fillStyle=base;ctx.fillRect(0,0,s,s);ctx.strokeStyle=line;ctx.lineWidth=2;
+    const r=rng(42);
+    for(let i=0;i<70;i++){const x=r()*s,y=r()*s,l=10+r()*34;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+l/2,y-5,x+l,y);ctx.stroke();}
+  },rx,ry);
+  water=ripples("lake"+COURSE,(W+12)/5,(D+12)/5,T.pool,T.foam);
+  add(new THREE.PlaneGeometry(W+12,D+12).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:water}),cx,-.66,cz);
+  falls=ripples("falls"+COURSE,1,3,COURSE===3?"#d8480c":"#2b93bd","#e8ffffaa");falls.rotation=Math.PI/2;
+  for(const side of COURSE===1?[]:[-1,1])
+    add(new THREE.PlaneGeometry(1.7,8),new THREE.MeshBasicMaterial({map:falls,transparent:true,opacity:.8}),cx+side*W*.27,3.2,cz-D/2+2);
   // A tunnel behind the flag provides a clear dark silhouette.
   const end={x:h.line.at(-1)[0],z:h.line.at(-1)[1],a:h.way.at(-1).a};
   const arch=(u,y,f,w,t,d,color,rz=0)=>{const [x,z]=at(end,u,f);box(x,y,z,w,t,d,color,-end.a,rz);};
@@ -195,8 +244,10 @@ function build(h) {
   }
   // Gold-trimmed wooden cushions, built as continuous mitred strips so
   // neighbouring segments never overlap (overlaps shimmer while moving).
-  const R=h.rails, miter=R.map((r,i)=>{
-    const q=R[(i+R.length-1)%R.length];
+  const R=h.rails;
+  const near=(i,d)=>{const loop=R.filter(r=>r.loop===R[i].loop), k=loop.indexOf(R[i]);return R.indexOf(loop[(k+d+loop.length)%loop.length]);};
+  const miter=R.map((r,i)=>{
+    const q=R[near(i,-1)];
     let x=-(r.nx+q.nx), z=-(r.nz+q.nz);
     const m=Math.hypot(x,z)||1; x/=m; z/=m;
     const k=1/Math.max(.5,-(x*r.nx+z*r.nz));
@@ -206,13 +257,19 @@ function build(h) {
   function strip(y0,y1,inner,outer,color,lit=true){
     const base=new THREE.Color(color);
     R.forEach((r,i)=>{
-      const j=(i+1)%R.length;
-      const P=(k,o,y)=>[R[k].x+miter[k][0]*o,y,R[k].z+miter[k][1]*o];
+      const j=near(i,1), n=Math.max(1,Math.ceil(r.len/.4));
+      const at=(s,o,y)=>{
+        const x=r.x+(r.bx-r.x)*s, z=r.z+(r.bz-r.z)*s;
+        return [x+(miter[i][0]*(1-s)+miter[j][0]*s)*o, y+H0(x,z), z+(miter[i][1]*(1-s)+miter[j][1]*s)*o];
+      };
       const tone=v=>base.clone().multiplyScalar(lit?v:1);
       const quad=(a,b,c,d,col)=>{trim.tri(a,b,c,col);trim.tri(a,c,d,col);};
-      quad(P(i,inner,y0),P(j,inner,y0),P(j,inner,y1),P(i,inner,y1),tone(.9+.1*r.nx));
-      quad(P(i,outer,y0),P(j,outer,y0),P(j,outer,y1),P(i,outer,y1),tone(.75));
-      quad(P(i,inner,y1),P(j,inner,y1),P(j,outer,y1),P(i,outer,y1),tone(1.09));
+      for(let k=0;k<n;k++){
+        const s=k/n, e=(k+1)/n;
+        quad(at(s,inner,y0),at(e,inner,y0),at(e,inner,y1),at(s,inner,y1),tone(.9+.1*r.nx));
+        quad(at(s,outer,y0),at(e,outer,y0),at(e,outer,y1),at(s,outer,y1),tone(.75));
+        quad(at(s,inner,y1),at(e,inner,y1),at(e,outer,y1),at(s,outer,y1),tone(1.09));
+      }
     });
   }
   strip(-.775,.046,0,.23,0x753e34);
@@ -224,7 +281,7 @@ function build(h) {
   let walked=0;
   for(const r of R){
     for(let s=(1.42-walked%1.42)%1.42;s<r.len;s+=1.42){
-      const post=(y,pad,len,t,d,color)=>trim.solid(cube,r.x+r.tx*s-r.nx*pad,y,r.z+r.tz*s-r.nz*pad,0,-Math.atan2(r.tz,r.tx),0,len,t,d,color);
+      const post=(y,pad,len,t,d,color)=>trim.solid(cube,r.x+r.tx*s-r.nx*pad,y+H0(r.x+r.tx*s,r.z+r.tz*s),r.z+r.tz*s-r.nz*pad,0,-Math.atan2(r.tz,r.tx),0,len,t,d,color);
       post(.155,.125,.092,.33,.28,0x453148);
       post(.327,.125,.055,.012,.21,0xd89550);
     }
@@ -266,6 +323,8 @@ function build(h) {
   flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),h.cup.x,1.52,h.cup.z);
 }
 function animateCavern(){
+  for(const [o,m] of bars){const [x,z]=barAt(o);m.position.x=x;m.position.z=z;}
+  if(!SET.calm){water.offset.set(clock*.015,clock*.03);falls.offset.x=clock*.6;}
   sparks.position.y=SET.calm?0:Math.sin(clock*.67)*.14;
   halos.material.opacity=SET.calm?.78:.78+.06*Math.sin(clock*2.3);
 }

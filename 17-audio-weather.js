@@ -24,8 +24,8 @@ addEventListener("pointerdown", startAudio);
 addEventListener("keydown", startAudio);
 
 function applyWeather() {
-  scene.background.set(0x19162f);
-  scene.fog.color.set(0x19162f);
+  scene.background.set(THEMES[COURSE].sky);
+  scene.fog.color.set(THEMES[COURSE].sky);
 }
 const baseLoad = load;
 load = function () { baseLoad(); applyWeather(); };

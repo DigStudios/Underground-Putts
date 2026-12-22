@@ -26,7 +26,7 @@ const holeMsg = (r) => ({ t: "hole", H: r.H, set: r.set, seed: r.seed, round: r.
 
 function loadHole(r, i) {
   r.H = i; r.phase = "play"; r.go = Date.now() + COUNT_MS; r.end = r.go + HOLE_MS;
-  r.sim.course(i, r.seed);
+  r.sim.course(i, r.seed, r.set.course);
   r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: false, moving: false, cup: false, air: false, rest: 0, time: 0, shot: { x: 0, z: 0 } }));
   let k = 0; // spread the balls out on the tee, two rows of six
   r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
@@ -34,7 +34,7 @@ function loadHole(r, i) {
 }
 function finishHole(r) {
   r.phase = "between";
-  r.players.forEach((p) => { p.sc[r.H] = p.done ? p.st + (r.set.mode == "speed" ? Math.floor(p.time0 / 10) : 0) : 8; p.moving = false; });
+  r.players.forEach((p) => { p.sc[r.H] = p.done ? p.st : 8; p.moving = false; });
   snapshot(r);
   const last = r.H >= r.set.holes - 1;
   if (last) r.phase = "end";
@@ -88,9 +88,9 @@ function step(r) {
   // shots can otherwise cross an entire ball diameter in one server tick.
   const parts=r.set.collide && r.players.size>1 ? 4 : 1;
   for(const p of r.players.values()){
-    if(!p.done) p.time0=(now-r.go)/1000;
     if(p.moving) p.n++;
   }
+  r.sim.clock((now-r.go)/1000);
   for(let i=0;i<parts;i++){
     let active=false;
     for(const p of r.players.values()) if(p.moving) {
@@ -176,7 +176,7 @@ wss.on("connection", (ws) => {
         p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw);
       }
     } else if (m.t == "set" && host && r.phase == "lobby") {
-      r.set = { holes: 9, mode: "stroke", collide: !!m.collide, course: 0 };
+      r.set = { holes: 9, mode: "stroke", collide: !!m.collide, course: [0,1,2,3].includes(m.course) ? m.course : 0 };
 
       info(r);
     } else if (m.t == "start" && host && (r.phase == "lobby" || r.phase == "end")) {

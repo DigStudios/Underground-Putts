@@ -68,10 +68,10 @@ function lobbyView() {
   netView(`<h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
   ${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${p.on ? "" : " · reconnecting"}</div>`).join("")}
   <div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  <div class="courseName"><b>Caves</b><span>9 holes · Par 17</span></div>
+  <div class="courseName"><select id="cs" ${dis}>${COURSES.map((c,i)=>`<option value="${i}" ${i===(s.course||0)?"selected":""}>${c.name}</option>`).join("")}</select><span>9 holes · Par 17</span></div>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   ${host ? '<button class="go" data-a="start">Start match</button>' : "<p>Waiting for the host…</p>"}<button data-a="leave">Leave</button>`);
-  $("sc").onchange=()=>out({t:"set",collide:$("sc").checked});
+  $("sc").onchange=$("cs").onchange=()=>out({t:"set",collide:$("sc").checked,course:+$("cs").value});
 }
 box.onclick = (e) => {
   const a = e.target.dataset.a, code = e.target.dataset.code;
@@ -141,7 +141,7 @@ function onMsg(m) {
     net.on = true; net.round = m.round; net.left = m.left; net.spec = 0; net.shown = null;
     charging = false; pw = 0; box.hidden = true; $("panel").hidden = true;
     clearBalls(); H = m.H; N = m.set.holes; 
-    hole = mkHole(H); build(hole); applyWeather(); sync();
+    setCourse(m.set.course||0); hole = mkHole(H); build(hole); applyWeather(); sync();
     net.me.k = net.lastK || 0;
     net.buf = []; net.goAt = performance.now() + m.wait; net.acc = 0;
     P.forEach((q, i) => { q.x = (i % 6 - (Math.min(P.length, 6) - 1) / 2) * .4; q.z = Math.floor(i / 6) * .36; q.ox = q.oz = 0; });
@@ -153,7 +153,7 @@ function onMsg(m) {
 function results(last) {
   charging = false; state = "watch"; pw = 0; countdown.textContent = "";
   const host = net.room.host == net.id;
-  $("pc").innerHTML = (last ? "<h2>Caves complete</h2>" : holeTitle()) + card(P) +
+  $("pc").innerHTML = (last ? `<h2>${COURSES[COURSE].name} complete</h2>` : holeTitle()) + card(P) +
     (!last ? "<p>Next hole starts shortly…</p>" : host ? '<button class="go" data-n="start">Rematch</button><button data-n="lobby">Return to lobby</button>' : "<p>Waiting for the host…</p>") +
     (last ? '<button data-n="leave">Leave</button>' : "");
   $("panel").hidden = false;
@@ -208,6 +208,7 @@ function interpolate() {
   });
 }
 function predict(dt) {
+  obsNow=Math.max(0,(performance.now()-net.goAt)/1000);
   const p = net.me;
   for (net.acc += dt; net.acc >= 1 / 60; net.acc -= 1 / 60) {
     if (!p.moving) continue;

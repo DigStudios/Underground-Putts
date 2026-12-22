@@ -30,6 +30,7 @@ function init() {
 function tick(dt) {
   const p = P[turn];
   if (!p || state == "menu") return;
+  if(!net.on) obsNow+=dt;
   if (state == "aim" || state == "roll") {
     p.th += dt;
   }

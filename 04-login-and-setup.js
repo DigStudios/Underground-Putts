@@ -1,5 +1,6 @@
 // 04-login-and-setup.js - Main menu with a tappable map of every hole
-let picked=0;
+let picked=0, chosen=0;
+$("course").onchange=()=>{chosen=+$("course").value;picked=0;showSetup();practiceView(true);};
 function holeMap(i){
   const h=mkHole(i), pad=.6;
   return `<svg viewBox="${h.xmin-pad} ${h.zmin-pad} ${h.xmax-h.xmin+2*pad} ${h.zmax-h.zmin+2*pad}" aria-hidden="true">
@@ -21,6 +22,8 @@ $("back").onclick = () => practiceView(false);
 function showSetup() {
   practiceView(false);
   state = "menu"; began = false;
+  setCourse(chosen);
+  $("course").innerHTML=COURSES.map((c,i)=>`<option value="${i}" ${i===chosen?"selected":""}>${c.name}</option>`).join("");
   $("setup").hidden = false;
   $("hud").hidden = $("ctl").hidden = $("lb").hidden = true;
   $("holes").innerHTML=HOLES.map((h,i)=>`<button aria-label="Hole ${i+1}, ${h.name}">${holeMap(i)}<span>${i+1}</span></button>`).join("");
