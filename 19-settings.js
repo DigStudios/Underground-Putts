@@ -27,7 +27,7 @@ function matchMenu(){
   resetControls();
   panel(`<div class="pauseMenu">
     <div class="menuKicker"><i></i> ${net.on?"ONLINE MATCH":"LOCAL PLAY"}</div>
-    <h2>Crystal Hollow</h2>
+    <h2>${hole.name}</h2>
     <p>${net.on?"The match timer keeps running.":"Game paused"}</p>
     <button id="resume" class="go">Resume</button>
     <button id="gameSettings">Settings</button>
@@ -49,10 +49,5 @@ addEventListener("keydown",e=>{
   else if($("x"))$("x").click();
 });
 
-[["Ranked", ladder], ["Settings", settings]].forEach(([label, fn]) => {
-  const b = document.createElement("button");
-  b.textContent = label;
-  b.onclick = fn;
-  $("rm1").parentNode.insertBefore(b, $("rm1"));
-});
+$("set").onclick=()=>settings();
 addEventListener("load", applySettings);

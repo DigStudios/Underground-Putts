@@ -1,53 +1,34 @@
-// 04-login-and-setup.js - Log in, create account, player setup screen
-function msg(t) {
-  $("lm").textContent = t;
+// 04-login-and-setup.js - Main menu with a tappable map of every hole
+let picked=0;
+function holeMap(i){
+  const h=mkHole(i), pad=.6;
+  return `<svg viewBox="${h.xmin-pad} ${h.zmin-pad} ${h.xmax-h.xmin+2*pad} ${h.zmax-h.zmin+2*pad}" aria-hidden="true">
+    <polygon points="${h.points.join(" ")}" fill="#3fae75" stroke="#ee995a" stroke-width=".42" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r=".42" fill="#fff"/><circle cx="${h.cup.x}" cy="${h.cup.z}" r=".48" fill="#0b2a22"/>
+    <path d="M${h.cup.x} ${h.cup.z}v-2l1.3.45-1.3.45" stroke="#fff" stroke-width=".18" fill="#ff5151"/></svg>`;
 }
-async function auth(create) {
-  const n = $("un").value.trim(),
-    p = $("pw").value;
-  if (!n || p.length < 4) return msg("Enter a name and a PIN of 4+ characters.");
-  const U = ls("bg_users", {}),
-    k = n.toLowerCase(),
-    h = await hash(k + ":" + p);
-  if (create) {
-    if (U[k]) return msg("That name is taken.");
-    U[k] = { name: n, h, best: null, rounds: 0, aces: 0 };
-    sv("bg_users", U);
-  } else if (!U[k] || U[k].h !== h) return msg("Wrong name or PIN.");
-  me = k;
-  sv("bg_me", k);
-  msg("");
-  cloudSync(k);
-  $("login").hidden = true;
-  setupList = [{ name: U[k].name, acct: k }];
-  showSetup();
+function pick(i){
+  picked=i;
+  const h=HOLES[i];
+  $("preview").innerHTML=holeMap(i)+`<div><b>${i+1}. ${h.name}</b><span>Par ${h.par}</span></div>`;
+  [...$("holes").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
 }
 function showSetup() {
-  state = "menu";
-  began = false;
-  $("lb").hidden = true;
+  state = "menu"; began = false;
   $("setup").hidden = false;
-  $("hud").hidden = $("ctl").hidden = true;
-  $("plist").innerHTML = setupList
-    .map(
-      (p, i) =>
-        `<div class="pl"><span class="dot" style="background:${COL[i]}"></span>${esc(p.name)}${p.acct ? " (you)" : " (guest)"}</div>`,
-    )
-    .join("");
+  $("hud").hidden = $("ctl").hidden = $("lb").hidden = true;
+  $("holes").innerHTML=HOLES.map((h,i)=>`<button aria-label="Hole ${i+1}, ${h.name}">${holeMap(i)}<span>${i+1}</span></button>`).join("");
+  [...$("holes").children].forEach((b,i)=>b.onclick=()=>pick(i));
+  pick(picked);
+  $("plist").innerHTML = setupList.slice(1).map((p)=>`<div class="pl">${esc(p.name)}</div>`).join("");
 }
-$("bl").onclick = () => auth(false);
-$("bc").onclick = () => auth(true);
+function takeName(){
+  const n=$("un").value.trim().slice(0,14) || "Golfer";
+  sv("bg_name",n); me=n;
+  setupList=[{name:n},...setupList.slice(1)];
+}
 $("ga").onclick = () => {
   const n = $("gn").value.trim();
-  if (n && setupList.length < 6) {
-    setupList.push({ name: n });
-    $("gn").value = "";
-    showSetup();
-  }
+  if (n && setupList.length < 6) { takeName(); setupList.push({ name: n }); $("gn").value = ""; showSetup(); }
 };
-$("lo").onclick = () => {
-  me = null;
-  $("setup").hidden = true;
-  $("login").hidden = false;
-};
-$("rm1").onclick = () => panel(roadHtml());
+$("start").onclick = () => { takeName(); N = HOLES.length; begin(); };

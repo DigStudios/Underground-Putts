@@ -1,5 +1,3 @@
-const mobileGPU=matchMedia("(pointer:coarse)").matches || innerWidth<700;
-let simLeft=0;
 // 16-main-loop.js - Starts 3D, camera, draws every frame
 function init() {
   renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !mobileGPU, stencil:true });
@@ -34,8 +32,6 @@ function tick(dt) {
   if (!p || state == "menu") return;
   if (state == "aim" || state == "roll") {
     p.th += dt;
-    const e = MODE == "speed" && $("tm");
-    if (e) e.textContent = `Time ${Math.floor(p.th)}s (+${Math.floor(p.th / 10)})`;
   }
   if (state == "aim") {
     if (keys.ArrowLeft || keys.a) aim -= 1.3 * dt;
@@ -49,34 +45,6 @@ function tick(dt) {
     updateBall(q,q===p);
     q.g.visible=q===p || (!q.done && Math.hypot(q.x-p.x,q.z-p.z)>.21);
   });
-  if (online && R) {
-    const now = performance.now();
-    if (now - lastP > 180) {
-      lastP = now;
-      pres({ h: H, s: p.st, x: +p.x.toFixed(2), z: +p.z.toFixed(2), t: p.sc, d: p.done });
-      board();
-    }
-    const seen = {};
-    R.peers().forEach((q) => {
-      const e = q.presence;
-      if (q.isMe || !e || e.h !== H) return;
-      seen[q.peer] = 1;
-      let g = ghosts[q.peer];
-      if (!g) {
-        g = ghosts[q.peer] = ball(COL[ci(e.n)], e.k);
-        scene.add(g);
-      }
-      g.visible = true;
-      const k = Math.min(1, dt * 8);
-      g.position.x += ((+e.x || 0) - g.position.x) * k;
-      g.position.z += ((+e.z || 0) - g.position.z) * k;
-      g.position.y = BALL+groundAt(g.position.x,g.position.z).floor;
-    });
-    Object.keys(ghosts).forEach((k) => {
-      if (!seen[k]) ghosts[k].visible = false;
-    });
-  }
-  trail(p, state == "roll");
   const wd = $("wd");
   if (wd && hole.ws) wd.style.transform = `rotate(${hole.wa - camHead}rad)`;
   const d=$("distance");
@@ -99,9 +67,6 @@ window.addEventListener("load", () => {
     return;
   }
   init();
-  const k = ls("bg_me", null),
-    U = ls("bg_users", {});
-  if (k && U[k]) {
-    $("un").value = U[k].name;
-  }
+  $("un").value = ls("bg_name", "");
+  showSetup();
 });

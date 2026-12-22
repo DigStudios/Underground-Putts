@@ -339,3 +339,33 @@ input,select{background:#1d1c37;box-shadow:none}
   .pauseMenu button{padding:8px 10px}
 }
 body.contrast .card button{background:black;color:white}
+
+/* Caves menu and leaderboard */
+.menu{width:min(440px,100%);max-height:96dvh;overflow:auto;text-align:center}
+.menu h1{margin:0;font-size:52px;line-height:1;color:#ffdf89;text-shadow:0 4px 0 #753e34}
+.menu p{margin:4px 0 10px}
+#preview{background:linear-gradient(#161330,#373460);border-radius:18px;padding:10px;border:3px solid #f7a94e}
+#preview svg{width:100%;height:170px}
+#preview div{display:flex;justify-content:space-between;font-weight:800}
+#holes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#holes button{position:relative;margin:0;padding:6px;background:#262850;border:2px solid #534775;border-radius:12px;transition:transform .12s}
+#holes button:active{transform:scale(.94)}
+#holes button[aria-pressed=true]{border-color:#ffd23f;background:#413869}
+#holes svg{width:100%;height:58px;display:block}
+#holes span{position:absolute;top:3px;left:7px;font-weight:900;color:#fff}
+#lb{min-width:170px}
+.lbHead{font-weight:900;color:#ffdf89}
+.lbRow{display:grid;grid-template-columns:1fr auto 28px;gap:8px;text-align:left}
+.lbRow.me{color:#ffd23f}
+.lbRow b{text-align:right}
+.cardScroll{overflow-x:auto;margin:8px 0}
+.score{border-collapse:collapse;width:100%;font-size:13px}
+.score th,.score td{padding:5px 4px;border-bottom:1px solid #ffffff22;text-align:center;white-space:nowrap}
+.score th:first-child{text-align:left;position:sticky;left:0;background:#102d3b}
+.score .par{opacity:.65}
+.score .cur{background:#ffd23f33}
+.score i{font-style:normal;display:inline-block;min-width:20px;border-radius:10px}
+.score .ace{background:#ffd23f;color:#222}
+.score .under{background:#2f9e6b}
+.score .over{background:#b4483f}
+.score th,.score td{padding:5px 1px;font-size:12px}.score i{min-width:17px}.menu .card,#pc{padding-left:12px;padding-right:12px}

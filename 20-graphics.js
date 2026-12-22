@@ -57,28 +57,30 @@ function felt(h){
   // ShapeGeometry uses (x,-z) in local space. The outline exactly matches
   // the inside rail edges, including the four chamfered end corners.
   const shape=new THREE.Shape(h.points.map(([x,z])=>new THREE.Vector2(x,-z)));
-  const geo=new THREE.ShapeGeometry(shape), D=h.zmax-h.zmin, W=2*h.hw;
+  const geo=new THREE.ShapeGeometry(shape), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
   const a=geo.attributes.position, uv=geo.attributes.uv;
-  for(let i=0;i<a.count;i++) uv.setXY(i,a.getX(i)/W+.5,(a.getY(i)+h.zmax)/D);
+  for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
-  c.width=768; c.height=2048;
+  const ppm=Math.min(150,2048/Math.max(W,D));
+  c.width=Math.ceil(W*ppm); c.height=Math.ceil(D*ppm);
   const ctx=c.getContext("2d"),rand=rng(8873);
-  ctx.scale(c.width/W,c.height/D);ctx.translate(h.hw,-h.zmin);
-  ctx.fillStyle="#258962";ctx.fillRect(-h.hw,h.zmin,W,D);
-  for(let i=-6;i<6;i++)for(let j=-18;j<=2;j++){
-    ctx.fillStyle=(i+j)%2?"#43b679":"#37aa71";
+  ctx.scale(c.width/W,c.height/D);ctx.translate(-X0,-h.zmin);
+  ctx.fillStyle="#258962";ctx.fillRect(X0,h.zmin,W,D);
+  for(let i=Math.floor(X0/.83);i*.83<h.xmax;i++)for(let j=Math.floor(h.zmin/.83);j*.83<h.zmax;j++){
+    ctx.fillStyle=(i+j)&1?"#43b679":"#37aa71";
     ctx.fillRect(i*.83,j*.83,.84,.84);
   }
   for(let i=0;i<46000;i++){
     ctx.fillStyle=i%2?"#09312012":"#fffdbc18";
-    ctx.fillRect(rand()*W-h.hw,rand()*D+h.zmin,.009,.019);
+    ctx.fillRect(rand()*W+X0,rand()*D+h.zmin,.009,.019);
   }
   function light(x,z,r,col) {
     const g=ctx.createRadialGradient(x,z,0,x,z,r);
     g.addColorStop(0,col);g.addColorStop(1,"#092e3100");
     ctx.fillStyle=g;ctx.fillRect(x-r,z-r,r*2,r*2);
   }
-  for(const z of [0,-3.7,-7.2,-10.35])light(0,z,2.8,"#d6ff862d");
+  h.way.forEach((q,i)=>i%7===0&&light(q.x,q.z,2.4,"#d6ff8620"));
+  light(h.cup.x,h.cup.z,2.8,"#d6ff862d");
   for(const r of h.rails){
     ctx.save();ctx.translate(r.x,r.z);ctx.rotate(Math.atan2(r.tz,r.tx));
     const shade=ctx.createLinearGradient(0,0,0,.46);
@@ -91,10 +93,13 @@ function felt(h){
   ctx.beginPath();ctx.arc(0,0,.39,0,Math.PI*2);ctx.stroke();
   for(const side of [-1,1]){
     ctx.beginPath();ctx.moveTo(side*.52,0);ctx.lineTo(side*1.14,0);ctx.stroke();
-    for(const z of [-2.4,-5.5,-8.5]) {
-      ctx.beginPath();ctx.moveTo(side*1.37,z+.09);ctx.lineTo(side*1.29,z);ctx.lineTo(side*1.37,z-.09);ctx.stroke();
-    }
   }
+  h.way.forEach((q,i)=>{
+    if(i<6 || i%6 || Math.hypot(q.x-h.cup.x,q.z-h.cup.z)<2)return;
+    ctx.save();ctx.translate(q.x,q.z);ctx.rotate(q.a);
+    for(const s of [-1.3,1.3]){ctx.beginPath();ctx.moveTo(s-.09,.08);ctx.lineTo(s,0);ctx.lineTo(s+.09,.08);ctx.stroke();}
+    ctx.restore();
+  });
   const map=new THREE.CanvasTexture(c);
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const turf=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
@@ -140,74 +145,57 @@ function build(h) {
     box(x,y+.26,z,.035,.17,.035,0xc88b48);
     lights.push([x,y,z+.09,0xff9028]);
   }
+  const cx=(h.xmin+h.xmax)/2, cz=(h.zmin+h.zmax)/2, W=h.xmax-h.xmin+14, D=h.zmax-h.zmin+16;
+  // distance from a spot to the middle of the lane, so props never block it
+  const gap=(x,z)=>Math.min(...h.way.map(q=>Math.hypot(q.x-x,q.z-z)),Math.hypot(h.line.at(-1)[0]-x,h.line.at(-1)[1]-z));
+  // u is metres right of the path, f is metres forward
+  const at=(q,u,f=0)=>[q.x+u*Math.cos(q.a)+f*Math.sin(q.a), q.z+u*Math.sin(q.a)-f*Math.cos(q.a)];
   // Dark mineral pool below the raised lane, rock walls and vaulted ceiling.
-  box(0,-.79,-5,25,.16,36,0x103956);
-  box(0,8,-5,26,1,36,0x161634);
+  box(cx,-.79,cz,W+12,.16,D+12,0x103956);
+  box(cx,8,cz,W+12,1,D+12,0x161634);
   const stones=[0x393460,0x34315c,0x413869,0x262850,0x20203f,0x534775];
-  for(let i=0;i<2;i++)for(const sign of [-1,1]){
-    for(let j=0;j<12;j++){
-      const x=i?(j-5.5)*1.22:sign*(5.65+rand()),z=i?(sign>0?5.9:-16.95):j*1.8-15.7;
-      for(let k=0;k<4;k++){
-        const u=k===3?.75:1;
-        stone(x*u,k*2.05,z*u-5*(1-u),1.65+rand()*.7,2+rand()*.7,1.7+rand()*.65,stones[Math.floor(rand()*stones.length)]);
-      }
+  const wall=(x,z)=>{for(let k=0;k<4;k++)stone(x,k*2.05,z,1.65+rand()*.7,2+rand()*.7,1.7+rand()*.65,stones[Math.floor(rand()*6)]);};
+  for(let x=cx-W/2;x<=cx+W/2;x+=1.6){wall(x,cz-D/2);wall(x,cz+D/2);}
+  for(let z=cz-D/2;z<=cz+D/2;z+=1.8){wall(cx-W/2,z);wall(cx+W/2,z);}
+  for(let i=0;i<150;i++)
+    cave.solid(spike,cx+(rand()-.5)*W,6.3+rand(),cz+(rand()-.5)*D,Math.PI,rand(),rand()*.15,.34+rand(),1+rand()*4,.38+rand(),stones[i%5]);
+  let n=0;
+  for(let i=0;i<h.way.length;i++)for(const side of [-1,1]){
+    const q=h.way[i], [x,z]=at(q,side*(HW+.65+rand()*1.1));
+    if(gap(x,z)<HW+.55)continue;
+    const k=.35+rand()*.56, j=n++;
+    stone(x,-.38,z,k,k*1.1,k,stones[j%6]);
+    if(j%5===0)stone(x,.01,z,k*.81,k*.52,k*.88,0x22767c);
+    if(j%9===0)cluster(x,.08,z,1.02+rand()*1.3,j%18===0);
+    if(j%11===5)for(let m=0;m<3;m++){
+      const t=.22+rand()*.35,xx=x+(rand()-.5)*.34,zz=z+m*.17;
+      box(xx,t*.5,zz,.055,t,.055,0xffdeb3);stone(xx,t,zz,t*.4,t*.22,t*.39,0xff6170);
     }
   }
-  for(let i=0;i<115;i++){
-    const x=(rand()-.5)*11,z=rand()*21-16;
-    cave.solid(spike,x,6.3+rand(),z,Math.PI,rand(),rand()*.15,.34+rand(),1+rand()*4,.38+rand(),stones[i%5]);
-  }
-  for(const side of [-1,1]){
-    for(let j=0;j<33;j++){
-      const z=3.4-j*.52, w=z<-8?2.9:2.32;
-      const x=side*(w+rand()*1.2), k=.35+rand()*.56;
-      stone(x,-.38,z,k,k*1.1,k,stones[j%6]);
-      if(j%3===0)stone(x,.01,z,k*.81,k*.52,k*.88,0x22767c);
-      if(j%4===0)cluster(x,.08,z,1.02+rand()*1.46,(j/4+(side===1))%3===0);
-      if(j%4===2){
-        for(let m=0;m<3;m++){
-          const h=.22+rand()*.35,xx=x+(rand()-.5)*.34,zz=z+m*.17;
-          box(xx,h*.5,zz,.055,h,.055,0xffdeb3);
-          stone(xx,h,zz,h*.4,h*.22,h*.39,0xff6170);
-        }
-      }
-    }
-    for(let j=0;j<18;j++){
-      const x=side*(2.1+rand()*1.8), z=-12+rand()*13;
-      box(x,-.699,z,.14+rand()*.35,.01,.023,0x51bcbc);
-    }
-  }
-  // Heavy mine supports, warm lanterns, bracing and iron bands.
-  for(const z of [2.6,-2.6,-7.45,-13.48]){
-    const X=z<-12?2.52:3.34;
+  // Heavy mine supports with warm lanterns, turned to follow the lane.
+  const X=HW+1.6;
+  for(let i=8;i<h.way.length-4;i+=12){
+    const q=h.way[i];
+    if([-1,1].some(s=>gap(...at(q,s*X))<X-.25))continue;
+    const b=(u,y,w,t,d,color,rz=0,f=0,lit=true)=>{const [x,z]=at(q,u,f);box(x,y,z,w,t,d,color,-q.a,rz,lit);};
     for(const side of [-1,1]){
-      const x=X*side;
-      box(x,1.98,z,.44,5.3,.58,0x99543c);
-      box(x-side*.215,2.05,z+.09,.045,4.88,.22,0xbb7953);
-      for(const y of [.48,.69,3.55,4.05])box(x,y,z,.51,.12,.65,0x38405c);
-      box(x-side*.78,3.78,z,.29,2.08,.38,0xb26f45,0,side*-.85);
-      box(x-side*.48,2.88,z,.91,.13,.24,0x9f673f);
-      lantern(x-side*.81,2.48,z);
+      b(side*X,1.98,.44,5.3,.58,0x99543c);
+      for(const y of [.48,.69,3.55,4.05])b(side*X,y,.51,.12,.65,0x38405c);
+      b(side*(X-.78),3.78,.29,2.08,.38,0xb26f45,side*-.85);
+      const [x,z]=at(q,side*(X-.62));lantern(x,2.48,z);
     }
-    box(0,4.53,z,2*X+.86,.46,.62,0x864731);
-    box(0,4.71,z+.31,2*X+.84,.065,.06,0xd89559);
-    for(let j=0;j<=10;j++){
-      const u=j/10;
-      const wireY=4.27-.5*Math.sin(u*Math.PI);
-      box((u-.5)*X*1.82,wireY,z+.14,X*.188,.032,.035,0x211933,0,-.25*Math.cos(u*Math.PI));
-      if(j%2===1)box((u-.5)*X*1.82,wireY-.075,z+.14,.088,.137,.088,0xffcc67,0,0,false);
-    }
+    b(0,4.53,2*X+.86,.46,.62,0x864731);
+    for(let j=1;j<10;j+=2)b((j/10-.5)*X*1.8,4.2-.4*Math.sin(j*Math.PI/10),.09,.14,.09,0xffcc67,0,0,false);
   }
   // A tunnel behind the flag provides a clear dark silhouette.
-  box(0,1.54,-14.51,4.4,4.25,.35,0x0e102d);
-  for(let i=0;i<9;i++) {
-    const a=i*Math.PI/8;
-    box(2*Math.cos(a),1.22+2*Math.sin(a),-14.1,.78,.51,.68,i%2?0x615678:0x76648a,0,a-Math.PI/2);
-  }
+  const end={x:h.line.at(-1)[0],z:h.line.at(-1)[1],a:h.way.at(-1).a};
+  const arch=(u,y,f,w,t,d,color,rz=0)=>{const [x,z]=at(end,u,f);box(x,y,z,w,t,d,color,-end.a,rz);};
+  arch(0,1.54,2.35,4.4,4.25,.35,0x0e102d);
+  for(let i=0;i<9;i++){const a=i*Math.PI/8;arch(2*Math.cos(a),1.22+2*Math.sin(a),1.95,.78,.51,.68,i%2?0x615678:0x76648a,a-Math.PI/2);}
   for(const sign of [-1,1]){
-    box(2*sign,.4,-14.1,.55,1.65,.66,0x514768);
-    cluster(1.52*sign,-.34,-12.98,1.53,sign===1);
-    lantern(1.89*sign,1.63,-13.56);
+    arch(2*sign,.4,1.95,.55,1.65,.66,0x514768);
+    let [x,z]=at(end,1.52*sign,.85);cluster(x,-.34,z,1.53,sign===1);
+    [x,z]=at(end,1.89*sign,1.4);lantern(x,1.63,z);
   }
   // Gold-trimmed wooden cushions. Every segment begins on the physics
   // polyline. The depth extends outward, never into the playing lane.
@@ -235,14 +223,14 @@ function build(h) {
   trim.mesh([caveClip,rearClip,new THREE.Plane(V(0,-1,0),0)]);
   for(const geom of [cube,rock,spike])geom.dispose();
   // A small retro mine placard floating beneath the crossbeam.
-  const sign=paint("hollow",512,(ctx,s)=>{
+  const sign=paint("cave"+h.name,512,(ctx,s)=>{
     ctx.fillStyle="#5b3029";ctx.fillRect(0,0,s,s);
     ctx.strokeStyle="#ffba57";ctx.lineWidth=11;ctx.strokeRect(7,15,498,482);
     ctx.fillStyle="#ffdf89";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.scale(1,3.7);ctx.font="900 48px Arial";ctx.fillText("CRYSTAL HOLLOW",256,71,459);
+    ctx.scale(1,3.7);ctx.font="900 48px Arial";ctx.fillText(h.name.toUpperCase(),256,71,459);
   });
   const board=new THREE.Mesh(new THREE.PlaneGeometry(3.94,.69),new THREE.MeshBasicMaterial({map:sign}));
-  board.position.set(0,3.36,-13.26);world.add(board);
+  {const [x,z]=at(end,0,1.2);board.position.set(x,3.36,z);board.rotation.y=-end.a;}world.add(board);
   const glow=paint("halo",64,(ctx)=>{
     const g=ctx.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,"#ffffffad");g.addColorStop(.32,"#ffffff51");g.addColorStop(1,"#ffffff00");
@@ -263,8 +251,8 @@ function build(h) {
       ctx.fillRect(i*s/6,j*s/4,s/6+.4,s/4+.4);
     }
   });
-  pole=add(new THREE.CylinderGeometry(.021,.021,1.76,10),new THREE.MeshBasicMaterial({color:0xffefbf}),0,.88,h.cup.z);
-  flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),0,1.52,h.cup.z);
+  pole=add(new THREE.CylinderGeometry(.021,.021,1.76,10),new THREE.MeshBasicMaterial({color:0xffefbf}),h.cup.x,.88,h.cup.z);
+  flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),h.cup.x,1.52,h.cup.z);
 }
 function animateCavern(){
   const p=P[turn];

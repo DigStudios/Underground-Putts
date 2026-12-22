@@ -14,98 +14,16 @@
   <body>
     <canvas id="c"></canvas>
 
-    <div class="ov" id="login">
-      <div class="card">
-<div class="hero">
-          <svg viewBox="0 0 440 215" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <defs>
-              <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#161330"/><stop offset="1" stop-color="#505195"/></linearGradient>
-              <radialGradient id="ballGloss" cx=".29" cy=".23" r=".78"><stop stop-color="#fff"/><stop offset=".63" stop-color="#fffeed"/><stop offset="1" stop-color="#9ad0dc"/></radialGradient>
-
-            </defs>
-            <rect width="440" height="215" fill="url(#sky)"/>
-            <path fill="#2b2b56" d="M0 0H440V123L384 78 341 112 312 81 266 118 207 92 122 133 51 74 0 123Z"/>
-            <path d="M0 156 67 112 142 133 207 117 300 130 380 103 440 134V215H0" fill="#373460"/>
-            <g fill="#25cde4" stroke="#8ffaf9" stroke-width="1.5">
-              <path d="M74 161 57 97 68 76 82 96 91 161Z"/>
-              <path d="M81 161 93 119 110 113 108 134 96 160Z"/>
-              <path d="M347 167 365 120 380 113 380 136 361 170Z"/>
-            </g>
-            <path d="M68 76 71 102 85 158 91 161 82 96Z" fill="#7cffff"/>
-            <path d="M0 145 57 133 132 165 303 144 420 173 440 139V215H0" fill="#313654"/>
-            <path d="M0 222 110 146 331 146 440 213V215H0Z" fill="#47b985" stroke-width="9" stroke="#ee995a"/>
-            <ellipse cx="325" cy="157" rx="18" ry="4" fill="#145649"/>
-            <path d="M324 156V82" stroke="#fffee7" stroke-width="4"/>
-            <path d="M326 82 376 97 326 111Z" fill="#ff5151" stroke="#a43249" stroke-width="2"/>
-            <path d="M0 0H440V215L410 198 393 161 411 129 398 99 367 58 304 40 271 43 240 28 193 32 170 42 106 44 53 70 35 107 45 134 27 162 21 198 0 215Z" fill="#302846"/>
-            <path d="M0 0H440V142L413 65 386 48 373 16 332 42 292 21 223 26 124 20 82 45 51 39 16 93 0 145Z" fill="#1b1835"/>
-            <path d="M0 192q91-17 163 4t277-8v27H0Z" fill="#2d284a"/>
-            <ellipse cx="206" cy="199" rx="43" ry="8" fill="#1a1732"/>
-            <g transform="translate(207 167) rotate(9)">
-              <circle r="33" fill="url(#ballGloss)" stroke="#103448" stroke-width="4"/>
-              <g fill="#bad9dc"><circle cx="-17" cy="-17" r="3"/><circle cx="-24" cy="-8" r="2"/><circle cx="-7" cy="-23" r="2"/><circle cx="-23" cy="6" r="2.5"/><circle cx="-15" cy="16" r="3"/></g>
-              <g fill="#0d3044"><ellipse cx="0" cy="-6" rx="4" ry="7"/><ellipse cx="18" cy="-6" rx="4" ry="7"/></g>
-              <path d="M2 8q8 9 15-1" fill="none" stroke="#0d3044" stroke-width="3" stroke-linecap="round"/>
-            </g>
-          </svg>
-          <h1>Underground<br/><em>Putt</em></h1>
-        </div>
-
-        <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14" autocomplete="username" />
-        <p id="lm"></p>
-        <details><summary>Use a local profile</summary>
-        <input
-          id="pw"
-          type="password"
-          placeholder="PIN (4+ characters)"
-          autocomplete="current-password"
-        />
-        <div class="row">
-          <button class="go" id="bl">Log in</button><button id="bc">Create account</button>
-        </div>
-        <p>Profiles and progress stay on this device.</p></details>
-      </div>
-    </div>
-
-    <div class="ov" id="setup" hidden>
-      <div class="card">
-        <h2>Underground Putt</h2>
-        <div class="courseName"><b>Crystal Hollow</b><span>1 hole · Par 2</span></div>
-        <div id="plist"></div>
-        <div class="row">
-          <input id="gn" placeholder="Friend’s name" maxlength="14" /><button
-            id="ga"
-            style="flex: 0 0 90px"
-          >
-            Add
-          </button>
-        </div>
-        <select id="gm">
-          <option value="stroke">Stroke play</option>
-          <option value="match">Match play (holes won)</option>
-          <option value="skins">Skins</option>
-          <option value="speed">Speed golf (time costs strokes)</option>
-          <option value="daily">Daily challenge (solo)</option>
-        </select>
-        <p id="gd"></p>
-
-        <div class="row">
-          <input id="rc" placeholder="Room code" maxlength="8" /><button id="rj" style="flex: 0 0 80px">
-            Join
-          </button>
-        </div>
-        <button id="rn">Create online room</button>
-        <div id="lob"></div>
-        <button class="go" id="start">Play local</button>
-        <p>
-          Take turns on one device, or invite friends to play together online.
-        </p>
-        <div class="row">
-          <button id="pf">Profile</button><button id="sh">Shop</button><button id="rm1">Roadmap</button
-          ><button id="lo">Log out</button>
-        </div>
-      </div>
-    </div>
+    <div class="ov" id="setup"><div class="card menu">
+      <h1>Caves</h1><p>9 holes · Par 28 · Stroke play</p>
+      <div id="preview"></div>
+      <div id="holes"></div>
+      <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/>
+      <button class="go" id="start">Play</button>
+      <details><summary>Add a friend on this device</summary><div id="plist"></div>
+        <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga" style="flex:0 0 90px">Add</button></div></details>
+      <button id="set">Settings</button>
+    </div></div>
 
 <div id="hud" hidden>
       <div id="stats"><div id="info"></div><div id="conditions"></div></div>
@@ -150,15 +68,10 @@
     <script src="js/three.min.js"></script>
     <!-- Game files: keep this order -->
     <script src="js/01-helpers.js"></script>
-    <script src="js/02-roadmap.js"></script>
     <script src="js/03-state.js"></script>
     <script src="js/04-login-and-setup.js"></script>
     <script src="js/05-ui-panels.js"></script>
     <script src="js/06-game-modes.js"></script>
-    <script src="js/07-cloud-save.js"></script>
-    <script src="js/08-progression-and-shop.js"></script>
-    <script src="js/09-trails.js"></script>
-    <script src="js/10-online-rooms.js"></script>
     <script src="js/11-course-builder.js"></script>
     <script src="js/12-ball.js"></script>
     <script src="js/13-rounds-and-scores.js"></script>
@@ -166,7 +79,6 @@
     <script src="js/15-physics.js"></script>
     <script src="js/16-main-loop.js"></script>
 <script src="js/17-audio-weather.js"></script>
-<script src="js/18-competitive.js"></script>
 <script src="js/19-settings.js"></script>
 <script src="js/20-graphics.js"></script>
 <script src="js/21-mobile.js"></script>

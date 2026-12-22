@@ -1,26 +1,11 @@
-// 13-rounds-and-scores.js - Turns, holes, scoreboard, stats
+// 13-rounds-and-scores.js - Turns, holes, leaderboard
 function begin() {
-  SEED = MODE == "daily" ? Math.floor(Date.now() / 864e5) * 31 + 500 : 0;
-  if (online) setupList = setupList.slice(0, 1);
   began = true;
-  $("lb").hidden = !online;
   P.forEach(p=>disposeTree(p.g));
-  P = setupList.map((p, i) => ({
-    ...p,
-    col: COL[i],
-    sc: [],
-    th: 0,
-    g: ball(COL[i], p.acct ? prog().sk : "classic"),
-    tr: p.acct ? prog().tr : "none",
-    h: 0,
-    x: 0,
-    z: 0,
-    st: 0,
-    done: false,
-  }));
+  P = setupList.map((p) => ({...p, col: COL[0], sc: [], th: 0, g: ball(), h: 0, x: 0, z: 0, st: 0, done: false}));
   H = 0;
   $("setup").hidden = true;
-  $("hud").hidden = $("ctl").hidden = false;
+  $("hud").hidden = $("ctl").hidden = $("lb").hidden = false;
   load();
 }
 function load() {
@@ -29,17 +14,28 @@ function load() {
   P.forEach((p) => {
     p.x = p.z = p.y = 0;
     p.g.userData.last=null; p.cup=p.air=false; p.still=p.rest=p.time=0;
-    p.th = 0;
-    p.st = 0;
+    p.th = p.st = p.h = 0;
     p.done = false;
-    p.h = 0;
     scene.add(p.g);
   });
   nextTurn();
   camHead=aim; simLeft=0;
 }
-const ang = (p) => Math.atan2(hole.cup.x - p.x, -(hole.cup.z - p.z)),
-  dist = (p) => Math.hypot(hole.cup.x - p.x, hole.cup.z - p.z);
+function clearLine(x,z,q){
+  for(let i=1;i<=30;i++){
+    const t=i/30, X=x+(q.x-x)*t, Z=z+(q.z-z)*t;
+    if(![[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([a,b])=>insideCourse(X+a,Z+b))) return false;
+  }
+  return true;
+}
+function ang(p){
+  let q=hole.cup;
+  if(!clearLine(p.x,p.z,q)){
+    for(let i=hole.way.length-1;i>=0;i--) if(clearLine(p.x,p.z,hole.way[i])){q=hole.way[i];break;}
+  }
+  return Math.atan2(q.x - p.x, -(q.z - p.z));
+}
+const dist = (p) => Math.hypot(hole.cup.x - p.x, hole.cup.z - p.z);
 function nextTurn() {
   const w = P.filter((p) => !p.done);
   if (!w.length) return endHole();
@@ -48,95 +44,65 @@ function nextTurn() {
   state = "aim";
   pw = 0;
   charging = false;
-  toast(P[turn].name + (P.length > 1 ? "’s shot" : ""), 1100);
+  toast(P.length > 1 ? P[turn].name + "’s shot" : "Hole " + (H+1) + " · " + hole.name, 1300);
   hud();
 }
 function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong>${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
-  $("conditions").innerHTML=`Crystal Hollow · ${LBL[MODE]}${MODE==="speed" && !net.on?' · <span id="tm"></span>':""}`;
+  $("conditions").textContent=`Caves · ${hole.name}`;
+  if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,me:q===p})));
 }
+const rel = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "E");
+// total strokes and score against par for the holes already finished
+function tally(sc){
+  let tot=0, par=0;
+  sc.forEach((s,i)=>{ if(s!=null){tot+=s;par+=HOLES[i].par;} });
+  return {tot,diff:tot-par};
+}
+function liveBoard(rows, extra="") {
+  $("lb").innerHTML=`<div class="lbHead">Hole ${H+1} · Par ${HOLES[H].par}${extra}</div>`+
+    rows.map(r=>`<div class="lbRow${r.me?" me":""}"><span>${esc(r.name)}${r.done?" ✓":""}</span><span>${r.st} now</span><b>${rel(tally(r.sc).diff)}</b></div>`).join("");
+}
+// one row per player, one column per hole, ranked by score against par
+function card(rows) {
+  const head=HOLES.map((h,i)=>`<th class="${i===H?"cur":""}">${i+1}</th>`).join("");
+  const par=HOLES.map(h=>`<td>${h.par}</td>`).join("");
+  const body=rows.map(r=>({...r,...tally(r.sc)})).sort((a,b)=>a.diff-b.diff||a.tot-b.tot).map((r,n)=>
+    `<tr><th>${n+1}. ${esc(r.name)}</th>${HOLES.map((h,i)=>{
+      const s=r.sc[i], c=s==null?"":s===1?"ace":s<h.par?"under":s>h.par?"over":"even";
+      return `<td class="${i===H?"cur":""}"><i class="${c}">${s??""}</i></td>`;}).join("")}<td><b>${r.tot}</b></td><td><b>${rel(r.diff)}</b></td></tr>`).join("");
+  return `<div class="cardScroll"><table class="score"><tr><th>Hole</th>${head}<th>Tot</th><th>+/−</th></tr><tr class="par"><th>Par</th>${par}<td>${HOLES.reduce((a,h)=>a+h.par,0)}</td><td></td></tr>${body}</table></div>`;
+}
+const holeTitle = () => `<h2>Hole ${H+1} of ${N}</h2><p>${HOLES[H].name} · Par ${HOLES[H].par}</p>`;
 function endHole() {
   state = "between";
-  P.forEach((p) => (p.sc[H] = p.st + (MODE == "speed" ? Math.floor(p.th / 10) : 0)));
-  online && pres({ t: P[0].sc, s: 0 });
+  P.forEach((p) => (p.sc[H] = p.st));
+  hud();
   const ace = P.find((p) => p.st == 1);
   if (ace) toast("HOLE IN ONE — " + ace.name + "!", 2500);
   setTimeout(() => state==="between" && scores(true), ace ? 1800 : 700);
 }
 function scores(auto) {
-  const last = H >= N - 1,
-    tot = (p) => p.sc.reduce((a, b) => a + (b || 0), 0),
-    Q = online ? peerRows() : P,
-    S = stand(Q);
-  let h =
-    `<h2>${auto && last ? "Final scores" : "Scorecard"}</h2><div style="overflow:auto"><table><tr><th></th>${Array.from({ length: N }, (_, i) => `<th>${i + 1}</th>`).join("")}<th>${HDR[MODE]}</th></tr>` +
-    Q.map(
-      (p, qi) =>
-        `<tr><td><span class="dot" style="background:${p.col};display:inline-block"></span> ${esc(p.name)}</td>${Array.from({ length: N }, (_, i) => `<td>${p.sc[i] ?? ""}</td>`).join("")}<td><b>${S.v[qi]}</b></td></tr>`,
-    ).join("") +
-    "</table></div>";
-  if (auto && last) {
-    const win = Q[best(S)];
-    const tied=S.v.filter(v=>v===S.v[best(S)]).length>1;
-    h += tied?"<p>Draw · scores tied</p>":`<p>${online ? "Standings leader" : "Winner"}: <b style="color:var(--acc)">${esc(win.name)}</b></p>`;
-    if (MODE == "daily") {
-      const d = ls("bg_daily", {}),
-        k = "crystal-"+SEED,
-        t = tot(Q[0]),
-        b = d.k == k ? Math.min(d.best, t) : t;
-      sv("bg_daily", { k, best: b });
-      h += `<p>Today’s best: <b>${b}</b></p>`;
-    }
-    saveStats(tot);
-    h += awardRound();
-  }
+  const last = H >= N - 1;
   panel(
-    h +
-      (auto
-        ? `<button class="go" data-go>${last ? "Back to menu" : "Next hole"}</button>`
-        : '<button id="x">Close</button>'),
-    auto
-      ? () => {
-          if (last) {
-            showSetup();
-          } else {
-            H++;
-            load();
-          }
-        }
-      : null,
+    (auto && last ? "<h2>Caves complete</h2>" : holeTitle()) + card(P) +
+      (auto ? `<button class="go" data-go>${last ? "Back to menu" : "Next hole"}</button>` : '<button id="x">Close</button>'),
+    auto ? () => { if (last) showSetup(); else { H++; load(); } } : null,
   );
 }
-function saveStats(tot) {
-  const U = ls("bg_users", {});
-  P.forEach((p) => {
-    const u = p.acct && U[p.acct];
-    if (!u) return;
-    u.rounds++;
-    u.aces += p.sc.filter((s) => s == 1).length;
-    if (N === 1 && MODE === "stroke") u.crystalBest=Math.min(u.crystalBest ?? Infinity,tot(p));
-    if (N == 9 && MODE == "stroke" && (u.best == null || tot(p) < u.best)) u.best = tot(p);
-    if (p.acct === me)
-      cloudAdd(1, p.sc.filter((s) => s == 1).length, N == 9 && MODE == "stroke" ? tot(p) : null);
-  });
-  sv("bg_users", U);
-}
-$("sb").onclick = () => { if(state!=="menu" && state!=="between"){cancelShot(); scores(false);} };
+$("sb").onclick = () => {
+  if(state==="menu" || state==="between") return;
+  cancelShot();
+  if(net.on){ panel(holeTitle()+card(P)+'<button id="x">Close</button>'); } else scores(false);
+};
 $("mn").onclick=()=>matchMenu();
-$("lf").onclick = toggleLob;
-addEventListener("keydown", (e) => {
-  if (e.key == "l" || e.key == "L") toggleLob();
-});
 function toggleLob() {
   if(state!=="aim" || charging || !$("panel").hidden) return;
   lob = !lob;
   $("mode").textContent=lob?"LOB":"ROLL";
   $("lf").classList.toggle("loft",lob);
 }
-$("cam").onclick = () => {
-  camMode = (camMode + 1) % 2;
-  toast(camMode ? "Inside the ball" : "Ball chase cam", 900);
-};
-
-/* ---- shooting ---- */
+$("lf").onclick = toggleLob;
+$("cam").onclick = () => { camMode = (camMode + 1) % 2; toast(camMode ? "Inside the ball" : "Ball chase cam", 900); };
+addEventListener("keydown", (e) => { if (e.key == "l" || e.key == "L") toggleLob(); });

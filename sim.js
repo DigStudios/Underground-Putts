@@ -6,7 +6,7 @@ module.exports = function () {
   });
   const c = vm.createContext({ document: stub, window: stub, THREE: stub, localStorage: stub, addEventListener() {}, setTimeout() {}, clearTimeout() {} });
   const run = (s) => vm.runInContext(s, c);
-  for (const f of ["01-helpers", "03-state", "06-game-modes", "11-course-builder", "14-controls", "15-physics", "23-pro-physics", "24-course-life"])
+  for (const f of ["01-helpers", "03-state", "11-course-builder", "14-controls", "15-physics", "23-pro-physics", "24-course-life"])
     run(fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8"));
   run(`var SET={sfx:0}, cur; toast=beep=hud=function(){}; nextTurn=function(){cur.moving=false};
   function use(p){cur=p;P=[p];turn=0;vx=p.vx;vy=p.vy;vz=p.vz;shot=p.shot}

@@ -24,24 +24,3 @@ function ball() {
   return g;
 }
 
-/* ---- round flow ---- */
-$("gm").onchange = () => ($("gd").textContent = DESC[$("gm").value]);
-$("gd").textContent = DESC.stroke;
-$("start").onclick = () => {
-  N = 1;
-  MODE = $("gm").value;
-  if (online && (MODE == "speed" || MODE == "daily")) {
-    MODE = "stroke";
-    toast("Speed and daily are solo modes, using stroke play", 2400);
-  }
-  if (MODE == "daily") {
-
-    setupList = setupList.slice(0, 1);
-  }
-  if (online) {
-    const t = Date.now();
-    lastGo = t;
-    pres({ go: { t, n: N, m: MODE } });
-  }
-  begin();
-};

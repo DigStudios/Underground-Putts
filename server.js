@@ -142,7 +142,7 @@ wss.on("connection", (ws) => {
       if (rooms.size >= 200) return err("Server is full");
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
-      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 1, mode: "stroke", collide: true, course: 0 }, sim: sim(), ticks: 0 };
+      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0 }, sim: sim(), ticks: 0 };
       rooms.set(code, room);
       return enter(room, m.name);
     }
@@ -174,7 +174,7 @@ wss.on("connection", (ws) => {
         p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw, !!m.lob);
       }
     } else if (m.t == "set" && host && r.phase == "lobby") {
-      r.set = { holes: 1, mode: ["stroke", "match", "skins", "speed", "daily"].includes(m.mode) ? m.mode : "stroke", collide: !!m.collide, course: 0 };
+      r.set = { holes: 9, mode: "stroke", collide: !!m.collide, course: 0 };
 
       info(r);
     } else if (m.t == "start" && host && (r.phase == "lobby" || r.phase == "end")) {

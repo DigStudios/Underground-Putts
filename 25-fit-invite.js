@@ -16,48 +16,18 @@ addEventListener("load", refit);
 window.visualViewport && visualViewport.addEventListener("resize", refit);
 window.ResizeObserver && new ResizeObserver(refit).observe($("c"));
 ["gesturestart", "dblclick"].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
-if (!document.fullscreenEnabled) full.hidden = true; // iPhone cannot do it
-
-/* ---- play without a PIN ---- */
-const quick = document.createElement("button");
-quick.className = "go";
-quick.textContent = "Play now";
-// sits straight under the name box
-$("un").after(quick);
-$("bl").className = "";
-quick.onclick = () => {
-  const U = ls("bg_users", {});
-  let n = $("un").value.trim() || "Golfer" + Math.floor(100 + Math.random() * 900);
-  const base = n.slice(0, 10);
-  for (let i = 2; U[n.toLowerCase()]?.h || n.toLowerCase() in Object.prototype; i++) n = base + i;
-  const k = n.toLowerCase();
-  U[k] = U[k] || { name: n, h: "", best: null, rounds: 0, aces: 0 };
-  sv("bg_users", U);
-  me = k;
-  sv("bg_me", k);
-  $("login").hidden = true;
-  setupList = [{ name: U[k].name, acct: k }];
-  showSetup();
-  joinInvite();
-};
 
 /* ---- invites ---- */
 const inviteCode = () => location.hash.match(/^#r-([a-z0-9]{5})$/i)?.[1].toUpperCase();
 function joinInvite() {
   const code = inviteCode();
-  if (!code || !me || state !== "menu" || net.sess) return;
+  if (!code || state !== "menu" || net.sess) return;
+  takeName();
   history.replaceState(null, "", location.pathname + location.search);
   home();
   $("jc").value = code;
   connect({ t: "join", code, name: setupList[0].name });
 }
-["bl", "bc"].forEach((id) => {
-  const old = $(id).onclick;
-  $(id).onclick = async (e) => {
-    await old(e);
-    joinInvite();
-  };
-});
 addEventListener("hashchange", joinInvite);
 async function sendInvite(code, share) {
   const url = location.origin + location.pathname + "#r-" + code;

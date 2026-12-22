@@ -68,12 +68,10 @@ function lobbyView() {
   netView(`<h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
   ${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${p.on ? "" : " · reconnecting"}</div>`).join("")}
   <div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  <div class="courseName"><b>Crystal Hollow</b><span>1 hole · Par 2</span></div>
-  <select aria-label="Mode" id="sm" ${dis}>${Object.keys(DESC).map((k) => `<option value="${k}">${k == "daily" ? "Daily course" : LBL[k]}</option>`).join("")}</select>
+  <div class="courseName"><b>Caves</b><span>9 holes · Par 28</span></div>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   ${host ? '<button class="go" data-a="start">Start match</button>' : "<p>Waiting for the host…</p>"}<button data-a="leave">Leave</button>`);
-  $("sm").value=s.mode;
-  ["sm","sc"].forEach(id=>$(id).onchange=()=>out({t:"set",holes:1,mode:$("sm").value,collide:$("sc").checked,course:0}));
+  $("sc").onchange=()=>out({t:"set",collide:$("sc").checked});
 }
 box.onclick = (e) => {
   const a = e.target.dataset.a, code = e.target.dataset.code;
@@ -94,8 +92,7 @@ function quit() {
   net.on = false; net.sess = net.room = net.me = null; keep(null);
   clearBalls(); countdown.textContent = ""; $("panel").hidden = true;
   $("hud").hidden = $("lb").hidden = $("ctl").hidden = true;
-  if (me) showSetup();
-  else { state = "menu"; $("login").hidden = false; }
+  showSetup();
 }
 function leave() { out({ t: "leave" }); quit(); }
 
@@ -130,18 +127,12 @@ function onMsg(m) {
   if (m.t == "list" && $("rl")) $("rl").innerHTML = m.rooms.map((r) => `<button data-code="${r.code}">${esc(r.host)}’s game · ${r.n}/12</button>`).join("") || "<p>None open right now.</p>";
   if (m.t == "joined") { net.id = m.id; net.sess = { code: m.code, token: m.token }; net.lastK = m.k || 0; keep(net.sess); }
   if (m.t == "error") {
-    if (m.gone && net.sess) { quit(); if (me) home(); }
+    if (m.gone && net.sess) { quit(); home(); }
     toast(m.text, 3500);
   }
   if (m.t == "room") {
     net.room = m;
-    $("login").hidden = $("setup").hidden = true;
-    if (!me) {
-      const key = ls("bg_me", null), u = ls("bg_users", {})[key];
-      if (key && u?.name === m.players.find(p => p.id === net.id)?.name && !u.h) {
-        me = key; setupList = [{ name: u.name, acct: key }];
-      }
-    }
+    $("setup").hidden = true;
     if (net.on && m.phase !== "lobby") sync();
     if (m.phase == "lobby") { if (net.on) { net.on = false; clearBalls(); countdown.textContent = ""; $("panel").hidden = true; state = "menu"; $("hud").hidden = $("lb").hidden = $("ctl").hidden = true; } lobbyView(); }
     else if (net.on && m.phase == "end" && !$("panel").hidden) results(true);
@@ -149,7 +140,7 @@ function onMsg(m) {
   if (m.t == "hole") {
     net.on = true; net.round = m.round; net.left = m.left; net.spec = 0; net.shown = null;
     charging = false; pw = 0; box.hidden = true; $("panel").hidden = true;
-    clearBalls(); H = m.H; N = m.set.holes; MODE = m.set.mode; SEED = m.seed;
+    clearBalls(); H = m.H; N = m.set.holes; 
     hole = mkHole(H); build(hole); applyWeather(); sync();
     net.me.k = net.lastK || 0;
     net.buf = []; net.goAt = performance.now() + m.wait; net.acc = 0;
@@ -160,9 +151,8 @@ function onMsg(m) {
 }
 function results(last) {
   charging = false; state = "watch"; pw = 0; countdown.textContent = "";
-  const S = stand(P), host = net.room.host == net.id, order = P.map((p, i) => i).sort((a, b) => (S.hi ? S.v[b] - S.v[a] : S.v[a] - S.v[b]));
-  $("pc").innerHTML = `<h2>${last ? "Final results" : "Hole " + (H + 1) + " complete"}</h2>` +
-    order.map((i) => `<div>${esc(P[i].name)} · ${P[i].sc.join(" ")} · <b>${S.v[i]} ${HDR[MODE]}</b></div>`).join("") +
+  const host = net.room.host == net.id;
+  $("pc").innerHTML = (last ? "<h2>Caves complete</h2>" : holeTitle()) + card(P) +
     (!last ? "<p>Next hole starts shortly…</p>" : host ? '<button class="go" data-n="start">Rematch</button><button data-n="lobby">Return to lobby</button>' : "<p>Waiting for the host…</p>") +
     (last ? '<button data-n="leave">Leave</button>' : "");
   $("panel").hidden = false;
@@ -249,9 +239,7 @@ function updateBoard(watching) {
   const key = [seconds, watching, ...P.map(p => (p.serverSt ?? p.st) * 2 + +(p.serverDone ?? p.done))].join();
   if (key === net.board) return;
   net.board = key;
-  const score = stand(P);
-  $("lb").innerHTML = `<div>⏱ ${seconds}s${watching ? " · Tap to switch" : ""}</div>` +
-    P.map((q, i) => `<div>${q == net.me ? "▶ " : ""}${esc(q.name)} · ${q.serverSt ?? q.st}${(q.serverDone ?? q.done) ? " ✓" : ""} · ${score.v[i]}${q.connected ? "" : " (offline)"}</div>`).join("");
+  liveBoard(P.map(q=>({name:q.name+(q.connected?"":" (offline)"),sc:q.sc,st:q.serverSt??q.st,done:q.serverDone??q.done,me:q===net.me})),` · ⏱ ${seconds}s${watching?" · tap to switch":""}`);
 }
 tick = function (dt) {
   if (!net.on || !net.me) return netTick(dt);
@@ -285,9 +273,8 @@ tick = function (dt) {
 $("lb").onclick = () => net.spec++;
 addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on && $("panel").hidden) { e.preventDefault(); net.spec++; } });
 const play = document.createElement("button");
-play.id = "playOnline"; play.className = "go"; play.textContent = "Play online"; play.onclick = home;
-document.querySelector("#setup .card h2").after(play);
-["rc", "rj", "rn", "lob"].forEach((id) => $(id) && ($(id).style.display = "none"));
+play.id = "playOnline"; play.className = "go"; play.textContent = "Play online"; play.onclick = () => { takeName(); home(); };
+$("start").after(play);
 function keep(s) {
   try {
     if (s) sessionStorage.setItem("golfRoom", JSON.stringify(s));
@@ -301,11 +288,10 @@ addEventListener("load", () => {
   if (inviteCode() && inviteCode() !== net.sess?.code) { net.sess = null; keep(null); }
   if (net.sess) {
     if (inviteCode()) history.replaceState(null, "", location.pathname + location.search);
-    $("login").hidden = true;
+    $("setup").hidden = true;
     netView('<h2>Rejoining your match…</h2><button data-a="close">Cancel</button>');
     connect();
   } else if (inviteCode()) {
-    msg("Enter your name to join room " + inviteCode());
-    quick.textContent = "Join room " + inviteCode();
+    toast("Joining room " + inviteCode()); joinInvite();
   }
 });
