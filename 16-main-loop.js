@@ -4,8 +4,8 @@ let simLeft=0;
 function init() {
   renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !mobileGPU, stencil:true });
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9fd3ff);
-  scene.fog = new THREE.Fog(0x9fd3ff, 40, 140);
+  scene.background = new THREE.Color(0x19162f);
+  scene.fog = new THREE.Fog(0x19162f, 7, 28);
   camera = new THREE.PerspectiveCamera(65, 1, 0.05, 300);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x364c51, 0.82));
   const d = new THREE.DirectionalLight(0xfff6eb, 0.63);
@@ -25,6 +25,7 @@ function init() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (n - last) / 1000);
     last = n;
+    if(!net.on && !$("panel").hidden && state!=="menu") return;
     tick(dt);
   })(last);
 }
@@ -86,25 +87,7 @@ function tick(dt) {
   followBall(p,dt);
   aimDots(p);
   showPower(p);
-  if(grid) {
-    grid.visible=state==="aim" && dist(p)<5.8;
-    beads.visible=grid.visible && !SET.calm;
-    if(beads.visible) {
-      const a=beads.geometry.attributes.position;
-      beads.userData.list.forEach((b,i)=>{
-        const [dx,dz]=grad(b.x,b.z), f=((clock*.5+b.t)%1-.5)*3;
-        const x=b.x-f*dx,z=b.z-f*dz;
-        a.setXYZ(i,x,H0(x,z)+.022,z);
-      });
-      a.needsUpdate=true;
-    }
-    TIME.value=SET.calm?0:clock;
-    for(const ring of rings){
-      const t=((TIME.value+ring.userData.phase)%6)/6;
-      ring.scale.setScalar(.03+ring.userData.max*t);
-      ring.material.opacity=(1-t)*.47;
-    }
-  }
+  animateCavern();
   renderer.render(scene, camera);
 }
 window.addEventListener("load", () => {

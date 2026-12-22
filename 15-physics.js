@@ -2,11 +2,7 @@
 // p.y is clearance above the turf under the ball. Velocities use world axes.
 const GRAV = 9.81, STEP = 1/720;
 const MU = {green:.89, fair:1.38, rough:3.3, sand:10.5};
-function surf(p) {
-  for (const z of hole.hz) if ((p.x-z.x)**2+(p.z-z.z)**2 < z.R*z.R) return z.t;
-  if ((p.x-hole.cup.x)**2+(p.z-hole.cup.z)**2 < 36) return "green";
-  return Math.abs(p.x)>hole.hw-3 ? "rough" : "fair";
-}
+function surf(){return "green";}
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
@@ -18,25 +14,46 @@ function settle() {
   }
   nextTurn();
 }
-function sunk(p) {
-  p.st=Math.min(8,p.st+1);
-  toast("Splash! +1 stroke");
-  p.x=shot.x; p.z=shot.z;
+// Solve sphere vs. the inner rail segments, including their rounded ends.
+// Height above the rail shortens the horizontal reach of the ball.
+function rail(p) {
+  const high=Math.max(0,p.y+BALL-hole.railHeight);
+  if(high>=BALL) return;
+  for(let pass=0;pass<3;pass++) {
+    let contact=false;
+    for(const r of hole.rails) {
+      const x=p.x-r.x, z=p.z-r.z;
+      const along=Math.max(0,Math.min(r.len,x*r.tx+z*r.tz));
+      const dx=x-along*r.tx,dz=z-along*r.tz;
+      const d2=dx*dx+dz*dz+high*high;
+      if(d2>=BALL*BALL) continue;
+      const d=Math.sqrt(d2);
+      const nx=d>1e-9?dx/d:r.nx,nz=d>1e-9?dz/d:r.nz,ny=d>1e-9?high/d:0;
+      const push=BALL-d+1e-6;
+      p.x+=nx*push;p.z+=nz*push;p.y+=ny*push;
+      contact=true;
+      const vn=vx*nx+vz*nz+vy*ny;
+      if(vn>=0)continue;
+      // Preserve speed on a thin skim. Firmer impacts compress the cushion.
+      const e=.80-Math.min(.14,-vn*.013);
+      const slip=1-Math.min(.072,-vn*.012);
+      vx=(vx-vn*nx)*slip-e*vn*nx;
+      vz=(vz-vn*nz)*slip-e*vn*nz;
+      vy=(vy-vn*ny)*slip-e*vn*ny;
+      if(vn<-.27 && p.time>=(p.soundAt||0)) {
+        beep(240-6*Math.min(14,-vn),.09,SET.sfx*Math.min(.8,-vn*.16),"triangle",84);
+        p.soundAt=p.time+.055;
+      }
+    }
+    if(!contact)break;
+  }
+}
+function offCourse(p) {
+  p.x=shot.x; p.z=shot.z; p.y=0;
+  toast("Out of bounds · Try again",1200);
   settle();
 }
-function rail(p) {
-  const bound=hole.hw-.11-BALL;
-  if(Math.abs(p.x)>bound) {
-    p.x=Math.sign(p.x)*bound;
-    vx*=-.61; vz*=.94;
-    beep(155,.09,SET.sfx*.6,"triangle",75);
-  }
-  if(p.z<hole.zmin+BALL || p.z>hole.zmax-BALL) {
-    p.z=Math.max(hole.zmin+BALL, Math.min(hole.zmax-BALL,p.z));
-    vz*=-.61; vx*=.94;
-    beep(155,.09,SET.sfx*.6,"triangle",75);
-  }
-}
+
 // The nearest point on the circular lip is the contact point above grade.
 // Below grade, only the cylinder wall can push the ball sideways.
 function lip(p,dt,r) {
@@ -49,10 +66,13 @@ function lip(p,dt,r) {
     p.x+=nx*(BALL-d); p.z+=nz*(BALL-d); p.y+=ny*(BALL-d);
     const hit=-(vx*nx+vy*ny+vz*nz);
     if(hit>0) {
-      const bounce=hit<.2 ? 0 : height>0 ? .41 : .31;
-      const grip=1-Math.min(.22,hit*.06);
+      const bounce=hit<.2 ? 0 : height>0 ? .59 : .38;
+      const grip=1-Math.min(.13,hit*.036);
       vx=(vx+hit*nx)*grip+hit*bounce*nx;
       vy=(vy+hit*ny)*grip+hit*bounce*ny;
+      // The padded upper lip deadens upward kicks. Keep the horizontal
+      // rebound, without catapulting a fast rolling putt over the back rail.
+      if(height>0 && vy>1.45) vy=1.45+.32*Math.tanh((vy-1.45)/.32);
       vz=(vz+hit*nz)*grip+hit*bounce*nz;
       if(hit>.5 && p.time>(p.soundAt||0)) {
         beep(height>0?790:460,.11,SET.sfx*Math.min(.9,hit/3),"triangle",200);
@@ -75,7 +95,6 @@ function lip(p,dt,r) {
 }
 function land(p,t) {
   const sf=surf(p);
-  if(sf==="water") return sunk(p);
   p.y=0;
   const nx=-t.dx/t.s, ny=1/t.s, nz=-t.dz/t.s;
   const v=-(nx*vx+ny*vy+nz*vz);
@@ -98,10 +117,13 @@ function physics(dt) {
       vx+=hole.wx*.25*dt; vz+=hole.wz*.25*dt;
     }
     p.x+=vx*dt; p.z+=vz*dt;
-    rail(p);
     const to=groundAt(p.x,p.z);
     p.y+=from.floor-to.floor+vy*dt-.5*GRAV*dt*dt;
     vy-=GRAV*dt;
+    if(!p.cup){
+      if(!insideCourse(p.x,p.z)) return offCourse(p);
+      rail(p);
+    }
     const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
     if(r<CR && (p.cup || p.y<=0)) return lip(p,dt,r);
     if(p.cup) {
@@ -113,7 +135,7 @@ function physics(dt) {
     return;
   }
   const sf=surf(p);
-  if(sf==="water") return sunk(p);
+
   // I=2/5 m r² for a solid sphere. Apply tangential gravity before
   // resistance even when velocity reaches zero at the top of a climb.
   const accel=-(5/7)*GRAV/(from.s*from.s);

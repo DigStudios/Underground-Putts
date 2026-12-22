@@ -1,9 +1,9 @@
-# Underground Putt online play
+# Underground Putt multiplayer
 
-See [the upload and multiplayer guide](UPLOAD.md) for hosting, invitations and troubleshooting.
+One Node web service hosts both the game and its WebSocket rooms. The server accepts aim, power and shot type. It runs the same shot and course files as the client. The 60 Hz server loop simulates motion at 720 Hz, checks enabled ball contacts at 240 Hz and normally sends 30 snapshots per second. Clients predict local motion and interpolate remote golfers.
 
-One Node.js process serves the client and runs all matches. The same course generation, shot model and 720 Hz simulation are used for client prediction and server authority. The server advances 60 ticks per second, checks player collisions in four substeps when enabled, and normally broadcasts 30 snapshots per second. Players can take simultaneous shots. Remote balls use buffered interpolation and player labels. All balls are white.
+All modes play one par-2 hole on Crystal Hollow. A host can change the scoring mode and toggle collisions. Everyone plays simultaneously. Each golfer gets eight shots within the two-minute round. The clock keeps running in the online menu. A disconnected player can attempt to reclaim a seat from the same tab. An explicit leave gives up the seat.
 
-Rooms support four seeded courses, 3 or 9 holes, stroke, match, skins, speed and daily modes. Daily always uses 3 holes. Rooms hold up to 12 golfers. A refresh in the same tab can resume an existing seat within 60 seconds. A room code is a shared invitation. Private rooms are excluded from public discovery. Matches and reconnection state are ephemeral.
+For a friends game, open Play online, create a private lobby and copy the invite. Wait until friends have joined before starting. Up to 12 golfers can share a room. Anyone with its code can join the lobby. A private lobby stays out of public discovery.
 
-Use one server instance. The optional HOST and PORT environment variables select the listening address. Render provides PORT. The local tests use temporary match durations and loopback only. Run npm test in server/ before packaging a change.
+Use a single server instance. A restart or deployment ends in-memory matches. PORT and HOST control the listener. Run npm test from server after setup. The tests use local clients and need port 8099 available.

@@ -1,9 +1,9 @@
 // 02-roadmap.js - The 10-phase roadmap text shown in the menu
 const ROAD = [
-  ["Core game", "Play as the ball, power bar, 9 holes, pass-and-play, local accounts, scoreboard."],
+  ["Core game", "Play Crystal Hollow solo or pass the phone to friends for one par-2 hole."],
   [
     "Online rooms",
-    "Room codes: friends race the same course on their own devices, with live ghost balls and standings.",
+    "Invite up to 11 friends by room code. Everyone plays at once and the host can switch ball collisions on or off.",
   ],
   [
     "Cloud accounts",
@@ -11,7 +11,7 @@ const ROAD = [
   ],
   [
     "Physics and courses",
-    "Slopes, wind, rough, sand, lob shots and bounce. Hand-built layouts and themes come later.",
+    "Bank rolls off timber rails or lob the ball across the felt. A hard putt can skip across the rim.",
   ],
   [
     "Game modes",
@@ -19,9 +19,9 @@ const ROAD = [
   ],
   [
     "Progression",
-    "Done now: XP, levels, trophies, ball skins, trails and an unlock shop. Later: more cosmetics and seasons.",
+    "Earn XP, levels, trophies and trails. Everyone plays with a white ball.",
   ],
-  ["Art and audio", "Real models and textures, music, sound effects, weather and time of day."],
+  ["Art and audio", "Glowing crystals, mine timbers, lanterns and sound effects bring the cavern to life."],
   ["Competitive play", "Tournaments, ranked ladders, leaderboards and seasons."],
   ["Creator tools", "In-browser course editor and sharing community courses."],
   [

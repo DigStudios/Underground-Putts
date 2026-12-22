@@ -11,8 +11,9 @@ module.exports = function () {
   run(`var SET={sfx:0}, cur; toast=beep=hud=function(){}; nextTurn=function(){cur.moving=false};
   function use(p){cur=p;P=[p];turn=0;vx=p.vx;vy=p.vy;vz=p.vz;shot=p.shot}
   function keep(p){p.vx=vx;p.vy=vy;p.vz=vz}
+  function constrain(p){use(p);rail(p);keep(p)}
   function course(i,seed){SEED=seed;H=i;hole=mkHole(i);return hole}
   function hitBall(p,a,power,isLob){use(p);aim=a;pw=power;lob=isLob;state="aim";charging=true;release();p.shot=shot;p.moving=true;keep(p)}
   function stepBall(p,steps=12){use(p);for(let i=0;i<steps&&p.moving;i++)physics(STEP);keep(p)}`);
-  return { course: c.course, hit: c.hitBall, step: c.stepBall, height: c.H0, BALL: run("BALL") };
+  return { constrain:c.constrain, course: c.course, hit: c.hitBall, step: c.stepBall, height: c.H0, BALL: run("BALL") };
 };

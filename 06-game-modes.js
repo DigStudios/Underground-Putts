@@ -6,9 +6,9 @@ const HDR = { stroke: "Tot", speed: "Score", daily: "Tot", match: "Won", skins: 
 const DESC = {
   stroke: "Lowest total strokes wins.",
   match: "Win a hole with fewer strokes than everyone else. Most holes won wins.",
-  skins: "Each hole is worth a skin. A tie carries the skin to the next hole.",
+  skins: "Win the skin with the lowest outright score.",
   speed: "Every 10 seconds on the clock adds a stroke. Play fast.",
-  daily: "Everyone gets the same 3 holes today. Beat your best.",
+  daily: "Beat your best score today.",
 };
 function stand(Q) {
   const n = Math.max(0, ...Q.map((q) => q.sc.length)),

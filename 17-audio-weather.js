@@ -23,28 +23,9 @@ function startAudio() {
 addEventListener("pointerdown", startAudio);
 addEventListener("keydown", startAudio);
 
-const SKIES = [
-  { name: "Sunny morning", sky: 0x9fd3ff, light: 0.95 },
-  { name: "Golden sunset", sky: 0xffb27a, light: 0.8 },
-  { name: "Clear night", sky: 0x1b2450, light: 0.55 },
-  { name: "Rainy day", sky: 0x8796a5, light: 0.7, rain: true },
-];
 function applyWeather() {
-  const w = SKIES[(H + Math.floor(SEED / 31)) % SKIES.length];
-  scene.background.set(w.sky);
-  scene.fog.color.set(w.sky);
-  scene.children.forEach((c) => c.isHemisphereLight && (c.intensity = w.light*.86));
-  if (rain) disposeTree(rain);
-  rain = null;
-  if (w.rain && !SET.calm) {
-    const a = [];
-    for (let i = 0; i < 900; i++) a.push(Math.random() * 40 - 20, Math.random() * 12, Math.random() * 40 - 20);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3));
-    rain = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe4ff, size: 0.06 }));
-    scene.add(rain);
-  }
-  toast(w.name);
+  scene.background.set(0x19162f);
+  scene.fog.color.set(0x19162f);
 }
 const baseLoad = load;
 load = function () { baseLoad(); applyWeather(); };

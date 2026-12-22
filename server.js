@@ -39,21 +39,40 @@ function finishHole(r) {
   r.next = Date.now() + BREAK_MS;
   info(r); all(r, { t: "result", H: r.H, last });
 }
+// Equal-mass sphere contacts. Resolve penetration separately from the
+// normal impulse so repeated ticks don't add energy to separating balls.
 function collide(r) {
-  const b = [...r.players.values()].filter((p) => !p.done && !p.cup && p.st > 0), D = r.sim.BALL * 2;
-  for (let i = 0; i < b.length; i++)
-    for (let j = i + 1; j < b.length; j++) {
-      const a = b[i], c = b[j], dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz);
-      if (d >= D || d < 1e-6 || (!a.moving && !c.moving)) continue;
-      const dy = a.y - c.y + (r.sim.height ? r.sim.height(a.x, a.z) - r.sim.height(c.x, c.z) : 0);
-      if (d*d + dy*dy >= D*D) continue;
-      const nx = dx / d, nz = dz / d, v = (a.vx - c.vx) * nx + (a.vz - c.vz) * nz;
-      if (v <= 0) continue; // already separating
-      const k = v * 0.925; // equal masses, restitution 0.85
-      a.vx -= k * nx; a.vz -= k * nz; c.vx += k * nx; c.vz += k * nz;
-      for (const p of [a, c]) if (!p.moving) { p.moving = true; p.shot = { x: p.x, z: p.z }; p.time = p.rest = 0; }
+  const balls=[...r.players.values()].filter(p=>!p.done && !p.cup && p.st>0);
+  const diameter=r.sim.BALL*2;
+  for(let i=0;i<balls.length;i++) for(let j=i+1;j<balls.length;j++){
+    const a=balls[i], b=balls[j];
+    if(!a.moving && !b.moving) continue;
+    // Players share the launch spot. Let the first ball clear the tee.
+    if(a.shot && b.shot && a.st===1 && b.st===1 && Math.hypot(a.x,a.z)<.35 && Math.hypot(b.x,b.z)<.35) continue;
+    const dx=b.x-a.x,dz=b.z-a.z,dy=(b.y||0)-(a.y||0);
+    const d=Math.hypot(dx,dy,dz);
+    if(d>=diameter) continue;
+    const nx=d>1e-9?dx/d:1, ny=d>1e-9?dy/d:0, nz=d>1e-9?dz/d:0;
+    const closing=(a.vx-b.vx)*nx+((a.vy||0)-(b.vy||0))*ny+(a.vz-b.vz)*nz;
+    const sep=(diameter-d+.00001)*.5;
+    const impulse=closing>0 ? .91*closing : 0;
+    for(const [p,sign] of [[a,-1],[b,1]]){
+      if(!p.moving){
+        p.shot={x:p.x,z:p.z}; p.moving=true;
+        p.time=p.rest=p.still=0;
+      }
+      p.x+=sign*sep*nx; p.z+=sign*sep*nz;
+      p.y=Math.max(0,(p.y||0)+sign*sep*ny);
+      p.vx+=sign*impulse*nx;p.vz+=sign*impulse*nz;
+      p.vy=(p.vy||0)+sign*impulse*ny;
+      if(p.y<=0 && p.vy<0) p.vy=0;
+      if(p.y>0 || p.vy>0) p.air=true;
+      if(impulse>.06) p.still=0;
+      r.sim.constrain?.(p);
     }
+  }
 }
+
 const f = (v) => +v.toFixed(3);
 function snapshot(r) {
   all(r, { t: "s", now: Date.now(), H: r.H, left: Math.max(0, r.end - Math.max(Date.now(), r.go)),
@@ -123,7 +142,7 @@ wss.on("connection", (ws) => {
       if (rooms.size >= 200) return err("Server is full");
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
-      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0 }, sim: sim(), ticks: 0 };
+      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 1, mode: "stroke", collide: true, course: 0 }, sim: sim(), ticks: 0 };
       rooms.set(code, room);
       return enter(room, m.name);
     }
@@ -155,12 +174,12 @@ wss.on("connection", (ws) => {
         p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw, !!m.lob);
       }
     } else if (m.t == "set" && host && r.phase == "lobby") {
-      r.set = { holes: m.holes == 3 ? 3 : 9, mode: ["stroke", "match", "skins", "speed", "daily"].includes(m.mode) ? m.mode : "stroke", collide: !!m.collide, course: [0, 1, 2, 3].includes(m.course) ? m.course : 0 };
-      if (r.set.mode == "daily") r.set.holes = 3;
+      r.set = { holes: 1, mode: ["stroke", "match", "skins", "speed", "daily"].includes(m.mode) ? m.mode : "stroke", collide: !!m.collide, course: 0 };
+
       info(r);
     } else if (m.t == "start" && host && (r.phase == "lobby" || r.phase == "end")) {
       r.round = (r.round || 0) + 1;
-      r.seed = r.set.mode == "daily" ? Math.floor(Date.now() / 864e5) * 31 + 500 : r.set.course * 10007;
+      r.seed = 0;
       r.players.forEach((x) => { x.sc = []; });
       loadHole(r, 0);
     } else if (m.t == "lobby" && host && r.phase == "end") {

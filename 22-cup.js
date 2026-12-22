@@ -37,9 +37,9 @@ tick=function(dt){
   const b=P[turn];
   if(flag && b && hole){
     const near=state!=="menu" && dist(b)<3.5;
-    const pole=world.children[world.children.indexOf(flag)-1];
-    pole.position.y+=((near?4.5:1.2)-pole.position.y)*(1-Math.exp(-dt*10));
-    flag.position.y=pole.position.y+.9;
+
+    pole.position.y+=((near?5.5:.88)-pole.position.y)*(1-Math.exp(-dt*10));
+    flag.position.y=pole.position.y+.64;
   }
   cupTick(dt);
 };

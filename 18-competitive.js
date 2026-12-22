@@ -32,7 +32,7 @@ awardRound = function () { return baseAward() + recordRound(); };
 function ladder() {
   const all = ranks(), T = ls("bg_tour", null);
   const rows = Object.entries(all[SEASON] || {}).sort((a, b) => b[1].pts - a[1].pts).slice(0, 10)
-    .map(([n, r], i) => `<p>${i + 1}. <b>${esc(n)}</b>: ${tier(r.pts)}, ${r.pts} pts, ${r.rounds} rounds${Object.entries(r.best).map(([h, d]) => `, best ${h} holes ${signed(d)}`).join("")}</p>`);
+    .map(([n, r], i) => `<p>${i + 1}. <b>${esc(n)}</b>: ${tier(r.pts)}, ${r.pts} pts, ${r.rounds} rounds${Object.entries(r.best).map(([h, d]) => `, best ${h} hole${h=="1"?"":"s"} ${signed(d)}`).join("")}</p>`);
   const past = Object.keys(all).filter((s) => s != SEASON).map((s) => {
     const top = Object.entries(all[s]).sort((a, b) => b[1].pts - a[1].pts)[0];
     return top ? `<p>${s} champion: ${esc(top[0])}</p>` : "";

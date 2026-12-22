@@ -1,9 +1,9 @@
 // Camera gestures live on the playfield. The separate left button owns
 // its own pointer, so a second finger can aim while power is building.
 const LOOK=2.3, touches=new Map(), canvas=$("c");
-let pitch=.41,zoom=2.3,look=LOOK,orbit=0,focus=0;
+let pitch=.45,zoom=2.45,look=LOOK,orbit=0,focus=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const setZoom=z=>zoom=clamp(z,1.2,10);
+const setZoom=z=>zoom=clamp(z,1.2,4.5);
 canvas.addEventListener("wheel",e=>{
   e.preventDefault();setZoom(zoom*(e.deltaY>0?1.11:.90));
 },{passive:false});
@@ -58,7 +58,7 @@ function aimDots(p) {
   let clear=true;
   arrow.children.forEach((m,i)=>{
     const d=.25+step*i,x=p.x+d*dx,z=p.z+d*dz;
-    if(Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.035 || Math.abs(x)>hole.hw-.14 || z<hole.zmin || z>hole.zmax) clear=false;
+    if(Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.035 || !insideCourse(x,z)) clear=false;
     m.visible=clear && (!camMode || d>.75);
     if(!m.visible)return;
     const t=groundAt(x,z);
@@ -86,13 +86,8 @@ function followBall(p,dt){
     return;
   }
   const tilt=pitch+(1.15-pitch)*focus, radius=zoom+(1.38-zoom)*focus;
-  const back=Math.cos(tilt)*radius, lead=Math.min(LOOK,radius*.82)*(1-focus);
+  const back=Math.min(2.65,Math.cos(tilt)*radius), lead=Math.min(LOOK,radius*.82)*(1-focus);
   let eye=y+.16+Math.sin(tilt)*radius;
-  for(let i=1;i<=12;i++){
-    const f=i/12, x=p.x-sx*back*f,z=p.z-sz*back*f;
-    const rail=Math.abs(x)>hole.hw-.20 || z>hole.zmax || z<hole.zmin;
-    eye=Math.max(eye,y+.13+(H0(x,z)+(rail?.83:.115)-y-.13)/f);
-  }
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);
   const x=p.x+sx*lead,z=p.z+sz*lead;
   camera.lookAt(x,.08+y*.73+H0(x,z)*.27,z);

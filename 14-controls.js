@@ -19,10 +19,10 @@ function release() {
   if(state!=="aim" || !charging) return;
   charging=false;
   if(pw<.04) {pw=0; return;}
-  const p=P[turn], s=(5.6*pw+16*pw**1.69)*(lob?.86:1);
+  const p=P[turn], s=(4.25*pw+7.25*pw**1.65)*(lob?.86:1);
   const t=groundAt(p.x,p.z), dx=Math.sin(aim), dz=-Math.cos(aim);
   const scale=lob?1:Math.hypot(1,dx*t.dx+dz*t.dz);
-  vx=s*dx/scale; vz=s*dz/scale; vy=lob?2+8.5*pw:0;
+  vx=s*dx/scale; vz=s*dz/scale; vy=lob?1.6+3.55*pw:0;
   p.y=0; p.air=lob; p.cup=false;
   p.time=p.still=p.rest=p.soundAt=0;
   shot={x:p.x,z:p.z};

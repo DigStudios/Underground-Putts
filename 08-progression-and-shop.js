@@ -2,7 +2,7 @@
 function profile() {
   const u = ls("bg_users", {})[me] || {};
   panel(
-    `<h2>${esc(u.name || "")}</h2><p>Level <b>${lvl(prog().xp)}</b> · ${prog().xp} XP · ${prog().coins} coins</p><p>Trophies: ${trophyList()}</p><p>Rounds played: <b>${u.rounds || 0}</b></p><p>Best 9 holes: <b>${u.best ?? "-"}</b></p><p>Holes in one: <b>${u.aces || 0}</b></p><p>${cloud ? "Cloud save is on: your stats follow you across devices." : "Cloud save is off here: stats stay on this device. Open the page signed in to claude.ai to turn it on."}</p><button id="x">Close</button>`,
+    `<h2>${esc(u.name || "")}</h2><p>Level <b>${lvl(prog().xp)}</b> · ${prog().xp} XP · ${prog().coins} coins</p><p>Trophies: ${trophyList()}</p><p>Rounds played: <b>${u.rounds || 0}</b></p><p>Crystal Hollow best · <b>${u.crystalBest ?? "–"}</b></p>${u.best==null?"":"<p>Previous 9-hole best · <b>"+esc(String(u.best))+"</b></p>"}<p>Holes in one: <b>${u.aces || 0}</b></p><p>${cloud ? "Cloud save is on: your stats follow you across devices." : "Cloud save is off here: stats stay on this device. Open the page signed in to claude.ai to turn it on."}</p><button id="x">Close</button>`,
   );
 }
 $("pf").onclick = profile;

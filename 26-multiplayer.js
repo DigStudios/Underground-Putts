@@ -68,13 +68,12 @@ function lobbyView() {
   netView(`<h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
   ${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${p.on ? "" : " · reconnecting"}</div>`).join("")}
   <div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  <select aria-label="Course" id="sc2" ${s.mode == "daily" ? "disabled" : dis}>${[1, 2, 3, 4].map((n) => `<option value="${n - 1}">Course ${n}</option>`).join("")}</select>
-  <select aria-label="Holes" id="netHoles" ${s.mode == "daily" ? "disabled" : dis}><option value="3">3 holes</option><option value="9">9 holes</option></select>
+  <div class="courseName"><b>Crystal Hollow</b><span>1 hole · Par 2</span></div>
   <select aria-label="Mode" id="sm" ${dis}>${Object.keys(DESC).map((k) => `<option value="${k}">${k == "daily" ? "Daily course" : LBL[k]}</option>`).join("")}</select>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   ${host ? '<button class="go" data-a="start">Start match</button>' : "<p>Waiting for the host…</p>"}<button data-a="leave">Leave</button>`);
-  $("netHoles").value = s.holes; $("sm").value = s.mode; $("sc2").value = s.course;
-  ["netHoles", "sm", "sc", "sc2"].forEach((id) => ($(id).onchange = () => out({ t: "set", holes: +$("netHoles").value, mode: $("sm").value, collide: $("sc").checked, course: +$("sc2").value })));
+  $("sm").value=s.mode;
+  ["sm","sc"].forEach(id=>$(id).onchange=()=>out({t:"set",holes:1,mode:$("sm").value,collide:$("sc").checked,course:0}));
 }
 box.onclick = (e) => {
   const a = e.target.dataset.a, code = e.target.dataset.code;
@@ -98,7 +97,7 @@ function quit() {
   if (me) showSetup();
   else { state = "menu"; $("login").hidden = false; }
 }
-function leave() { out({ t: "leave" }); quit(); if (me) home(); }
+function leave() { out({ t: "leave" }); quit(); }
 
 function tag(text) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 64;
@@ -284,9 +283,7 @@ tick = function (dt) {
   p.x = x; p.z = z;
 };
 $("lb").onclick = () => net.spec++;
-addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on) { e.preventDefault(); net.spec++; } });
-const soloMenu = $("mn").onclick;
-$("mn").onclick = () => (net.on ? confirm("Leave this match?") && leave() : soloMenu());
+addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on && $("panel").hidden) { e.preventDefault(); net.spec++; } });
 const play = document.createElement("button");
 play.id = "playOnline"; play.className = "go"; play.textContent = "Play online"; play.onclick = home;
 document.querySelector("#setup .card h2").after(play);

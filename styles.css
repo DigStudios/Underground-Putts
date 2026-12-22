@@ -302,3 +302,40 @@ body.big .readout{font-size:14px}
 #tools svg{pointer-events:none}
 #hit #action{font-family:system-ui,sans-serif;font-size:11px;font-weight:950}
 #ctl.charging #hit #action{font-size:10px}
+
+/* Crystal Hollow */
+:root{--edge:#211c3a;--panel:#292645;--line:#525076;--mut:#c1bddb;--acc:#ffdc59;--bg:#15132b}
+.ov{background:radial-gradient(ellipse at 15% 67%,#214460,transparent 50%),radial-gradient(ellipse at 86% 20%,#3e315f,#151328 78%)}
+#panel{background:#130e29b8}
+.card{border-color:#615780;box-shadow:0 7px 0 #100c25,0 18px 52px #0c0a2388}
+.card button:not(.go),input,select{background:#373359;border-color:#5a557d;box-shadow:0 3px #16132b}
+input,select{background:#1d1c37;box-shadow:none}
+.card h2{color:#fff7e5}
+#login .hero{background:#181532}
+#login summary{color:#80efed}
+#conditions{background:#171732dc}
+.courseName{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:12px 14px;border:1px solid #557481;border-radius:15px;background:linear-gradient(120deg,#173d52,#23354d);margin:10px 0}
+.courseName b{color:#88f3e5;font-size:16px}
+.courseName span{font-size:12px;font-weight:800;color:#fff0be}
+#setup h2{margin-bottom:3px}
+#setup .card>.row:last-child button{font-size:12px}
+#pc:has(.pauseMenu),#pc:has(.gameSettings){max-width:348px}
+.pauseMenu{text-align:center}
+.menuKicker{font-weight:900;font-size:11px;letter-spacing:1.8px;color:#8df9e4;margin:2px 0 7px}
+.menuKicker i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5ff6b6;margin-right:4px;box-shadow:0 0 8px #59f5cd}
+.pauseMenu h2{font-size:28px;margin:5px 0}
+.pauseMenu p{margin:0 0 16px}
+.pauseMenu button,.gameSettings button{margin:6px 0;font-size:16px}
+#pc #exitMatch{background:#3d243e;color:#ffb2a2;border-color:#804657}
+.gameSettings input{accent-color:#68f5de}
+.gameSettings input[type=range]{display:block;width:100%;min-height:30px;touch-action:none;padding:0;border:none}
+.gameSettings label{display:flex;justify-content:space-between;align-items:center;min-height:43px;font-weight:bold;color:#f9f4ff;font-size:14px}
+.gameSettings .soundRow{display:block;margin-bottom:9px}
+.gameSettings input[type=checkbox]{height:22px;width:22px;margin:0;min-height:22px;cursor:pointer}
+@media(max-height:440px){
+  .pauseMenu .menuKicker{display:none}
+  .pauseMenu h2{font-size:21px}
+  .pauseMenu p{margin-bottom:5px}
+  .pauseMenu button{padding:8px 10px}
+}
+body.contrast .card button{background:black;color:white}

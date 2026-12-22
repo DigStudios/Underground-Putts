@@ -82,9 +82,9 @@ test("private room supports code join, synchronized strokes, reconnect and lobby
     }
     t.diagnostic("Private room omitted from a working public list and joined by code");
 
-    const settings = { holes: 3, mode: "match", collide: false, course: 2 };
+    const settings = { holes: 1, mode: "match", collide: false, course: 0 };
     const settingsEcho = [host, guest].map((ws) => message(ws, "room"));
-    send(host, { t: "set", ...settings });
+    send(host, { t: "set", holes: 3, mode: "match", collide: false, course: 2 });
     for (const room of await Promise.all(settingsEcho)) assert.deepEqual(room.set, settings);
     const guestBarrier = message(guest, "pong");
     send(guest, { t: "set", holes: 9, mode: "stroke", collide: true, course: 0 });
@@ -96,11 +96,11 @@ test("private room supports code join, synchronized strokes, reconnect and lobby
     send(host, { t: "start" });
     for (const hole of await Promise.all(course)) {
       assert.equal(hole.H, 0);
-      assert.equal(hole.seed, 20014);
+      assert.equal(hole.seed, 0);
       assert.deepEqual(hole.set, settings);
     }
     await Promise.all(ready);
-    t.diagnostic("Both clients received the host settings and selected course");
+    t.diagnostic("Both clients received the fixed cave and the host's mode and collision settings");
 
     const strokes = (s) => s.H === 0 && s.b.length === 2 && s.b.every((b) => b[7] === 1);
     const moving = (s) => strokes(s) && s.b.every((b) => Math.hypot(b[1], b[3]) > 0.01);
@@ -124,23 +124,31 @@ test("private room supports code join, synchronized strokes, reconnect and lobby
     assert.equal(identity.id, player.id);
     assert.equal(identity.k, 1);
     assert.equal(hole.H, 0);
+    assert.equal(hole.seed, 0);
     assert.deepEqual(state.b.map((ball) => ball[0]), [owner.id, player.id]);
     t.diagnostic("Both strokes replicated in the same snapshot and survived a reconnect");
 
-    for (let H = 0; H < settings.holes; H++) {
-      const results = [host, resumed].map((ws) => message(ws, "result", (result) => result.H === H));
-      for (const result of await Promise.all(results)) assert.equal(result.last, H === settings.holes - 1);
+    const results = [host, resumed].map((ws) => message(ws, "result"));
+    const ended = [host, resumed].map((ws) => message(ws, "room", (room) => room.phase === "end"));
+    for (const result of await Promise.all(results)) {
+      assert.equal(result.H, 0);
+      assert.equal(result.last, true);
     }
+    for (const room of await Promise.all(ended)) assert.deepEqual(room.players.map((p) => p.sc.length), [1, 1]);
     const lobby = [host, resumed].map((ws) => message(ws, "room", (room) => room.phase === "lobby"));
     send(host, { t: "lobby" });
     for (const room of await Promise.all(lobby)) {
       assert.deepEqual(room.set, settings);
       assert.deepEqual(room.players.map((p) => p.sc), [[], []]);
     }
-    const replay = [host, resumed].map(ws => message(ws,"hole",m => m.round === 2));
-    send(host,{t:"start"});
-    for(const m of await Promise.all(replay)) assert.equal(m.H,0);
-    t.diagnostic("Three results, lobby reset and a fresh round received on both clients");
+    const replay = [host, resumed].map((ws) => message(ws, "hole", (hole) => hole.round === 2));
+    send(host, { t: "start" });
+    for (const hole of await Promise.all(replay)) {
+      assert.equal(hole.H, 0);
+      assert.equal(hole.seed, 0);
+      assert.deepEqual(hole.set, settings);
+    }
+    t.diagnostic("Both clients received one result, a lobby reset and a rematch on the same cave");
   } finally {
     sockets.forEach((ws) => ws.terminate());
     server.kill();

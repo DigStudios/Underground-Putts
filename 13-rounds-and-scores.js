@@ -54,7 +54,7 @@ function nextTurn() {
 function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong>${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
-  $("conditions").innerHTML=`${LBL[MODE]} · ${hole.ws?`<span id="wd" style="display:inline-block">↑</span> ${hole.ws.toFixed(1)} m/s`:"Calm"}${MODE==="speed" && !net.on?' · <span id="tm"></span>':""}`;
+  $("conditions").innerHTML=`Crystal Hollow · ${LBL[MODE]}${MODE==="speed" && !net.on?' · <span id="tm"></span>':""}`;
 }
 function endHole() {
   state = "between";
@@ -78,10 +78,11 @@ function scores(auto) {
     "</table></div>";
   if (auto && last) {
     const win = Q[best(S)];
-    h += `<p>${online ? "Standings leader" : "Winner"}: <b style="color:var(--acc)">${esc(win.name)}</b></p>`;
+    const tied=S.v.filter(v=>v===S.v[best(S)]).length>1;
+    h += tied?"<p>Draw · scores tied</p>":`<p>${online ? "Standings leader" : "Winner"}: <b style="color:var(--acc)">${esc(win.name)}</b></p>`;
     if (MODE == "daily") {
       const d = ls("bg_daily", {}),
-        k = String(SEED),
+        k = "crystal-"+SEED,
         t = tot(Q[0]),
         b = d.k == k ? Math.min(d.best, t) : t;
       sv("bg_daily", { k, best: b });
@@ -114,6 +115,7 @@ function saveStats(tot) {
     if (!u) return;
     u.rounds++;
     u.aces += p.sc.filter((s) => s == 1).length;
+    if (N === 1 && MODE === "stroke") u.crystalBest=Math.min(u.crystalBest ?? Infinity,tot(p));
     if (N == 9 && MODE == "stroke" && (u.best == null || tot(p) < u.best)) u.best = tot(p);
     if (p.acct === me)
       cloudAdd(1, p.sc.filter((s) => s == 1).length, N == 9 && MODE == "stroke" ? tot(p) : null);
@@ -121,11 +123,7 @@ function saveStats(tot) {
   sv("bg_users", U);
 }
 $("sb").onclick = () => { if(state!=="menu" && state!=="between"){cancelShot(); scores(false);} };
-$("mn").onclick = () => {
-  resetControls();
-  state = "menu";
-  showSetup();
-};
+$("mn").onclick=()=>matchMenu();
 $("lf").onclick = toggleLob;
 addEventListener("keydown", (e) => {
   if (e.key == "l" || e.key == "L") toggleLob();
