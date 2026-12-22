@@ -1,9 +1,9 @@
 // 13-rounds-and-scores.js - Turns, holes, leaderboard
-function begin() {
+function begin(first = 0) {
   began = true;
   P.forEach(p=>disposeTree(p.g));
   P = setupList.map((p) => ({...p, col: COL[0], sc: [], th: 0, g: ball(), h: 0, x: 0, z: 0, st: 0, done: false}));
-  H = 0;
+  H = first;
   $("setup").hidden = true;
   $("hud").hidden = $("ctl").hidden = $("lb").hidden = false;
   load();
@@ -97,12 +97,4 @@ $("sb").onclick = () => {
   if(net.on){ panel(holeTitle()+card(P)+'<button id="x">Close</button>'); } else scores(false);
 };
 $("mn").onclick=()=>matchMenu();
-function toggleLob() {
-  if(state!=="aim" || charging || !$("panel").hidden) return;
-  lob = !lob;
-  $("mode").textContent=lob?"LOB":"ROLL";
-  $("lf").classList.toggle("loft",lob);
-}
-$("lf").onclick = toggleLob;
 $("cam").onclick = () => { camMode = (camMode + 1) % 2; toast(camMode ? "Inside the ball" : "Ball chase cam", 900); };
-addEventListener("keydown", (e) => { if (e.key == "l" || e.key == "L") toggleLob(); });

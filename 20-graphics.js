@@ -24,7 +24,7 @@ function add(geo, m, x, y, z, parent = world, shadow = true) {
 }
 // A single static triangle batch for the rock faces, timberwork, crystals
 // and lights. The scenery never changes the playable surface.
-let flag,pole,clock=0,caveClip,rearClip,leftClip,rightClip,sparks,halos;
+let flag,pole,clock=0,sparks,halos;
 function batch(){
   const pos=[], rgb=[];
   function tri(a,b,c,ca,cb=ca,cc=ca){
@@ -43,12 +43,11 @@ function batch(){
       tri(a.toArray(),b.toArray(),c.toArray(),tint);
     }
   }
-  function mesh(clip){
+  function mesh(){
     const g=new THREE.BufferGeometry();
     g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute("color",new THREE.Float32BufferAttribute(rgb,3));
-    const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,
-      clippingPlanes:Array.isArray(clip)?clip:[clip],clipIntersection:Array.isArray(clip)});
+    const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
     world.add(new THREE.Mesh(g,m));
   }
   return {tri,solid,mesh};
@@ -109,10 +108,6 @@ function build(h) {
   disposeTree(world);world=new THREE.Group();
   focus=orbit=0;resetControls();
   scene.add(world);felt(h);
-  renderer.localClippingEnabled=true;
-  caveClip=new THREE.Plane(V(0,0,-1),5);
-  rearClip=new THREE.Plane();
-  leftClip=new THREE.Plane(); rightClip=new THREE.Plane();
   const rand=rng(7071), cave=batch(), trim=batch(), lights=[];
   const cube=new THREE.BoxGeometry(), rock=new THREE.DodecahedronGeometry(1,0),spike=new THREE.ConeGeometry(1,1,6);
   const box=(x,y,z,w,t,d,color,ry=0,rz=0,lit=true)=>cave.solid(cube,x,y,z,0,ry,rz,w,t,d,color,lit);
@@ -198,30 +193,45 @@ function build(h) {
     let [x,z]=at(end,1.52*sign,.85);cluster(x,-.34,z,1.53,sign===1);
     [x,z]=at(end,1.89*sign,1.4);lantern(x,1.63,z);
   }
-  // Gold-trimmed wooden cushions. Every segment begins on the physics
-  // polyline. The depth extends outward, never into the playing lane.
-  for(const r of h.rails){
-    const angle=-Math.atan2(r.tz,r.tx);
-    function plank(s,y,pad,len,t,d,color,lit=true) {
-      trim.solid(cube,r.x+r.tx*s-r.nx*pad,y,r.z+r.tz*s-r.nz*pad,0,angle,0,len,t,d,color,lit);
-    }
-    plank(r.len/2,-.24,.115,r.len+.14,1.07,.23,0x753e34);
-    plank(r.len/2,.14,.11,r.len+.10,.188,.22,0xb55e34);
-    plank(r.len/2,.273,.13,r.len+.16,.074,.26,0xf7a94e);
-    plank(r.len/2,.21,.006,r.len,.022,.014,0xffdb7d,false);
-    plank(r.len/2,.313,.18,r.len+.09,.008,.025,0x9c583d);
-    const n=Math.ceil(r.len/1.42);
-    for(let i=0;i<n;i++){
-      const s=i*r.len/n;
-      plank(s,.151,.122,.092,.33,.261,0x453148);
-      plank(s,.319,.122,.055,.016,.218,0xd89550);
-      plank(s+r.len/(2*n),.322,.11,.112,.012,.05,0xffef9e,false);
-    }
+  // Gold-trimmed wooden cushions, built as continuous mitred strips so
+  // neighbouring segments never overlap (overlaps shimmer while moving).
+  const R=h.rails, miter=R.map((r,i)=>{
+    const q=R[(i+R.length-1)%R.length];
+    let x=-(r.nx+q.nx), z=-(r.nz+q.nz);
+    const m=Math.hypot(x,z)||1; x/=m; z/=m;
+    const k=1/Math.max(.5,-(x*r.nx+z*r.nz));
+    return [x*k,z*k];
+  });
+  // inner/outer are metres outward from the physics edge
+  function strip(y0,y1,inner,outer,color,lit=true){
+    const base=new THREE.Color(color);
+    R.forEach((r,i)=>{
+      const j=(i+1)%R.length;
+      const P=(k,o,y)=>[R[k].x+miter[k][0]*o,y,R[k].z+miter[k][1]*o];
+      const tone=v=>base.clone().multiplyScalar(lit?v:1);
+      const quad=(a,b,c,d,col)=>{trim.tri(a,b,c,col);trim.tri(a,c,d,col);};
+      quad(P(i,inner,y0),P(j,inner,y0),P(j,inner,y1),P(i,inner,y1),tone(.9+.1*r.nx));
+      quad(P(i,outer,y0),P(j,outer,y0),P(j,outer,y1),P(i,outer,y1),tone(.75));
+      quad(P(i,inner,y1),P(j,inner,y1),P(j,outer,y1),P(i,outer,y1),tone(1.09));
+    });
   }
-  cave.mesh(caveClip);
-  // Only recess the part of the cushion immediately behind the ball.
-  // Preserve the deck below the felt and the border around the tee.
-  trim.mesh([caveClip,rearClip,leftClip,rightClip,new THREE.Plane(V(0,-1,0),0)]);
+  strip(-.775,.046,0,.23,0x753e34);
+  strip(.046,.236,0,.22,0xb55e34);
+  strip(.236,.31,0,.26,0xf7a94e);
+  strip(.198,.22,-.006,0,0xffdb7d,false);
+  strip(.31,.316,.168,.193,0x9c583d);
+  // evenly spaced posts along the whole rail
+  let walked=0;
+  for(const r of R){
+    for(let s=(1.42-walked%1.42)%1.42;s<r.len;s+=1.42){
+      const post=(y,pad,len,t,d,color)=>trim.solid(cube,r.x+r.tx*s-r.nx*pad,y,r.z+r.tz*s-r.nz*pad,0,-Math.atan2(r.tz,r.tx),0,len,t,d,color);
+      post(.155,.125,.092,.33,.28,0x453148);
+      post(.327,.125,.055,.012,.21,0xd89550);
+    }
+    walked+=r.len;
+  }
+  cave.mesh();
+  trim.mesh();
   for(const geom of [cube,rock,spike])geom.dispose();
   // A small retro mine placard floating beneath the crossbeam.
   const sign=paint("cave"+h.name,512,(ctx,s)=>{
@@ -241,7 +251,7 @@ function build(h) {
     const g=new THREE.BufferGeometry();
     g.setAttribute("position",new THREE.Float32BufferAttribute(data.flatMap(p=>p.slice(0,3)),3));
     g.setAttribute("color",new THREE.Float32BufferAttribute(data.flatMap(p=>new THREE.Color(p[3]).toArray()),3));
-    const points=new THREE.Points(g,new THREE.PointsMaterial({size,map,opacity,transparent:true,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,clippingPlanes:[caveClip]}));
+    const points=new THREE.Points(g,new THREE.PointsMaterial({size,map,opacity,transparent:true,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}));
     world.add(points);return points;
   }
   halos=motes(lights,2.5,glow,.76);
@@ -256,17 +266,6 @@ function build(h) {
   flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),h.cup.x,1.52,h.cup.z);
 }
 function animateCavern(){
-  const p=P[turn];
-  // Cut away scenery between the camera and the back of the ball,
-  // keeping the view clear even when putting against a rail.
-  const facing=V(Math.sin(camHead),0,-Math.cos(camHead));
-  caveClip.setFromNormalAndCoplanarPoint(facing,V(p.x,0,p.z).addScaledVector(facing,-.09));
-  rearClip.setFromNormalAndCoplanarPoint(facing.clone().negate(),V(p.x,0,p.z).addScaledVector(facing,-.88));
-  // Keep that wall cut close to the ball, so walls on bends don't vanish.
-  // The inside-ball camera needs no cut at all.
-  const side=V(-facing.z,0,facing.x), half=camMode?-9:.6;
-  leftClip.setFromNormalAndCoplanarPoint(side,V(p.x,0,p.z).addScaledVector(side,half));
-  rightClip.setFromNormalAndCoplanarPoint(side.clone().negate(),V(p.x,0,p.z).addScaledVector(side,-half));
   sparks.position.y=SET.calm?0:Math.sin(clock*.67)*.14;
   halos.material.opacity=SET.calm?.78:.78+.06*Math.sin(clock*2.3);
 }
@@ -278,13 +277,7 @@ ball = function (col, sk) {
   b.geometry.dispose();
   b.geometry = new THREE.SphereGeometry(BALL, 32, 24);
   b.castShadow = true;
-  b.material.color.setHex(0xf7faff);
-  const dimples = paint("dimples", 256, (x, s) => {
-    x.fillStyle = "#fff"; x.fillRect(0, 0, s, s);
-    x.fillStyle = "#00000024";
-    for (let j = 0; j < 16; j++) for (let i = 0; i < 24; i++) { x.beginPath(); x.arc(i * 10.7 + (j % 2) * 5, j * 16 + 8, 3.6, 0, 7); x.fill(); }
-  });
-  if (!b.material.map) { b.material.map = dimples; b.material.needsUpdate = true; }
+  b.material.color.setHex(0xffffff);
   g.userData.spin = new THREE.Quaternion();
   g.userData.last = null;
   return g;
@@ -322,7 +315,6 @@ function updateBall(q,active) {
     u.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),d/BALL));
   if(!u.last) u.last=g.position.clone(); else u.last.copy(g.position);
   g.children[0].quaternion.copy(g.quaternion).invert().multiply(u.spin);
-  for(let i=1;i<=4;i++) g.children[i].visible=!(q.moving || (active && state==="roll"));
 }
 function shadowTexture() {
   return paint("contact",128,(x,s)=>{

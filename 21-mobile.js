@@ -70,6 +70,7 @@ function aimDots(p) {
     m.material.opacity=lit?1:.92-.035*i;
   });
 }
+let camBack=2.2,camUp=1.25;
 function followBall(p,dt){
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
   const drop=p.cup && (p.done || p.y<-BALL);
@@ -86,8 +87,16 @@ function followBall(p,dt){
     return;
   }
   const tilt=pitch+(1.15-pitch)*focus, radius=zoom+(1.38-zoom)*focus;
-  const back=Math.min(2.65,Math.cos(tilt)*radius), lead=Math.min(LOOK,radius*.82)*(1-focus);
-  let eye=y+.16+Math.sin(tilt)*radius;
+  const want=Math.min(2.65,Math.cos(tilt)*radius), lead=Math.min(LOOK,radius*.82)*(1-focus);
+  // distance behind the ball before the view line crosses a wall
+  let t=0;
+  while(t<want && insideCourse(p.x-sx*(t+.05),p.z-sz*(t+.05))) t+=.05;
+  const goal=Math.min(want,Math.max(.9,t+.5));
+  const rise=t<goal?.25*goal/Math.max(t,.15):0;
+  const k=1-Math.exp(-dt*8), height=Math.max(Math.sin(tilt)*radius+.16,rise+.13);
+  camBack+=(goal-camBack)*k; camUp+=(height-camUp)*k;
+  const back=camBack;
+  const eye=y+camUp;
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);
   const x=p.x+sx*lead,z=p.z+sz*lead;
   camera.lookAt(x,.08+y*.73+H0(x,z)*.27,z);
@@ -122,7 +131,4 @@ function showPower(p) {
     $("pin").setAttribute("transform","translate("+pos.x+" "+pos.y+")");
     $("pct").textContent=pct+"%";
   }
-  const tip=$("action");
-  const label=charging?"RELEASE":"HOLD";
-  if(tip.textContent!==label)tip.textContent=label;
 }

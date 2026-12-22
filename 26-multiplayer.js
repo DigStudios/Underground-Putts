@@ -68,7 +68,7 @@ function lobbyView() {
   netView(`<h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
   ${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${p.on ? "" : " · reconnecting"}</div>`).join("")}
   <div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  <div class="courseName"><b>Caves</b><span>9 holes · Par 19</span></div>
+  <div class="courseName"><b>Caves</b><span>9 holes · Par 17</span></div>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   ${host ? '<button class="go" data-a="start">Start match</button>' : "<p>Waiting for the host…</p>"}<button data-a="leave">Leave</button>`);
   $("sc").onchange=()=>out({t:"set",collide:$("sc").checked});
@@ -144,6 +144,7 @@ function onMsg(m) {
     hole = mkHole(H); build(hole); applyWeather(); sync();
     net.me.k = net.lastK || 0;
     net.buf = []; net.goAt = performance.now() + m.wait; net.acc = 0;
+    P.forEach((q, i) => { q.x = (i % 6 - (Math.min(P.length, 6) - 1) / 2) * .4; q.z = Math.floor(i / 6) * .36; q.ox = q.oz = 0; });
     turn = P.indexOf(net.me); state = "watch"; aim = camHead = ang(net.me);
     hud(); $("setup").hidden = true; $("lb").hidden = $("hud").hidden = $("ctl").hidden = false;
   }
@@ -226,7 +227,7 @@ release = function () {
   if (state !== "aim" || net.ws?.readyState !== 1 || p.serverMoving || p.serverDone || P[turn] !== p || net.room.phase !== "play") {
     charging = false; pw = 0; return;
   }
-  const input = { t: "shot", round: net.round, H, a: aim, pw, lob };
+  const input = { t: "shot", round: net.round, H, a: aim, pw };
   localRelease();
   if (state !== "roll") return;
   Object.assign(p, { moving: true, serverMoving: true, n: 0, hist: [], vx, vy, vz });
@@ -272,9 +273,7 @@ tick = function (dt) {
 };
 $("lb").onclick = () => net.spec++;
 addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on && $("panel").hidden) { e.preventDefault(); net.spec++; } });
-const play = document.createElement("button");
-play.id = "playOnline"; play.className = "go"; play.textContent = "Play online"; play.onclick = () => { takeName(); home(); };
-$("start").after(play);
+$("playOnline").onclick = () => { takeName(); home(); };
 function keep(s) {
   try {
     if (s) sessionStorage.setItem("golfRoom", JSON.stringify(s));

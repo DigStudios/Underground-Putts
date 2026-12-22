@@ -13,7 +13,13 @@ function pick(i){
   $("preview").innerHTML=holeMap(i)+`<div><b>${i+1}. ${h.name}</b><span>Par ${h.par}</span></div>`;
   [...$("holes").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
 }
+function practiceView(on) {
+  $("mainMenu").hidden = on; $("practiceView").hidden = !on;
+}
+$("practice").onclick = () => practiceView(true);
+$("back").onclick = () => practiceView(false);
 function showSetup() {
+  practiceView(false);
   state = "menu"; began = false;
   $("setup").hidden = false;
   $("hud").hidden = $("ctl").hidden = $("lb").hidden = true;
@@ -29,6 +35,6 @@ function takeName(){
 }
 $("ga").onclick = () => {
   const n = $("gn").value.trim();
-  if (n && setupList.length < 6) { takeName(); setupList.push({ name: n }); $("gn").value = ""; showSetup(); }
+  if (n && setupList.length < 6) { takeName(); setupList.push({ name: n }); $("gn").value = ""; showSetup(); practiceView(true); }
 };
-$("start").onclick = () => { takeName(); N = HOLES.length; begin(); };
+$("start").onclick = () => { takeName(); N = HOLES.length; begin(picked); };

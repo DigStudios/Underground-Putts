@@ -15,14 +15,22 @@
     <canvas id="c"></canvas>
 
     <div class="ov" id="setup"><div class="card menu">
-      <h1>Caves</h1><p>9 holes · Par 19 · Stroke play</p>
-      <div id="preview"></div>
-      <div id="holes"></div>
-      <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/>
-      <button class="go" id="start">Play</button>
-      <details><summary>Add a friend on this device</summary><div id="plist"></div>
-        <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga" style="flex:0 0 90px">Add</button></div></details>
-      <button id="set">Settings</button>
+      <h1>Caves</h1><p>9 holes · Par 17 · Stroke play</p>
+      <div id="mainMenu">
+        <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/>
+        <button class="go" id="playOnline">Play Online</button>
+        <button id="practice">Practice</button>
+        <button id="set">Settings</button>
+      </div>
+      <div id="practiceView" hidden>
+        <h2>Practice (offline)</h2>
+        <div id="preview"></div>
+        <h2>All holes</h2><div id="holes"></div>
+        <details><summary>Add a friend on this device</summary><div id="plist"></div>
+          <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga" style="flex:0 0 90px">Add</button></div></details>
+        <button class="go" id="start">Start practice</button>
+        <button id="back">Back</button>
+      </div>
     </div></div>
 
 <div id="hud" hidden>
@@ -53,12 +61,7 @@
           <text id="pct" x="120" y="54" font-size="21" font-weight="900" text-anchor="middle" fill="white">0%</text>
         </svg>
       </div>
-      <button id="hit" aria-label="Hold to charge, release to shoot. Slide up to cancel.">
-        <svg viewBox="0 0 48 48"><path d="M27 3 8 29h13l-1 16 20-27H26z"/></svg>
-        <span id="action">HOLD</span>
-      </button>
-      <div id="hint">Hold to shoot · Drag to aim</div>
-      <button id="lf" aria-label="Toggle rolling or lob shot"><svg viewBox="0 0 36 23"><circle cx="6" cy="17" r="4" fill="white"/><path id="rollLine" d="M13 17h18l-5-5m5 5-5 5"/><path id="lobLine" d="M11 13Q22 -8 31 15l1-6m-1 6-6-1"/></svg><span id="mode">ROLL</span></button>
+      <button id="hit" aria-label="Hold to charge, release to shoot. Slide up to cancel.">HOLD</button>
     </div>
 
     <div id="lb" hidden></div>

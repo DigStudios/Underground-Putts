@@ -4,16 +4,6 @@ function ball() {
     g = new THREE.Group(),
     b = new THREE.Mesh(new THREE.SphereGeometry(BALL, 24, 16), mat("#ffffff"));
   g.add(b);
-  for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(
-        new THREE.SphereGeometry(0.07 * k, 12, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffffff }),
-      ),
-      p = new THREE.Mesh(new THREE.SphereGeometry(0.035 * k, 8, 6), new THREE.MeshBasicMaterial({ color: 0 }));
-    e.position.set(s * 0.08, 0.07, -0.17).multiplyScalar(k);
-    p.position.set(s * 0.08, 0.07, -0.23).multiplyScalar(k);
-    g.add(e, p);
-  }
   const sh = flat(new THREE.CircleGeometry(0.24 * k, 16), 0x000000, 0.05);
   sh.material.dispose();
   sh.material=new THREE.MeshBasicMaterial({map:shadowTexture(),transparent:true,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc});

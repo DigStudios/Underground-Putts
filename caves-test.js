@@ -5,7 +5,7 @@ for(let i=0;i<9;i++){
   const inside=(x,z)=>h.rails.reduce((c,r)=>(r.z>z)!==(r.bz>z)&&x<r.x+(z-r.z)*(r.bx-r.x)/(r.bz-r.z)?!c:c,false);
   const roll=(from,a,pw)=>{
     const p={...from,vx:0,vy:0,vz:0,st:from.st||0,done:false,moving:false,cup:false,air:false,n:0};
-    sim.hit(p,a,pw,false);
+    sim.hit(p,a,pw);
     for(let t=0;t<6000&&p.moving;t++){sim.step(p);assert(p.done||p.cup||inside(p.x,p.z),"escaped hole "+(i+1));}
     return p;
   };

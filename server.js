@@ -28,6 +28,8 @@ function loadHole(r, i) {
   r.H = i; r.phase = "play"; r.go = Date.now() + COUNT_MS; r.end = r.go + HOLE_MS;
   r.sim.course(i, r.seed);
   r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: false, moving: false, cup: false, air: false, rest: 0, time: 0, shot: { x: 0, z: 0 } }));
+  let k = 0; // spread the balls out on the tee, two rows of six
+  r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
   info(r); all(r, holeMsg(r));
 }
 function finishHole(r) {
@@ -48,7 +50,7 @@ function collide(r) {
     const a=balls[i], b=balls[j];
     if(!a.moving && !b.moving) continue;
     // Players share the launch spot. Let the first ball clear the tee.
-    if(a.shot && b.shot && a.st===1 && b.st===1 && Math.hypot(a.x,a.z)<.35 && Math.hypot(b.x,b.z)<.35) continue;
+    if(a.shot && b.shot && a.st===1 && b.st===1 && Math.hypot(a.x,a.z)<1.1 && Math.hypot(b.x,b.z)<1.1) continue;
     const dx=b.x-a.x,dz=b.z-a.z,dy=(b.y||0)-(a.y||0);
     const d=Math.hypot(dx,dy,dz);
     if(d>=diameter) continue;
@@ -171,7 +173,7 @@ wss.on("connection", (ws) => {
       if (!Number.isSafeInteger(m.k) || m.k <= p.k) return;
       p.k = m.k;
       if (r.phase == "play" && Date.now() >= r.go && Date.now() < r.end && !p.done && !p.moving && Number.isFinite(m.a) && Number.isFinite(m.pw) && m.pw >= 0.04 && m.pw <= 1) {
-        p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw, !!m.lob);
+        p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw);
       }
     } else if (m.t == "set" && host && r.phase == "lobby") {
       r.set = { holes: 9, mode: "stroke", collide: !!m.collide, course: 0 };
