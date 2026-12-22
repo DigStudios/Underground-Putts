@@ -68,7 +68,7 @@ function lobbyView() {
   netView(`<h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
   ${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${p.on ? "" : " · reconnecting"}</div>`).join("")}
   <div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  <div class="courseName"><b>Caves</b><span>9 holes · Par 28</span></div>
+  <div class="courseName"><b>Caves</b><span>9 holes · Par 19</span></div>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   ${host ? '<button class="go" data-a="start">Start match</button>' : "<p>Waiting for the host…</p>"}<button data-a="leave">Leave</button>`);
   $("sc").onchange=()=>out({t:"set",collide:$("sc").checked});

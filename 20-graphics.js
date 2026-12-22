@@ -24,7 +24,7 @@ function add(geo, m, x, y, z, parent = world, shadow = true) {
 }
 // A single static triangle batch for the rock faces, timberwork, crystals
 // and lights. The scenery never changes the playable surface.
-let flag,pole,clock=0,caveClip,rearClip,sparks,halos;
+let flag,pole,clock=0,caveClip,rearClip,leftClip,rightClip,sparks,halos;
 function batch(){
   const pos=[], rgb=[];
   function tri(a,b,c,ca,cb=ca,cc=ca){
@@ -112,6 +112,7 @@ function build(h) {
   renderer.localClippingEnabled=true;
   caveClip=new THREE.Plane(V(0,0,-1),5);
   rearClip=new THREE.Plane();
+  leftClip=new THREE.Plane(); rightClip=new THREE.Plane();
   const rand=rng(7071), cave=batch(), trim=batch(), lights=[];
   const cube=new THREE.BoxGeometry(), rock=new THREE.DodecahedronGeometry(1,0),spike=new THREE.ConeGeometry(1,1,6);
   const box=(x,y,z,w,t,d,color,ry=0,rz=0,lit=true)=>cave.solid(cube,x,y,z,0,ry,rz,w,t,d,color,lit);
@@ -220,7 +221,7 @@ function build(h) {
   cave.mesh(caveClip);
   // Only recess the part of the cushion immediately behind the ball.
   // Preserve the deck below the felt and the border around the tee.
-  trim.mesh([caveClip,rearClip,new THREE.Plane(V(0,-1,0),0)]);
+  trim.mesh([caveClip,rearClip,leftClip,rightClip,new THREE.Plane(V(0,-1,0),0)]);
   for(const geom of [cube,rock,spike])geom.dispose();
   // A small retro mine placard floating beneath the crossbeam.
   const sign=paint("cave"+h.name,512,(ctx,s)=>{
@@ -261,6 +262,11 @@ function animateCavern(){
   const facing=V(Math.sin(camHead),0,-Math.cos(camHead));
   caveClip.setFromNormalAndCoplanarPoint(facing,V(p.x,0,p.z).addScaledVector(facing,-.09));
   rearClip.setFromNormalAndCoplanarPoint(facing.clone().negate(),V(p.x,0,p.z).addScaledVector(facing,-.88));
+  // Keep that wall cut close to the ball, so walls on bends don't vanish.
+  // The inside-ball camera needs no cut at all.
+  const side=V(-facing.z,0,facing.x), half=camMode?-9:.6;
+  leftClip.setFromNormalAndCoplanarPoint(side,V(p.x,0,p.z).addScaledVector(side,half));
+  rightClip.setFromNormalAndCoplanarPoint(side.clone().negate(),V(p.x,0,p.z).addScaledVector(side,-half));
   sparks.position.y=SET.calm?0:Math.sin(clock*.67)*.14;
   halos.material.opacity=SET.calm?.78:.78+.06*Math.sin(clock*2.3);
 }

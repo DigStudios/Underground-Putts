@@ -7,15 +7,15 @@ const rng = (s) => () => (
 // bends are rounded and both cushions are offset from it, so every hole shares
 // the same width, rails and physics.
 const HOLES=[
-  {name:"Crystal Hollow",par:2,path:[[0,0],[0,-10.35]]},
+  {name:"Crystal Hollow",par:1,path:[[0,0],[0,-10.35]]},
   {name:"Quartz Elbow",par:2,path:[[0,0],[0,-7],[5,-12]]},
-  {name:"Lantern Corner",par:3,path:[[0,0],[0,-9],[8,-9]]},
-  {name:"Miner's Hook",par:3,path:[[0,0],[0,-9],[-8,-9]]},
-  {name:"Twin Bends",par:3,path:[[0,0],[0,-7],[6,-12],[6,-19]]},
-  {name:"Deep Drift",par:3,path:[[0,0],[0,-7],[-6,-12],[-6,-20]]},
-  {name:"Serpent Seam",par:4,path:[[0,0],[0,-7],[6,-11],[0,-17],[0,-22]]},
-  {name:"Horseshoe",par:4,path:[[0,0],[0,-11],[7,-13],[10,-5]]},
-  {name:"The Mother Lode",par:4,path:[[0,0],[0,-8],[7,-12],[7,-19],[0,-25]]}
+  {name:"Lantern Corner",par:2,path:[[0,0],[0,-9],[8,-9]]},
+  {name:"Miner's Hook",par:2,path:[[0,0],[0,-9],[-8,-9]]},
+  {name:"Twin Bends",par:2,path:[[0,0],[0,-7],[6,-12],[6,-19]]},
+  {name:"Deep Drift",par:2,path:[[0,0],[0,-7],[-6,-12],[-6,-20]]},
+  {name:"Serpent Seam",par:3,path:[[0,0],[0,-7],[6,-11],[0,-17],[0,-22]]},
+  {name:"Horseshoe",par:3,path:[[0,0],[0,-11],[7,-13],[10,-5]]},
+  {name:"The Mother Lode",par:3,path:[[0,0],[0,-8],[7,-12],[7,-19],[0,-25]]}
 ];
 const HW=1.68;
 function centreLine(path){

@@ -32,7 +32,7 @@ When ready, use **Manual Deploy → Deploy latest commit** if the new commit is 
 ## Verify and recover
 
 1. Open the service URL with /health appended. Expect **ok**.
-2. Reload the original service URL in a new tab. Check for Caves, 9 holes and par 28.
+2. Reload the original service URL in a new tab. Check for Caves, 9 holes and par 19.
 3. Create a private lobby, share the invitation and join from another device. Start the round, take shots on both phones and check that each sees the other move.
 4. Open the in-game menu, change a setting, resume and leave. Check the remaining player can finish and rematch.
 5. If a release fails, restore the previous working deployment and its matching build command. Keep the earlier ZIP and Git history. Avoid clearing browser storage because it contains local saves.
