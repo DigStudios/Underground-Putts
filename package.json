@@ -1,0 +1,15 @@
+{
+  "name": "underground-putt",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node physics-test.js && node private-test.js && node test.js"
+  },
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  }
+}

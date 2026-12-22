@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: underground-putt
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: cd server && npm ci --omit=dev
+    startCommand: node server/server.js
+    healthCheckPath: /health
