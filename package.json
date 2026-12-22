@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node caves-test.js"
+    "test": "node caves-test.js && node mp-test.js"
   },
   "engines": {
     "node": ">=22 <25"

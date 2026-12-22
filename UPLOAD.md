@@ -5,9 +5,9 @@ Use the existing DigStudios/Underground-Putts repository and Node web service. K
 ## Upload when ready to publish
 
 1. If you want to review before going live, turn off automatic deployment on your Render service before committing to its linked branch.
-2. Use **Extract All** on Underground-Putt-Caves.zip. In a fresh extraction you should see index.html, server.js, sim.js, styles.css, prepare.cjs and package-lock.json together. The flat layout matches your earlier upload.
+2. Use **Extract All** on Underground-Putt-v1.zip. In a fresh extraction you should see index.html, server.js, sim.js, styles.css, prepare.cjs and package-lock.json together. The flat layout matches your earlier upload.
 3. Open [DigStudios/Underground-Putts](https://github.com/DigStudios/Underground-Putts) on main, then choose **Add file → Upload files**. Open the extracted folder, select every file inside and drag them together into the upload area. Do not upload the ZIP or outer folder. Do not include local test folders or node_modules.
-4. Check the list includes prepare.cjs, 15-physics.js, 20-graphics.js and server.js at the root. Commit all files together with the message **Add 9-hole Caves course**. If using a review branch, merge into main when ready.
+4. Check the list includes prepare.cjs, 15-physics.js, 20-graphics.js and server.js at the root. Commit all files together with the message **Update Underground Putt**. If using a review branch, merge into main when ready.
 
 ## Render settings
 
