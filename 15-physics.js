@@ -2,37 +2,15 @@
 // p.y is clearance above the turf under the ball. Velocities use world axes.
 const GRAV = 9.81, STEP = 1/720;
 const MU = {green:.89, fair:1.38, rough:3.3, sand:10.5};
-function surf(){return "green";}
-// Seconds since the hole began. Server and clients use it, so obstacles match.
-let obsNow=0;
-const barAt=o=>{const s=Math.sin(obsNow*1.3+o.phase)*1.05;return [o.x+o.rx*s,o.z+o.rz*s];};
-function obstacles(p,dt){
-  for(const o of hole.obs){
-    const at=o.k==="b"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
-    const u=dx*o.rx+dz*o.rz, f=dx*o.fx+dz*o.fz;
-    if(o.k==="h"){if(Math.hypot(dx,dz)<.55){offCourse(p,"Hazard! Try again");return true;}}
-    else if(o.k==="c"){if(Math.abs(u)<.6&&Math.abs(f)<.7){vx+=o.fx*3.2*dt;vz+=o.fz*3.2*dt;}}
-    else if(o.k==="f"){if(Math.abs(u)<HW&&Math.abs(f)<.55){vx+=o.rx*1.7*dt;vz+=o.rz*1.7*dt;}}
-    else {
-      const a=Math.abs(u)-.45, b=Math.abs(f)-.12;
-      if(a<BALL&&b<BALL){ // push out of the nearest face and bounce
-        const side=a>b, sg=Math.sign(side?u:f)||1, nx=(side?o.rx:o.fx)*sg, nz=(side?o.rz:o.fz)*sg;
-        const push=BALL-(side?a:b); p.x+=nx*push; p.z+=nz*push;
-        const vn=vx*nx+vz*nz; if(vn<0){vx-=1.75*vn*nx;vz-=1.75*vn*nz;}
-        if(!insideCourse(p.x,p.z)) rail(p);
-      }
-    }
-  }
-  return false;
-}
+function surf(p){return surfaceAt(p.x,p.z);}
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
   p.air=p.cup=false;
   if(!p.done) p.y=0;
-  if(p.st>=8 && !p.done) {
+  if(p.st>=matchRules.limit && !p.done) {
     p.done=true;
-    toast("Pick up · 8 strokes max");
+    toast("Pick up · "+matchRules.limit+" strokes max");
   }
   nextTurn();
 }
@@ -70,9 +48,9 @@ function rail(p) {
     if(!contact)break;
   }
 }
-function offCourse(p,why="Out of bounds · Try again") {
-  p.x=shot.x; p.z=shot.z; p.y=0;
-  toast(why,1200);
+function offCourse(p) {
+  p.reset=true; p.x=shot.x; p.z=shot.z; p.y=0;
+  toast("Out of bounds · Try again",1200);
   settle();
 }
 
@@ -134,8 +112,8 @@ function land(p,t) {
 function physics(dt) {
   const p=P[turn], from=groundAt(p.x,p.z);
   p.time=(p.time||0)+dt;
-  if(!p.cup && p.time>20 && !p.air) return settle();
-  if(!p.cup && (p.y||0)<.15 && obstacles(p,dt)) return;
+  if(!p.cup && (p.time>35 || !Number.isFinite(p.x+p.y+p.z))) return offCourse(p);
+  if(!p.cup && interact(p,dt))return;
   if(p.air || p.cup) {
     if(!p.cup && p.y>.05) {
       vx+=hole.wx*.25*dt; vz+=hole.wz*.25*dt;
@@ -165,11 +143,12 @@ function physics(dt) {
   const accel=-(5/7)*GRAV/(from.s*from.s);
   vx+=accel*from.dx*dt; vz+=accel*from.dz*dt;
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
-  const loss=MU[sf]/from.s+.006*speed*speed;
+  const loss=(matchRules.modifier==="ice"?.60:1)*MU[sf]/from.s+.006*speed*speed;
   const s=Math.max(0,speed-loss*dt), k=speed?s/speed:0;
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;
   rail(p);
+  if(!insideCourse(p.x,p.z))return offCourse(p);
   const to=groundAt(p.x,p.z), tangent=vx*to.dx+vz*to.dz;
   const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
   if(r<CR || rise*k-tangent>GRAV*dt*1.01) {

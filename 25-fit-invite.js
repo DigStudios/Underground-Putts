@@ -4,13 +4,19 @@ function fit() {
   if (!renderer) return;
   const c = $("c"), w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
   const phone = matchMedia("(pointer: coarse)").matches;
-  renderer.setPixelRatio(SET.sharp ? Math.min(devicePixelRatio, phone || mobileGPU ? 1.5 : 2) : 1);
-  renderer.setSize(w, h, false);
+  const ceiling=SET.quality==="low"?1:SET.quality==="medium"?1.35:(phone||mobileGPU?1.5:2);
+  const ratio=(SET.sharp?Math.min(devicePixelRatio,ceiling):1)*SET.resolution;
+  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+  if(c.width!==Math.floor(w*ratio)||c.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
   camera.aspect = w / h;
   camera.zoom = Math.max(0.7, Math.min(1, w / h / 0.8)); // see more on tall screens
   camera.updateProjectionMatrix();
 }
-const refit = () => [0, 150, 500].forEach((t) => setTimeout(fit, t)); // iOS reports late
+let fitFrame,lateFit;
+function refit(){
+  cancelAnimationFrame(fitFrame);clearTimeout(lateFit);
+  fitFrame=requestAnimationFrame(fit);lateFit=setTimeout(fit,280);
+} // iOS reports late
 addEventListener("load", refit);
 ["resize", "orientationchange", "fullscreenchange"].forEach((n) => addEventListener(n, refit));
 window.visualViewport && visualViewport.addEventListener("resize", refit);

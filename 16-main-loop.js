@@ -10,37 +10,32 @@ function init() {
   d.position.set(30, 50, 20);
   scene.add(d);
   arrow=makeAim();
-  const rs = () => {
-    renderer.setPixelRatio(SET.sharp?Math.min(devicePixelRatio,mobileGPU?1.5:2):1);
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-  };
-  addEventListener("resize", rs);
-  rs();
+  fit();
   let last = performance.now();
   (function loop(n) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (n - last) / 1000);
     last = n;
-    if(!net.on && !$("panel").hidden && state!=="menu") return;
+    if(!net.on && !$("panel").hidden && state!=="menu"){updateSound();return;}
     tick(dt);
   })(last);
 }
 function tick(dt) {
   const p = P[turn];
-  if (!p || state == "menu") return;
-  if(!net.on) obsNow+=dt;
+  if(state==="menu")return menuFrame(dt);
+  if(!p)return;
   if (state == "aim" || state == "roll") {
     p.th += dt;
   }
   if (state == "aim") {
-    if (keys.ArrowLeft || keys.a) aim -= 1.3 * dt;
-    if (keys.ArrowRight || keys.d) aim += 1.3 * dt;
+    const rate=(keys.Shift?.24:charging?.54:1.3)*dt;
+    if(keys.ArrowLeft||keys.a||keys.A)aim-=rate;
+    if(keys.ArrowRight||keys.d||keys.D)aim+=rate;
     if(charging) updateCharge();
   }
+  if(!net.on && state!=="roll")hole.elapsed+=dt;
   if(state==="roll" && !net.on) {
-    for(simLeft+=dt;simLeft+1e-10>=STEP && state==="roll";simLeft-=STEP) physics(STEP);
+    for(simLeft+=dt;simLeft+1e-10>=STEP && state==="roll";simLeft-=STEP){physics(STEP);hole.elapsed+=STEP;}
   } else simLeft=0;
   P.forEach(q=>{
     updateBall(q,q===p);
@@ -67,7 +62,9 @@ window.addEventListener("load", () => {
     );
     return;
   }
-  init();
+  if(loading.dataset.failed)return;
+  try{init();}catch(e){$("loadTip").textContent="WebGL unavailable. Enable hardware acceleration and reload.";console.error(e);return;}
   $("un").value = ls("bg_name", "");
   showSetup();
+  menuFrame(0);$("loader").hidden=true;
 });

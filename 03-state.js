@@ -1,4 +1,6 @@
 // 03-state.js - Shared game variables (players, hole, turn, speed...)
+const defaultRules = () => ({limit:8,duration:120,shots:"both",mode:"stroke",collide:true,course:0,modifier:"none"});
+let matchRules=defaultRules(), shotType="roll";
 let me = null,
   P = [],
   setupList = [],

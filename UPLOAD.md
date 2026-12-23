@@ -1,38 +1,40 @@
-# Underground Putt · Caves
+# Local review, GitHub and Render
 
-Use the existing DigStudios/Underground-Putts repository and Node web service. Keep a note of the last working commit for rollback. Wait for current rounds to end before updating. A deployment restarts rooms.
+No live upload or deployment is part of this build. The intended destination remains the existing DigStudios/Underground-Putts repository and its single Render web service.
 
-## Upload when ready to publish
+## Review first
 
-1. If you want to review before going live, turn off automatic deployment on your Render service before committing to its linked branch.
-2. Use **Extract All** on Underground-Putt-v1.zip. In a fresh extraction you should see index.html, server.js, sim.js, styles.css, prepare.cjs and package-lock.json together. The flat layout matches your earlier upload.
-3. Open [DigStudios/Underground-Putts](https://github.com/DigStudios/Underground-Putts) on main, then choose **Add file → Upload files**. Open the extracted folder, select every file inside and drag them together into the upload area. Do not upload the ZIP or outer folder. Do not include local test folders or node_modules.
-4. Check the list includes prepare.cjs, 15-physics.js, 20-graphics.js and server.js at the root. Commit all files together with the message **Update Underground Putt**. If using a review branch, merge into main when ready.
+1. Keep the previous ZIP, deployment identifier, service commands and last known-good commit.
+2. Extract Underground-Putt.zip into an empty folder. The archive root contains index.html, prepare.cjs, server.js, sim.js, the numbered scripts, package.json, package-lock.json and render.yaml together.
+3. Follow README.md and TEST-RESULTS.md. Run a multiplayer check with two devices before approving the update. Keep the local browser data because it holds the saved name and preferences.
 
-## Render settings
+## Upload only after approval
 
-Open the existing Web Service in the [Render Dashboard](https://dashboard.render.com/) and open Settings. Use the main branch and leave Root Directory empty. Use one instance.
+1. Check whether the linked branch automatically deploys. Disable automatic deployment on the existing service before changing that branch if you want a manual release. The YAML setting alone need not change an existing service.
+2. Use a review branch in [DigStudios/Underground-Putts](https://github.com/DigStudios/Underground-Putts). Upload the extracted flat files together. Start from a fresh extraction to exclude the generated js, css, server, .prepared.json and node_modules paths. Do not upload the ZIP itself.
+3. Review the diff. Check that 27-obstacles.js, 28-scenery.js, course-test.js, physics-test.js and online-test.js are present with the other files. Resolve any independently edited repository files before merging. Old generated folders with different contents can trip the prepare check. Keep the root source authoritative.
+4. Merge into the branch linked to the existing service only once approved. No extra service or database is required.
 
-**Build Command**
+## Service commands
+
+Use the existing Node web service, one instance, repository root, Node 22 or 24. Keep the platform-assigned PORT. Leave HOST unset for the default listener. Leave HOLE_MS, COUNT_MS and BREAK_MS unset for ordinary play. Those overrides are only for local test runs.
+
+Build command
 
 ```sh
 node prepare.cjs && cd server && npm ci --omit=dev
 ```
 
-**Start Command**
+Start command
 
 ```sh
 node server/server.js
 ```
 
-Use **/health** for the health check. Save changes. If your existing build command starts with `mkdir -p server js css` and copies the game files as previously instructed, it also works with this flat upload. The old command that starts with `cd server` alone will fail on a flat upload.
+Health check path is `/health`. The expected response is `ok`. The existing render.yaml carries these commands. Static hosting alone cannot serve the live rooms.
 
-When ready, use **Manual Deploy → Deploy latest commit** if the new commit is not already deploying. Confirm the commit matches the upload. Do not create a second service. No database or additional environment variables are needed.
+## Release and rollback
 
-## Verify and recover
+A restart clears in-memory rooms. Schedule the change between matches. After approval, manually deploy the reviewed commit in the [existing Render service](https://dashboard.render.com/). Check the build log, health endpoint, four course previews and a private room on two devices. Check that a copied invitation opens over the public HTTPS origin. Confirm simultaneous shots, clock, scorecard, reconnect, progression and rematch.
 
-1. Open the service URL with /health appended. Expect **ok**.
-2. Reload the original service URL in a new tab. Check for Caves, 9 holes and par 17.
-3. Create a private lobby, share the invitation and join from another device. Start the round, take shots on both phones and check that each sees the other move.
-4. Open the in-game menu, change a setting, resume and leave. Check the remaining player can finish and rematch.
-5. If a release fails, restore the previous working deployment and its matching build command. Keep the earlier ZIP and Git history. Avoid clearing browser storage because it contains local saves.
+If the check fails, restore the last known-good deployment and matching commands. Revert the release commit on the linked branch before resuming automatic deployments. Leave localStorage and sessionStorage intact. Old room tokens expire when the process is replaced.

@@ -14,28 +14,59 @@
   <body>
     <canvas id="c"></canvas>
 
-    <div class="ov" id="setup"><div class="card menu">
-      <h1>Underground Putt</h1><p>4 courses · 36 holes · Stroke play</p>
+    <div id="loader" role="status">
+      <div class="gem"></div><strong>UNDERGROUND <em>PUTT</em></strong>
+      <progress id="loaded"></progress>
+      <span id="loadTip">Crystal Caves · Hold to charge, release to putt</span>
+    </div>
+    <div class="ov" id="setup">
       <div id="mainMenu">
-        <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/>
-        <button class="go" id="playOnline">Play Online</button>
-        <button id="practice">Practice</button>
-        <button id="set">Settings</button>
+        <h1 aria-label="Underground Putt">
+          <svg viewBox="0 0 390 174" aria-hidden="true">
+            <defs>
+              <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff89d"/><stop offset=".48" stop-color="#ffdb38"/><stop offset="1" stop-color="#ffa916"/></linearGradient>
+              <path id="wordmark" fill-rule="evenodd" d="M15 51H78L91 65V108L78 121H46V151H15ZM46 76V97H59L62 94V79L59 76ZM97 51H128V119L132 123H142L146 119V51H177V135L161 151H113L97 135ZM184 51H256V79H236V151H205V79H184ZM263 51H335V79H314V151H283V79H263Z"/>
+            </defs>
+            <g transform="translate(26 2) skewX(-9)" stroke-linejoin="round">
+              <text x="14" y="40" textLength="321" lengthAdjust="spacingAndGlyphs" font-size="38" font-weight="1000" fill="#fffbe3" stroke="#100e26" stroke-width="9" paint-order="stroke">UNDERGROUND</text>
+              <use href="#wordmark" y="9" fill="#181332" stroke="#181332" stroke-width="14"/>
+              <use href="#wordmark" y="7" fill="#c25a27" stroke="#bf5925" stroke-width="4"/>
+              <use href="#wordmark" stroke="#fff5ab" stroke-width="3" fill="url(#gold)"/>
+              <path d="M350 118V42" stroke="#13112c" stroke-width="10"/><path d="M350 118V42" stroke="#fff" stroke-width="4"/>
+              <path d="M349 36L384 51L349 66Z" stroke="#191633" stroke-width="5" fill="#ff5f52"/>
+              <circle cx="350" cy="132" r="23" fill="#a3c5df" stroke="#17112e" stroke-width="6"/>
+              <ellipse cx="347" cy="127" rx="17" ry="15" fill="#fffced"/>
+              <path d="M342 133h1m7 4h1m5-8h1" stroke="#96b8ce" stroke-width="4" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </h1>
+        <div class="actions">
+          <label class="identity"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14" autocomplete="off"/></label>
+          <button class="go" id="playOnline"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Play online <i>›</i></button>
+          <button id="practice"><svg viewBox="0 0 24 24"><path d="M6 21V3l13 4-13 5M3 21h6"/><circle cx="17" cy="18" r="2"/></svg>Local &amp; practice<i>›</i></button>
+          <div class="row minor"><button id="set">Settings</button><button id="help">How to play</button></div>
+        </div>
       </div>
-      <div id="practiceView" hidden>
-        <h2>Practice (offline)</h2>
-        <select id="course" aria-label="Course"></select>
+      <section id="chooser" aria-label="Course selection">
+        <button id="prevCourse" aria-label="Previous course">‹</button>
+        <div id="courseText" aria-live="polite"></div>
+        <button id="nextCourse" aria-label="Next course">›</button>
+      </section>
+      <div class="card" id="practiceView" hidden>
+        <div class="menuKicker" id="offlineTitle"></div><h2>Local play</h2>
         <div id="preview"></div>
-        <h2>All holes</h2><div id="holes"></div>
-        <details><summary>Add a friend on this device</summary><div id="plist"></div>
-          <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga" style="flex:0 0 90px">Add</button></div></details>
-        <button class="go" id="start">Start practice</button>
+        <div id="holes"></div>
+        <details><summary>Pass &amp; play · Up to six golfers</summary><div id="plist"></div>
+          <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga">Add</button></div></details>
+        <button class="go" id="start">Practice this hole</button>
+        <button id="localRound">Play all 9 holes</button>
         <button id="back">Back</button>
       </div>
-    </div></div>
+    </div>
+    <div id="intro" hidden></div>
 
 <div id="hud" hidden>
-      <div id="stats"><div id="info"></div><div id="conditions"></div></div>
+      <div id="stats"><div id="info"></div><button id="conditions" title="View hole map (M)" aria-label="View hole map"></button></div>
       <div id="tools">
         <button id="cam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
         <button id="sb" aria-label="Scores" title="Scores"><svg viewBox="0 0 24 24"><path d="M7 4h10v5q0 6-5 6T7 9zM7 6H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v5m-4 0h8"/></svg></button>
@@ -62,6 +93,7 @@
           <text id="pct" x="120" y="54" font-size="21" font-weight="900" text-anchor="middle" fill="white">0%</text>
         </svg>
       </div>
+      <button id="shotType" aria-label="Switch Roll or Lob" title="Switch shot (L)">Roll</button>
       <button id="hit" aria-label="Hold to charge, release to shoot. Slide up to cancel.">HOLD</button>
     </div>
 
@@ -69,6 +101,15 @@
     <div id="toast"></div>
     <div class="ov" id="panel" hidden><div class="card" id="pc"></div></div>
 
+    <script>
+      const loading=document.getElementById("loaded");
+      loading.max=23;loading.value=0;
+      document.addEventListener("load",e=>{if(e.target.tagName==="SCRIPT"&&e.target.src)loading.value++},true);
+      document.addEventListener("error",e=>{if(e.target.tagName==="SCRIPT"){
+        document.getElementById("loadTip").textContent="Game file missing. Run node prepare.cjs and restart the server.";
+        loading.dataset.failed="true";
+      }},true);
+    </script>
     <script src="js/three.min.js"></script>
     <!-- Game files: keep this order -->
     <script src="js/01-helpers.js"></script>
@@ -91,5 +132,7 @@
 <script src="js/24-course-life.js"></script>
   <script src="js/25-fit-invite.js"></script>
   <script src="js/26-multiplayer.js"></script>
+  <script src="js/27-obstacles.js"></script>
+  <script src="js/28-scenery.js"></script>
 </body>
 </html>
