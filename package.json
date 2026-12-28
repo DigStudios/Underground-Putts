@@ -1,13 +1,13 @@
 {
   "name": "underground-putt",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node physics-test.js && node course-test.js && node online-test.js"
+    "test": "node route-test.js && node v6-test.js && node rules-test.js && node mp-test.js && node load-test.js && node caves-test.js"
   },
   "engines": {
-    "node": ">=22 <25"
+    "node": ">=22 <27"
   },
   "dependencies": {
     "ws": "8.18.3"

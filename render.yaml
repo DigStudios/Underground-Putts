@@ -4,6 +4,6 @@ services:
     runtime: node
     plan: free
     autoDeployTrigger: "off"
-    buildCommand: node prepare.cjs && cd server && npm ci --omit=dev
-    startCommand: node server/server.js
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: node server.js
     healthCheckPath: /health

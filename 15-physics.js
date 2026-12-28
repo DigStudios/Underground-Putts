@@ -1,16 +1,56 @@
 // Shared by both the Node room simulation and each local game.
 // p.y is clearance above the turf under the ball. Velocities use world axes.
 const GRAV = 9.81, STEP = 1/720;
-const MU = {green:.89, fair:1.38, rough:3.3, sand:10.5};
-function surf(p){return surfaceAt(p.x,p.z);}
+const MU = {green:.89, rough:2.25, sand:4.6, slick:.27};
+function surf(p){
+  const patch=hole.patch;
+  if(!patch) return "green";
+  const dx=p.x-patch.x, dz=p.z-patch.z;
+  const lateral=(dx*patch.cos+dz*patch.sin)/patch.width;
+  const along=(dz*patch.cos-dx*patch.sin)/patch.length;
+  return lateral*lateral+along*along<=1 ? patch.kind : "green";
+}
+// Seconds since the hole began. Server and clients use it, so obstacles match.
+let obsNow=0;
+const barAt=o=>{const s=obstacleMotion(o,obsNow).offset;return [o.x+o.rx*s,o.z+o.rz*s];};
+function obstacles(p,dt){
+  for(const o of hole.obs){
+    if(o.k!=="m" && p.y>=.15) continue;
+    const at=o.k==="b"||o.k==="m"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
+    const u=dx*o.rx+dz*o.rz, f=dx*o.fx+dz*o.fz;
+    if(o.k==="h"){if(Math.hypot(dx,dz)<.55){offCourse(p,"Hazard! Try again");return true;}}
+    else if(o.k==="c"){if(Math.abs(u)<.6&&Math.abs(f)<.7){vx+=o.fx*3.2*dt;vz+=o.fz*3.2*dt;}}
+    else if(o.k==="f"){if(Math.abs(u)<HW&&Math.abs(f)<.55){vx+=o.rx*1.7*dt;vz+=o.rz*1.7*dt;}}
+    else {
+      const cart=o.k==="m";
+      const a=Math.abs(u)-(cart?CART.halfWidth:.45), b=Math.abs(f)-(cart?CART.halfDepth:.12);
+      if(a<BALL&&b<BALL){ // push out of the nearest face and bounce
+        const side=a>b, sg=Math.sign(side?u:f)||1, nx=(side?o.rx:o.fx)*sg, nz=(side?o.rz:o.fz)*sg;
+        const push=BALL-(side?a:b); p.x+=nx*push; p.z+=nz*push;
+        const relative=vx*nx+vz*nz-obstacleMotion(o,obsNow).speed*(nx*o.rx+nz*o.rz);
+        if(relative<0){
+          const response=cart?1.51:1.62;
+          vx-=response*relative*nx;
+          vz-=response*relative*nz;
+          if(relative<-.35 && p.time>=(p.soundAt||0)){
+            beep(cart?620:330,.13,SET.sfx*.35,"triangle",cart?140:95);
+            p.soundAt=p.time+.08;
+          }
+        }
+        if(!insideCourse(p.x,p.z)) rail(p);
+      }
+    }
+  }
+  return false;
+}
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
   p.air=p.cup=false;
   if(!p.done) p.y=0;
-  if(p.st>=matchRules.limit && !p.done) {
-    p.done=true;
-    toast("Pick up · "+matchRules.limit+" strokes max");
+  if(p.st>=strokeLimit && !p.done) {
+    p.done=true; p.outcome="limit";
+    toast("Stroke limit · scored "+(strokeLimit+1));
   }
   nextTurn();
 }
@@ -35,7 +75,7 @@ function rail(p) {
       const vn=vx*nx+vz*nz+vy*ny;
       if(vn>=0)continue;
       // Preserve speed on a thin skim. Firmer impacts compress the cushion.
-      const e=.80-Math.min(.14,-vn*.013);
+      const e=r.backstop?.14:.76-Math.min(.32,-vn*.043);
       const slip=1-Math.min(.072,-vn*.012);
       vx=(vx-vn*nx)*slip-e*vn*nx;
       vz=(vz-vn*nz)*slip-e*vn*nz;
@@ -48,9 +88,9 @@ function rail(p) {
     if(!contact)break;
   }
 }
-function offCourse(p) {
-  p.reset=true; p.x=shot.x; p.z=shot.z; p.y=0;
-  toast("Out of bounds · Try again",1200);
+function offCourse(p,why="Out of bounds · Try again") {
+  p.x=shot.x; p.z=shot.z; p.y=0; p.lastHazard=why;
+  toast(why,1200);
   settle();
 }
 
@@ -82,7 +122,7 @@ function lip(p,dt,r) {
   }
   // Require the whole sphere below the rim before awarding a stroke result.
   if(!p.done && p.y<=-2*BALL && vy<0) {
-    p.done=true; p.rest=0;
+    p.done=true; p.outcome="holed"; p.rest=0;
     toast(p.st===1?"Hole in one!":p.name+" sinks it in "+p.st,1300);
   }
   if(p.y<=-DEPTH) {
@@ -112,8 +152,8 @@ function land(p,t) {
 function physics(dt) {
   const p=P[turn], from=groundAt(p.x,p.z);
   p.time=(p.time||0)+dt;
-  if(!p.cup && (p.time>35 || !Number.isFinite(p.x+p.y+p.z))) return offCourse(p);
-  if(!p.cup && interact(p,dt))return;
+  if(!p.cup && p.time>20 && !p.air) return settle();
+  if(!p.cup && (p.y||0)<.55 && obstacles(p,dt)) return;
   if(p.air || p.cup) {
     if(!p.cup && p.y>.05) {
       vx+=hole.wx*.25*dt; vz+=hole.wz*.25*dt;
@@ -143,12 +183,11 @@ function physics(dt) {
   const accel=-(5/7)*GRAV/(from.s*from.s);
   vx+=accel*from.dx*dt; vz+=accel*from.dz*dt;
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
-  const loss=(matchRules.modifier==="ice"?.60:1)*MU[sf]/from.s+.006*speed*speed;
+  const loss=MU[sf]/from.s+.006*speed*speed;
   const s=Math.max(0,speed-loss*dt), k=speed?s/speed:0;
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;
   rail(p);
-  if(!insideCourse(p.x,p.z))return offCourse(p);
   const to=groundAt(p.x,p.z), tangent=vx*to.dx+vz*to.dz;
   const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
   if(r<CR || rise*k-tangent>GRAV*dt*1.01) {
@@ -166,5 +205,19 @@ function physics(dt) {
   if(s>.1) p.h=Math.atan2(vx,-vz);
   const hold=(5/7)*GRAV*Math.hypot(to.dx,to.dz)<=MU[sf]+.001;
   p.still=s<.018 && hold ? (p.still||0)+dt : 0;
-  if(p.still>.11) settle();
+  if(p.still>.11){
+    // A ball cannot park on the live rails while the player aims.
+    for(const o of hole.obs) if(o.k==="m"){
+      const lateral=(p.x-o.x)*o.rx+(p.z-o.z)*o.rz;
+      const forward=(p.x-o.x)*o.fx+(p.z-o.z)*o.fz;
+      const clearance=CART.halfDepth+BALL+.025;
+      if(Math.abs(lateral)<CART.travel+CART.halfWidth+BALL && Math.abs(forward)<clearance){
+        const offset=(forward>0?clearance:-clearance)-forward;
+        p.x+=o.fx*offset;
+        p.z+=o.fz*offset;
+        rail(p);
+      }
+    }
+    settle();
+  }
 }

@@ -1,22 +1,27 @@
 // 13-rounds-and-scores.js - Turns, holes, leaderboard
-function begin(first = 0) {
-  matchRules=defaultRules();setShotType("roll");
-  began = true;state='between';
+let singleHole=false, firstHole=0;
+function begin(first = 0, single = false) {
+  firstHole=first;
+  singleHole=single;
+  strokeLimit=DEFAULT_LIMIT;
+  began = true;
   P.forEach(p=>disposeTree(p.g));
-  P = setupList.map((p,i) => ({...p, col: COL[i], sc: [], th: 0, g: ball(COL[i]), h: 0, x: 0, z: 0, st: 0, done: false}));
+  P = setupList.map((p) => ({...p, col: COL[0], sc: [], outcomes:[], th: 0, g: ball(), h: 0, x: 0, z: 0, st: 0, done: false}));
   H = first;
   $("setup").hidden = true;
-  $("hud").hidden = $("ctl").hidden = $("lb").hidden = false;
+  $("hud").hidden = $("ctl").hidden = false;
+  $("lb").hidden=P.length===1;
   load();
 }
 function load() {
+  obsNow=0;
   hole = mkHole(H);
   build(hole);
   P.forEach((p) => {
     p.x = p.z = p.y = 0;
     p.g.userData.last=null; p.cup=p.air=false; p.still=p.rest=p.time=0;
     p.th = p.st = p.h = 0;
-    p.done = false;
+    p.done = false; p.outcome=null; p.lastHazard=null;
     scene.add(p.g);
   });
   nextTurn();
@@ -32,6 +37,11 @@ function clearLine(x,z,q){
 function ang(p){
   let q=hole.cup;
   if(!clearLine(p.x,p.z,q)){
+    if(hole.fork && p.x*hole.fork.side>hole.fork.gap){
+      const f=hole.fork;
+      const exit={x:f.side*(f.width-1.6),z:-f.length*.66};
+      if(p.z>exit.z && clearLine(p.x,p.z,exit))return Math.atan2(exit.x-p.x,p.z-exit.z);
+    }
     for(let i=hole.way.length-1;i>=0;i--) if(clearLine(p.x,p.z,hole.way[i])){q=hole.way[i];break;}
   }
   return Math.atan2(q.x - p.x, -(q.z - p.z));
@@ -45,15 +55,16 @@ function nextTurn() {
   state = "aim";
   pw = 0;
   charging = false;
-  if(P.length>1)toast(P[turn].name+"’s shot",1200);
+  if(hole.fork && !P[turn].st && P.length===1) toast(hole.fork.tip,2300);
+  else toast(P.length > 1 ? P[turn].name + "’s shot" : "Hole " + (H+1) + " · " + hole.name, 1300);
   hud();
 }
 function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong>${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
-  $("conditions").textContent=`${COURSES[courseIndex].name} · ${hole.name}`;
-  if(!net.on)$("lb").hidden=P.length<2;
-  if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,me:q===p})));
+  const surface=surf(p);
+  $("conditions").textContent=`${COURSES[COURSE].name} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
+  if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,outcome:q.outcome,me:q===p})));
 }
 const rel = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "E");
 // total strokes and score against par for the holes already finished
@@ -62,62 +73,70 @@ function tally(sc){
   sc.forEach((s,i)=>{ if(s!=null){tot+=s;par+=HOLES[i].par;} });
   return {tot,diff:tot-par};
 }
-// Keep server time in tenths of a second until display, including ties.
-const speedGame=()=>net.on && matchRules.mode==="speed";
-const secondsText=n=>(n/10).toFixed(1)+"s";
-function liveBoard(rows,extra=""){
-  const speed=speedGame();
-  const board=rows.map(r=>{
-    const {tot,diff}=tally(r.sc);
-    const pending=r.sc[H]==null;
-    const now=speed?r.elapsed??0:r.st;
-    return {...r,value:tot+(pending?now:0),diff,now};
-  }).sort((a,b)=>a.value-b.value);
-  const el=$("lb"),top=el.scrollTop;
-  el.innerHTML=`<div class="lbHead">${net.on?onlineModes[matchRules.mode]:"Local"} · Par ${HOLES[H].par}${extra}</div>`+
-    board.map((r,i)=>`<div class="lbRow${r.me?" me":""}"><span>${board.findIndex(x=>x.value===r.value)+1} · ${esc(r.name)}${r.done?" ✓":""}</span><span>${r.st} shot${r.st===1?"":"s"}</span><b>${speed?secondsText(r.value):r.value+" tot"}</b></div>`).join("");
-  el.scrollTop=top;
+function liveBoard(rows, extra="") {
+  $("lb").innerHTML=`<div class="lbHead">Hole ${H+1} · Par ${HOLES[H].par}${extra}</div>`+
+    rows.map(r=>`<div class="lbRow${r.me?" me":""}"><span>${esc(r.name)}${r.outcome==="limit"?" · MAX":r.outcome==="timeout"?" · TIME":r.done?" ✓":""}</span><span>${r.st} now</span><b>${rel(tally(r.sc).diff)}</b></div>`).join("");
 }
-function card(rows){
-  const speed=speedGame(), fmt=n=>speed?secondsText(n):n;
-  const head=HOLES.map((h,i)=>`<th class="${i===H?"cur":""}">${i+1}</th>`).join("");
-  const par=speed?"":`<tr class="par"><th>Par</th>${HOLES.map(h=>"<td>"+h.par+"</td>").join("")}<td>${HOLES.reduce((s,h)=>s+h.par,0)}</td><td></td></tr>`;
-  const sorted=rows.map(r=>({...r,...tally(r.sc)})).sort((a,b)=>a.tot-b.tot);
-  const body=sorted.map(r=>
-    `<tr><th>${sorted.findIndex(b=>b.tot===r.tot)+1}. ${esc(r.name)}</th>${HOLES.map((h,i)=>{
-      const s=r.sc[i],c=s==null||speed?"":s===1?"ace":s<h.par?"under":s>h.par?"over":"even";
-      return `<td class="${i===H?"cur":""}"><i class="${c}">${s==null?"–":fmt(s)}</i></td>`;
-    }).join("")}<td><b>${fmt(r.tot)}</b></td>${speed?"":"<td><b>"+rel(r.diff)+"</b></td>"}</tr>`
-  ).join("");
-  const final=sorted.length&&sorted.every(r=>r.sc.filter(s=>s!=null).length===N);
-  const winners=final?sorted.filter(r=>r.tot===sorted[0].tot).map(r=>esc(r.name)):[];
-  const title=final?`<p class="winner">${winners.length>1?"Tie":rows.length>1?"Winner":"Finished"} · ${winners.join(" & ")} · ${fmt(sorted[0].tot)}${speed?"":" strokes"}</p>`:"";
-  return title+`<div class="cardScroll"><table class="score"><tr><th>${speed?"Time":"Hole"}</th>${head}<th>Total</th>${speed?"":"<th>+/−</th>"}</tr>${par}${body}</table></div>`;
+// one row per player, one column per hole, ranked by score against par
+function recordBest(player) {
+  if(player?.outcomes?.[H]!=="holed") return;
+  const key="up6.best."+COURSE+"."+H;
+  if(player.sc[H]<ls(key,Infinity)) sv(key,player.sc[H]);
 }
-
+function rankedRows(rows){
+  const sorted=rows.map(r=>({...r,...tally(r.sc)})).sort((a,b)=>a.diff-b.diff||a.tot-b.tot);
+  sorted.forEach((r,i)=>{
+    const prev=sorted[i-1];
+    r.rank=prev&&prev.diff===r.diff&&prev.tot===r.tot?prev.rank:i+1;
+  });
+  return sorted;
+}
+function card(rows) {
+  const ranked=rankedRows(rows);
+  const winners=ranked.filter(r=>r.rank===1);
+  const finished=rows.length>1&&rows.every(r=>r.sc[H]!=null);
+  const banner=finished?'<p class="resultBanner">'+(winners.length>1?'Tied · ':(H===N-1||(!net.on&&singleHole))?'Winner · ':'Leading · ')+winners.map(r=>esc(r.name)).join(' & ')+'</p>':'';
+  const incomplete=rows.some(r=>r.outcomes?.some(o=>o==="limit"||o==="timeout"));
+  const columns=HOLES.map((h,i)=>({...h,index:i})).filter(h=>net.on||(singleHole?h.index===H:h.index>=firstHole));
+  const head=columns.map(({index:i})=>`<th class="${i===H?"cur":""}">${i+1}</th>`).join("");
+  const par=columns.map(h=>`<td>${h.par}</td>`).join("");
+  const body=ranked.map(r=>
+    `<tr><th>${r.rank}. ${esc(r.name)}</th>${columns.map(({index:i})=>{
+      const result=r.outcomes?.[i];
+      if(result==="limit"||result==="timeout") return '<td><i class="over">'+r.sc[i]+(result==="limit"?"M":"T")+'</i></td>';
+      const s=r.sc[i], c=s==null?"":s===1?"ace":s<HOLES[i].par?"under":s>HOLES[i].par?"over":"even";
+      return `<td class="${i===H?"cur":""}"><i class="${c}">${s??""}</i></td>`;}).join("")}<td><b>${r.tot}</b></td><td><b>${rel(r.diff)}</b></td></tr>`).join("");
+  return banner+`<div class="cardScroll"><table class="score"><tr><th>Hole</th>${head}<th>Tot</th><th>+/−</th></tr><tr class="par"><th>Par</th>${par}<td>${columns.reduce((a,h)=>a+h.par,0)}</td><td></td></tr>${body}</table></div>`+(incomplete?'<p>M = stroke limit · T = timeout · both score one above the limit.</p>':"");
+}
 const holeTitle = () => `<h2>Hole ${H+1} of ${N}</h2><p>${HOLES[H].name} · Par ${HOLES[H].par}</p>`;
 function endHole() {
   state = "between";
-  P.forEach((p) => (p.sc[H] = p.st));
+  P.forEach(p=>{
+    p.sc[H]=strokeScore(p);
+    p.outcomes[H]=p.outcome;
+  });
+  recordBest(P[0]);
   hud();
-  const ace = P.find((p) => p.st == 1);
+  const ace = P.find((p) => p.outcome==="holed" && p.st===1);
   if (ace) toast("HOLE IN ONE — " + ace.name + "!", 2500);
   setTimeout(() => state==="between" && scores(true), ace ? 1800 : 700);
 }
+function restartHole(){
+  if(net.on) return;
+  $("panel").hidden=true;
+  P.forEach(p=>{delete p.sc[H];delete p.outcomes[H];});
+  load();
+}
 function scores(auto) {
-  if(auto)playResult(!practiceOnly&&H===N-1);
-  if(auto&&practiceOnly){
-    panel(holeTitle()+card(P)+'<button class="go" id="again">Retry hole</button><button id="choose">Select hole</button><button id="x">Main menu</button>',showSetup);
-    $("again").onclick=()=>{$("panel").hidden=true;begin(H)};
-    $("choose").onclick=()=>{showSetup();practiceView(true)};
-    return;
-  }
-  const last = H >= N - 1;
-  panel(
-    (auto && last ? "<h2>"+COURSES[courseIndex].name+" complete</h2>" : holeTitle()) + card(P) +
-      (auto ? `<button class="go" data-go>${last ? "Back to menu" : "Next hole"}</button>` : '<button id="x">Close</button>'),
-    auto ? () => { if (last) showSetup(); else { H++; load(); } } : null,
-  );
+  const last = singleHole || H >= N - 1;
+  const full=firstHole===0&&!singleHole&&last;
+  const best=ls("up6.best."+COURSE+"."+H,null);
+  const title=auto&&last?'<h2>'+(full?COURSES[COURSE].name+" complete":"Practice complete")+'</h2>':holeTitle();
+  const next=last?"Back to menu":"Next hole";
+  panel(title+card(P)+(best?'<p>Your best on this hole · '+best+'</p>':'')+
+    (auto?'<div class="row"><button class="go" data-go>'+next+'</button><button id="retry">Replay hole</button></div>':'<button id="x">Close</button>'),
+    auto?()=>{if(last)showSetup();else{H++;load();}}:null);
+  if(auto) $("retry").onclick=restartHole;
 }
 $("sb").onclick = () => {
   if(state==="menu" || state==="between") return;

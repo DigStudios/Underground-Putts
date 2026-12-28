@@ -1,66 +1,77 @@
 // The shot pointer and camera pointers are independent. Releasing a camera
 // finger must never fire a shot, even during a pinch or a lost capture.
-function setShotType(type){
-  shotType=matchRules.shots==="both"?type:matchRules.shots;
-  const b=$("shotType");
-  b.textContent=shotType==="lob"?"Lob":"Roll";
-  b.disabled=matchRules.shots!=="both";
-  b.setAttribute("aria-pressed",String(shotType==="lob"));
+let shotPointer=null, chargeStart=0, pullStart=null, cancelPending=false;
+function haptic(ms){
+  if(typeof navigator!=="undefined" && SET.haptics && navigator.vibrate) navigator.vibrate(ms);
 }
-function toggleShot(){
-  if(state!=="aim"||charging||!$("panel").hidden||matchRules.shots!=="both")return;
-  setShotType(shotType==="roll"?"lob":"roll");
+function pullPower(delta){
+  const range=Math.max(64,Math.min(164,innerHeight*.32));
+  return Math.max(0,Math.min(1,(delta-5)/range));
 }
-$("shotType").onclick=toggleShot;
-function launchSpeed(power){
-  return (4.25*power+7.25*power**1.65)*(matchRules.modifier==="turbo"?1.18:1);
-}
-let shotPointer=null, chargeStart=0;
 function updateCharge() {
-  if(!charging) return;
+  if(!charging || pullStart) return;
   ct=Math.max(0,(performance.now()-chargeStart)/1000);
-  pw=(1-Math.abs((ct/1.56)%2-1))**1.14;
+  pw=chargePower(ct);
 }
 function press() {
   if(state!=="aim" || charging || !$("panel").hidden) return false;
   chargeStart=performance.now();
-  charging=true; ct=pw=0;
+  charging=true; cancelPending=false; ct=pw=0;
   return true;
 }
 function cancelShot() {
-  shotPointer=null; charging=false; ct=pw=0;
+  shotPointer=null; charging=false; ct=pw=0; pullStart=null; cancelPending=false;
 }
 function release() {
   if(state!=="aim" || !charging) return;
-  charging=false;
+  charging=false; pullStart=null;
   if(pw<.04) {pw=0; return;}
   const p=P[turn], s=launchSpeed(pw);
   const t=groundAt(p.x,p.z), dx=Math.sin(aim), dz=-Math.cos(aim);
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
-  p.y=0; p.air=shotType==="lob"; p.cup=false;
-  if(p.air){
-    // 34 degree loft. Preserve horizontal heading at launch, even on grades.
-    vx=s*dx*.82904;vz=s*dz*.82904;vy=s*.55919;
-  }
-  p.reset=false;
+  p.y=0; p.air=false; p.cup=false;
   p.time=p.still=p.rest=p.soundAt=0;
   shot={x:p.x,z:p.z};
-  p.st++; p.h=aim; state="roll"; hud();
+  p.lastHazard=null; haptic(10); p.st++; p.h=aim; state="roll"; hud();
 }
 const hit=$("hit"), keys={};
+function beginPull(e){
+  if(shotPointer!==null || !press()) return;
+  shotPointer=e.pointerId;
+  pullStart={x:e.clientX,y:e.clientY,aim};
+}
+function movePull(e){
+  if(!pullStart||e.pointerId!==shotPointer) return;
+  aim=pullStart.aim+(e.clientX-pullStart.x)*.004;
+  pw=pullPower(e.clientY-pullStart.y);
+  cancelPending=e.clientY<pullStart.y-18;
+}
+function endPull(e){
+  if(!pullStart||e.pointerId!==shotPointer) return;
+  movePull(e);
+  if(cancelPending||pw<.04){cancelShot();return;}
+  shotPointer=null;pullStart=null;
+  release();
+}
 hit.onpointerdown=e=>{
   if(e.button!==0 || shotPointer!==null) return;
   e.preventDefault();
-  if(!press()) return;
-  shotPointer=e.pointerId;
-  hit.setPointerCapture(e.pointerId);
+  if(SET.control==="pull") beginPull(e);
+  else if(press()) shotPointer=e.pointerId;
+  if(shotPointer===e.pointerId) hit.setPointerCapture(e.pointerId);
+};
+hit.onpointermove=e=>{
+  if(e.pointerId!==shotPointer) return;
+  if(pullStart) movePull(e);
+  else cancelPending=e.clientY<hit.getBoundingClientRect().top-36;
 };
 hit.onpointerup=e=>{
+  if(pullStart) return endPull(e);
   if(e.pointerId!==shotPointer) return;
   shotPointer=null;
   const rect=hit.getBoundingClientRect();
-  if(e.clientY<rect.top-48) return cancelShot();
+  if(e.clientY<rect.top-36) return cancelShot();
   updateCharge(); release();
 };
 hit.onpointercancel=hit.onlostpointercapture=e=>{
@@ -68,9 +79,8 @@ hit.onpointercancel=hit.onlostpointercapture=e=>{
 };
 addEventListener("keydown",e=>{
   if(state==="menu" || !$("panel").hidden || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if(e.key==="Escape"&&charging){e.stopImmediatePropagation();cancelShot();return;}
   keys[e.key]=1;
-  if(e.code==="KeyL"&&!e.repeat)toggleShot();
-  if(e.key==="Escape" && charging){e.stopImmediatePropagation();cancelShot();return;}
   if(e.code==="Space") {
     e.preventDefault();
     if(!e.repeat) press();

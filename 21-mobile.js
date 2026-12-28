@@ -8,15 +8,19 @@ canvas.addEventListener("wheel",e=>{
   e.preventDefault();setZoom(zoom*(e.deltaY>0?1.11:.90));
 },{passive:false});
 canvas.addEventListener("pointerdown",e=>{
-  if(e.button!==0 || state==="menu" || !$("panel").hidden || touches.size>=2) return;
+  if(state==="menu" || touches.size>=2) return;
+  if(e.button!==0) return;
   canvas.setPointerCapture(e.pointerId);
+  if(touches.size && pullStart) cancelShot();
+  if(!touches.size&&state==="aim"&&SET.control==="pull"&&!charging) beginPull(e);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
 });
 canvas.addEventListener("pointermove",e=>{
   const old=touches.get(e.pointerId);
   if(!old) return;
   const pt={x:e.clientX,y:e.clientY};
-  if(touches.size===2) {
+  if(pullStart&&e.pointerId===shotPointer) movePull(e);
+  else if(touches.size===2) {
     const q=[...touches].find(([id])=>id!==e.pointerId)[1];
     const a=Math.hypot(old.x-q.x,old.y-q.y), b=Math.hypot(pt.x-q.x,pt.y-q.y);
     if(a>8 && b>8) setZoom(zoom*a/b);
@@ -30,7 +34,13 @@ canvas.addEventListener("pointermove",e=>{
   touches.set(e.pointerId,pt);
 });
 for(const event of ["pointerup","pointercancel","lostpointercapture"])
-  canvas.addEventListener(event,e=>touches.delete(e.pointerId));
+  canvas.addEventListener(event,e=>{
+    touches.delete(e.pointerId);
+    if(pullStart&&shotPointer===e.pointerId){
+      if(event==="pointerup") endPull(e);
+      else cancelShot();
+    }
+  });
 function goFullscreen() {
   const el=document.documentElement, request=el.requestFullscreen || el.webkitRequestFullscreen;
   if(request && !document.fullscreenElement) Promise.resolve(request.call(el)).catch(()=>{});
@@ -41,57 +51,111 @@ full.id="fullscreen";full.title="Toggle fullscreen";full.setAttribute("aria-labe
 full.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>';
 full.onclick=goFullscreen;$("tools").appendChild(full);
 hit.oncontextmenu=e=>e.preventDefault();
-// A single dynamic ribbon. The filled distance is power, not predicted roll-out.
-// Lob samples the first flight parabola until first landing or the rail.
-function makeAim(){
-  const g=new THREE.BufferGeometry();
-  for(const name of ["position","color"])g.setAttribute(name,new THREE.BufferAttribute(new Float32Array(32*6*3),3).setUsage(THREE.DynamicDrawUsage));
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.9,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
-  m.frustumCulled=false;
-  scene.add(m);
-  return m;
-}
-function aimDots(p){
-  arrow.visible=state==="aim";
-  if(!arrow.visible)return;
-  const dx=Math.sin(aim),dz=-Math.cos(aim),lob=shotType==="lob";
-  const speed=Math.max(.1,launchSpeed(charging?pw:.57)),v=speed*.82904,up=speed*.55919;
-  const base=groundAt(p.x,p.z).floor+BALL;
-  const start=camMode?.68:.18, end=lob?clamp(2*v*up/GRAV,start+.3,10):clamp(dist(p)-CR,.65,4.8);
-  const {position,color}=arrow.geometry.attributes;
-  const path=[];
-  for(let i=0;i<=32;i++){
-    const d=start+(end-start)*i/32,x=p.x+d*dx,z=p.z+d*dz;
-    if(!insideCourse(x,z)||(!lob&&Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.03))break;
-    const turf=H0(x,z),t=d/v,loft=base+up*t-.5*GRAV*t*t;
-    if(lob&&loft<turf+BALL-.015&&i>2)break;
-    path.push([x,lob?Math.max(turf+.028,loft):turf+.016,z]);
+function makeAim() {
+  const group=new THREE.Group(), circle=new THREE.CircleGeometry(1,16);
+  for(let i=0;i<15;i++){
+    const m=new THREE.Mesh(circle,new THREE.MeshBasicMaterial({color:0xffffff,
+      depthWrite:false,transparent:true,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
+    group.add(m);
   }
-  let n=0;
-  for(let i=1;i<path.length;i++){
-    const remaining=path.length-i,lit=(i-.5)/(path.length-1)<=pw;
-    const c=new THREE.Color(lit?(i/path.length<.64?0x3bf7d4:i/path.length<.87?0xffda55:0xff744d):lob?0xffecae:0xe8ffff);
-    const vertex=(j,s,w)=>{
-      const [x,y,z]=path[j];
-      position.setXYZ(n,x-s*dz*w,y,z+s*dx*w);
-      color.setXYZ(n++,c.r,c.g,c.b);
-    };
-    if(remaining>3&&i%5===0)continue;
-    const w=lit?.052:.03,a=remaining<=3?remaining*.045:w,b=remaining<=3?(remaining-1)*.045:w;
-    vertex(i-1,1,a);vertex(i-1,-1,a);vertex(i,1,b);
-    vertex(i-1,-1,a);vertex(i,-1,b);vertex(i,1,b);
-  }
-  arrow.geometry.setDrawRange(0,n);
-  position.needsUpdate=color.needsUpdate=true;
+  scene.add(group);
+  return group;
 }
-let reveal=0;
+// Reuse a ribbon mesh. Sample both sides of every section on the actual lie.
+const stripSegments=32;
+let powerBar;
+const powerColors=[0x48ff83,0xffec45,0xff9e28,0xff4549].map(c=>new THREE.Color(c));
+function makePowerBar(){
+  const geo=new THREE.BufferGeometry();
+  const size=(stripSegments+1)*2+3;
+  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(size*3),3).setUsage(THREE.DynamicDrawUsage));
+  const indices=[];
+  for(let i=0;i<stripSegments*2;i+=2) indices.push(i,i+1,i+2,i+1,i+3,i+2);
+  indices.push(size-3,size-2,size-1);
+  geo.setIndex(indices);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+    color:0xffffff,side:THREE.DoubleSide,depthWrite:false,transparent:true,
+    stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc
+  }));
+  mesh.frustumCulled=false;
+  mesh.renderOrder=2;
+  scene.add(mesh);
+  return mesh;
+}
+function showPowerBar(p){
+  if(!powerBar) powerBar=makePowerBar();
+  powerBar.visible=state==="aim"&&!cancelPending;
+  if(!powerBar.visible) return 0;
+  const dx=Math.sin(aim), dz=-Math.cos(aim);
+  const max=.91+pw*2.34;
+  let len=0;
+  while(len<max){
+    const next=Math.min(len+.04,max);
+    if(!insideCourse(p.x+dx*next,p.z+dz*next)) break;
+    len=next;
+  }
+  if(len<.24){powerBar.visible=false;return 0;}
+  const start=BALL*.96, tip=Math.min(.30,(len-start)*.48);
+  const a=powerBar.geometry.attributes.position;
+  function vertex(i,d,w){
+    const x=p.x+dx*d-dz*w,z=p.z+dz*d+dx*w;
+    a.setXYZ(i,x,H0(x,z)+.032,z);
+  }
+  for(let j=0;j<=stripSegments;j++){
+    const d=start+(len-tip-start)*j/stripSegments;
+    vertex(j*2,d,-.054);
+    vertex(j*2+1,d,.054);
+  }
+  vertex(a.count-3,len-tip,-Math.min(.155,tip*.7));
+  vertex(a.count-2,len-tip,Math.min(.155,tip*.7));
+  vertex(a.count-1,len,0);
+  a.needsUpdate=true;
+  const t=pw*3, i=Math.min(2,Math.floor(t));
+  powerBar.material.color.copy(powerColors[i]).lerp(powerColors[i+1],t-i);
+  powerBar.material.opacity=charging?.98:.74;
+  return len;
+}
+function aimDots(p) {
+  const length=showPowerBar(p);
+  arrow.visible=state==="aim"&&SET.guide&&!cancelPending;
+  if(!arrow.visible) return;
+  const step=clamp((dist(p)-.33)/16,.055,.30),dx=Math.sin(aim),dz=-Math.cos(aim);
+  let clear=true;
+  arrow.children.forEach((m,i)=>{
+    const d=.25+step*i,x=p.x+d*dx,z=p.z+d*dz;
+    if(Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.035 || !insideCourse(x,z)) clear=false;
+    m.visible=clear && d>length+.065 && (!camMode || d>.75);
+    if(!m.visible)return;
+    const t=groundAt(x,z);
+    m.position.set(x,t.y+.012,z);
+    m.quaternion.setFromUnitVectors(V(0,0,1),V(-t.dx,1,-t.dz).normalize());
+    const lit=i<Math.round(15*pw);
+    m.scale.setScalar(Math.min(.058,step*.29)*(lit?1.18:1)*(1-i*.018));
+    m.material.color.setHex(lit?(i<7?0x4dffe3:i<12?0xffdf46:0xff6647):0xffffff);
+    m.material.opacity=lit?1:.92-.035*i;
+  });
+}
 let camBack=2.2,camUp=1.25;
+let intro=0;
+const introBuild=build;
+build=function(h){introBuild(h);intro=SET.calm?0:1;};
 function followBall(p,dt){
-  if(reveal){
-    reveal=charging||touches.size||camMode||state==="roll"||SET.calm?0:Math.max(0,reveal-dt/.98);
-    $("intro").hidden=!reveal;
-    $("intro").style.opacity=Math.min(1,reveal*4);
+  if(intro>0 && !charging && state==="aim"){
+    intro-=dt/2.2;
+    const last=hole.way.length-1, e=Math.max(0,intro)**1.3, i=Math.round(e*last);
+    const q=hole.way[i], fx=Math.sin(q.a), fz=-Math.cos(q.a);
+    if(hole.fork){
+      // Pan toward the branch and show where it rejoins the direct lane.
+      const open=Math.sin(e*Math.PI), side=hole.fork.side*open*2;
+      const z=-hole.fork.length*e;
+      camera.position.set(side,1.5+1.65*e+open*1.6,z+2.2+open*2);
+      camera.lookAt(side,0,z-1.8);return;
+    }
+    camera.position.set(q.x-fx*(2+e),1.5+2.2*e,q.z-fz*(2+e));
+    camera.lookAt(q.x+fx*1.5,0,q.z+fz*1.5);
+    return;
   }
+  intro=0;
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
   const drop=p.cup && (p.done || p.y<-BALL);
   const target=drop?1:dist(p)<3.6?.44*clamp(1-(dist(p)-.4)/3.2,0,1):0;
@@ -111,35 +175,48 @@ function followBall(p,dt){
   // distance behind the ball before the view line crosses a wall
   let t=0;
   while(t<want && insideCourse(p.x-sx*(t+.05),p.z-sz*(t+.05))) t+=.05;
-  const goal=Math.min(want,Math.max(.43,t+.28));
-  const rise=t<goal?.34*goal/Math.max(t,.095):0;
+  const goal=Math.min(want,Math.max(.9,t+.5));
+  const rise=t<goal?.25*goal/Math.max(t,.15):0;
   const k=1-Math.exp(-dt*8), height=Math.max(Math.sin(tilt)*radius+.16,rise+.13);
   camBack+=(goal-camBack)*k; camUp+=(height-camUp)*k;
-  const back=Math.min(camBack,goal+.035);
-  const eye=y+Math.max(camUp,rise+.15);
+  const back=camBack;
+  const eye=y+camUp;
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);
-  const ahead=Math.min(lead,back*.83,1.7);
-  const x=p.x+sx*ahead,z=p.z+sz*ahead;
-  const ease=reveal*reveal*(3-2*reveal);
-  if(ease)camera.position.lerp(V(1.1,2.85,2.25),ease);
-  camera.lookAt(x*(1-ease),.08+y*.73+H0(x,z)*.27,z*(1-ease)-4*ease);
+  const x=p.x+sx*lead,z=p.z+sz*lead;
+  camera.lookAt(x,.08+y*.73+H0(x,z)*.27,z);
 }
-let oldPower=-1;
 function showPower(p) {
-  const ready=state==="aim", ctl=$("ctl"), meter=$("meter");
+  const ctl=$("ctl"), meter=$("meter"), hint=$("cancelHint");
+  const ready=state==="aim", pulling=SET.control==="pull";
   ctl.classList.toggle("waiting",!ready);
-  ctl.classList.toggle("charging",charging);
   if(!ready) return;
-  const k=charging?pw:0, pct=Math.round(k*100);
-  // The meter follows the projected ball, below the line of play.
-  camera.updateMatrixWorld();
-  const bottom=p.g.position.clone().addScaledVector(V(0,-1,0).applyQuaternion(camera.quaternion),BALL).project(camera);
-  meter.style.bottom=Math.round(camMode?innerHeight*.13:clamp((1+bottom.y)*innerHeight/2-meter.offsetHeight-5,8,innerHeight*.54))+"px";
-  if(oldPower!==pct){
-    oldPower=pct;
-    $("fill").style.strokeDashoffset=String(100-pct);
-    const path=$("arc"), pos=path.getPointAtLength(k*path.getTotalLength());
-    $("pin").setAttribute("transform","translate("+pos.x+" "+pos.y+")");
-    $("pct").textContent=pct+"%";
+  ctl.classList.toggle("charging",charging);
+  ctl.classList.toggle("pullMode",pulling);
+  if(hit.dataset.control!==SET.control){
+    hit.dataset.control=SET.control;
+    hit.textContent=pulling?"PULL":"HOLD";
+    hit.setAttribute("aria-label",pulling?"Drag down to power up, release to shoot":"Hold to charge, release to shoot. Slide up to cancel.");
   }
+  meter.hidden=!charging||cancelPending;
+  hint.hidden=!charging;
+  hint.classList.toggle("cancel",cancelPending);
+  const cancelText=cancelPending?"Release to cancel":pullStart?"Return to 0% to cancel":"Slide up to cancel";
+  if(hint.textContent!==cancelText) hint.textContent=cancelText;
+  const guide=$("shotHint");
+  guide.hidden=charging||p.st>0||intro>0;
+  const instructions=pulling?"Drag sideways to aim · Pull down to shoot":"Drag to aim · Hold to charge · Release to shoot";
+  if(guide.textContent!==instructions) guide.textContent=instructions;
+  if(meter.hidden) return;
+  camera.updateMatrixWorld();
+  const anchor=gPosition(p).project(camera);
+  const x=camMode?innerWidth*.5:innerWidth*(anchor.x+1)/2;
+  const y=camMode?innerHeight*.71:innerHeight*(1-anchor.y)/2;
+  meter.style.left=clamp(x+68,42,innerWidth-50)+"px";
+  meter.style.top=clamp(y,80,innerHeight-36)+"px";
+  const percent=Math.round(100*pw)+"%";
+  if(meter.textContent!==percent) meter.textContent=percent;
+  meter.style.color="#"+powerBar.material.color.getHexString();
+}
+function gPosition(p){
+  return V(p.x,groundAt(p.x,p.z).floor+BALL,p.z);
 }

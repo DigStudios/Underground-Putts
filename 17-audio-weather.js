@@ -1,79 +1,118 @@
-// A small procedural soundscape. The loops share one reusable two-second
-// noise buffer; the surface, speed and course shape two independent filters.
-const SET=Object.assign({sfx:.52,music:.17,ambience:.34,sharp:true,contrast:false,big:false,calm:matchMedia("(prefers-reduced-motion: reduce)").matches,quality:mobileGPU?"medium":"high",resolution:1},ls("bg_set",{}));
-let AC,rolling,atmosphere,noteNo=0;
-function beep(freq,time,vol,type="sine",end=freq){
-  if(!AC||vol<=0||document.hidden)return;
-  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
-  o.type=type;
-  o.frequency.setValueAtTime(freq,t);
-  o.frequency.exponentialRampToValueAtTime(end,t+time);
-  g.gain.setValueAtTime(.0001,t);
-  g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol*.28),t+.006);
-  g.gain.exponentialRampToValueAtTime(.0001,t+time);
-  o.connect(g).connect(AC.destination);o.start();o.stop(t+time+.01);
+// Audio loops, world sound, club and cup effects, scene tint.
+const SET = Object.assign({ guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
+let AC=null, rollBus, rollFilter, noiseSource;
+const beds={};
+function installBed(key,pcm){
+  const bed=beds[key]={pcm};
+  if(AC) decodeBed(bed);
 }
-function startAudio(){
-  if(AC){if(AC.state==="suspended")AC.resume();return;}
-  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-  AC=new C();
-  const buffer=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
-  const values=buffer.getChannelData(0);
-  for(let i=0;i<values.length;i++)values[i]=Math.random()*2-1;
-  function bed(type){
-    const src=AC.createBufferSource(),filter=AC.createBiquadFilter(),g=AC.createGain();
-    src.buffer=buffer;src.loop=true;filter.type=type;g.gain.value=0;
-    src.connect(filter).connect(g).connect(AC.destination);src.start();
-    return {g:g.gain,f:filter.frequency,rate:src.playbackRate};
+async function decodeBed(bed){
+  try {
+    const data=Uint8Array.from(atob(bed.pcm),c=>c.charCodeAt(0));
+    bed.pcm=null;
+    const clip=await AC.decodeAudioData(data.buffer);
+    const src=AC.createBufferSource();
+    src.buffer=clip; src.loop=true;
+    bed.bus=AC.createGain();bed.bus.gain.value=0;
+    src.connect(bed.bus).connect(AC.destination);src.start();
+  }catch(err){console.warn("Loop unavailable",err);}
+}
+function ramp(node,value,tau=.045){
+  if(!node||node.targetValue===value)return;
+  node.targetValue=value;
+  node.setTargetAtTime(value,AC.currentTime,tau);
+}
+// One filtered noise bed follows the active ball. Rail joints are indexed
+// by actual travel so the cart slows audibly before changing direction.
+function mixAudio(){
+  if(!AC || AC.state!=="running") return;
+  const playing=state!=="menu" && $("panel").hidden && !document.hidden && (!net.on||$("netBox").hidden);
+  const p=playing&&P[turn];
+  ramp(beds.drift?.bus?.gain,document.hidden?0:SET.music*(playing?.66:.47),.18);
+  ramp(beds.cavern?.bus?.gain,p?SET.ambience*.33:0,.22);
+  const speed=p && state==="roll"&&!p.air&&!p.cup ? Math.hypot(net.on?p.vx:vx,net.on?p.vz:vz):0;
+  const [freq,level]={green:[330,.12],slick:[1700,.047],rough:[570,.21],sand:[1100,.14]}[speed?surf(p):"green"];
+  ramp(rollFilter.frequency,freq+speed*95);
+  ramp(rollBus.gain,Math.min(1,speed/5)*SET.sfx*level);
+  if(!p)return;
+  for(const {o,group} of carts){
+    const u=obstacleMotion(o,obsNow), joint=Math.floor(u.offset/.38);
+    const dist=Math.hypot(group.position.x-p.x,group.position.z-p.z);
+    if(o.lastJoint!=null && joint!==o.lastJoint && dist<10 && Math.abs(u.speed)>.28){
+      const vol=SET.sfx*(1-dist/10)*Math.abs(u.speed);
+      const pan=(group.position.x-p.x)*Math.cos(camHead)+(group.position.z-p.z)*Math.sin(camHead);
+      beep(167,.085,vol*.39,"triangle",80,pan/4);
+      beep(joint%2?840:1050,.12,vol*.069,"sine",570,pan/4);
+    }
+    o.lastJoint=joint;
   }
-  rolling=bed("bandpass");atmosphere=bed("lowpass");
-  setInterval(()=>{
-    if(document.hidden||AC.state!=="running")return;
-    const n=noteNo++,f=[196,294,370,440,330,247,294,220,165,247,330,392,370,330,294,247][n%16];
-    if(n%4!==3)beep(f,1.72,SET.music*.35);
-    if(n%4===0)beep(f*.5,2.2,SET.music*.61);
-    if(courseIndex===1&&n%2===0)beep(107,.36,SET.ambience*.34,"triangle",62);
-    if(courseIndex===3&&n%3===0)beep(56,1.9,SET.ambience*.54,"sine",33);
-    if(courseIndex===0&&n%8===1)beep(f*4,1.6,SET.ambience*.19);
-    if(courseIndex===2&&n%3===2)beep(495,.36,SET.ambience*.21,"sine",790);
-  },750);
 }
-addEventListener("pointerdown",startAudio);
-addEventListener("keydown",startAudio);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)AC?.suspend();else AC?.resume()});
-document.addEventListener("click",e=>{if(e.target.closest("button"))beep(560,.083,SET.sfx*.48,"sine",880)},true);
-function playResult(last){
-  [392,494,587,...(last?[784,988,1175]:[])].forEach((f,i)=>setTimeout(()=>beep(f,.57,SET.sfx*.58),114*i));
+function beep(freq, time, vol, type = "sine", end = freq, pan=0) {
+  if (!AC || vol <= 0) return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(end, t + time);
+  g.gain.setValueAtTime(vol * 0.3, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + time);
+  o.connect(g);
+  if(pan && AC.createStereoPanner){
+    const stereo=AC.createStereoPanner();
+    stereo.pan.value=Math.max(-1,Math.min(1,pan));
+    g.connect(stereo).connect(AC.destination);
+  }else g.connect(AC.destination);
+  o.start();
+  o.stop(t + time);
 }
-function updateSound(){
-  if(!AC||!hole)return;
-  const now=AC.currentTime,p=P[turn],live=p&&state!=="menu"&&(net.on||$("panel").hidden);
-  const v=live&&!p.air&&!p.cup&&(net.on?p.moving:state==="roll")?Math.hypot(net.on?p.vx:vx,net.on?p.vz:vz):0;
-  const sf=live?surf(p):"green";
-  rolling.g.setTargetAtTime(Math.min(1,v/6)*SET.sfx*(sf==="green"?.14:.24),now,.045);
-  rolling.f.setTargetAtTime(({sand:1300,rough:570,green:210,fair:340}[sf]||210)+v*34,now,.05);
-  rolling.rate.setTargetAtTime(.48+Math.min(v,14)*.1,now,.065);
-  atmosphere.f.setTargetAtTime([625,175,1020,110][courseIndex],now,.36);
-  atmosphere.g.setTargetAtTime(SET.ambience*[.145,.23,.145,.44][courseIndex]*(1+.13*Math.sin(now*.65)),now,.3);
+// browsers only allow sound after a click or key press
+function startAudio() {
+  if (AC) return AC.resume();
+  if(!window.AudioContext && !window.webkitAudioContext) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  for(const bed of Object.values(beds)) decodeBed(bed);
+  const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+  const noise=buf.getChannelData(0), r=rng(212);
+  for(let i=0;i<noise.length;i++)noise[i]=r()*2-1;
+  noiseSource=AC.createBufferSource();noiseSource.buffer=buf;noiseSource.loop=true;
+  rollFilter=AC.createBiquadFilter();rollFilter.type="lowpass";
+  rollBus=AC.createGain();rollBus.gain.value=0;
+  noiseSource.connect(rollFilter).connect(rollBus).connect(AC.destination);
+  noiseSource.start();
 }
-const baseRelease=release;
-release=function(){
-  const before=state;
+document.addEventListener("visibilitychange",()=>{
+  if(AC) (document.hidden?AC.suspend():AC.resume()).catch(()=>{});
+});
+addEventListener("pointerdown", startAudio);
+addEventListener("keydown", startAudio);
+
+function applyWeather() {
+  scene.background.set(THEMES[COURSE].sky);
+  scene.fog.color.set(THEMES[COURSE].sky);
+}
+const baseLoad = load;
+load = function () { baseLoad(); applyWeather(); };
+const baseToast = toast;
+toast = function (t, ms) {
+  if (t.startsWith("Hazard")) beep(COURSE===3?170:390,.47,SET.sfx*.7,"triangle",52);
+  baseToast(t, ms);
+};
+const baseRelease = release;
+release = function () {
+  const before=state, power=pw;
   baseRelease();
-  if(before==="aim"&&state==="roll"){
-    beep(325,.136,SET.sfx*(.5+pw*.5),"triangle",96);
-    beep(1320,.046,SET.sfx*.46,"sine",560);
+  if (before == "aim" && state == "roll") {
+    beep(230+130*power,.11,SET.sfx*(.5+power),"triangle",75);
+    beep(1540,.042,SET.sfx*(.13+power*.4),"sine",690);
   }
 };
-const baseTick=tick,wasDone=new WeakSet();
-tick=function(dt){
-  updateSound();
-  P.forEach(p=>{
-    if(!(p.serverDone??p.done))wasDone.delete(p);
-    else if(!wasDone.has(p)){
-      wasDone.add(p);
-      if(p.y<-.2)beep(490,.41,SET.sfx*.7,"triangle",980);
-    }
+
+const baseTick = tick;
+let wasDone = new WeakSet();
+tick = function (dt) {
+
+  P.forEach((p) => {
+    if (p.outcome==="holed" && !wasDone.has(p)) { wasDone.add(p); beep(480,.25,SET.sfx*.65,"triangle",890); beep(1320,.43,SET.sfx*.24,"sine",1280); }
+    if (!p.done) wasDone.delete(p);
   });
   baseTick(dt);
 };
