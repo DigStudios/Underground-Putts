@@ -1,3 +1,9 @@
+# Underground Putt V7 menu redesign
+
+- New tiled main menu (Play Solo, Play Online, Tournaments, Shop, Settings, Quit). Daily descent is now inside Play Solo.
+- Golf balls are plain white, without stripes.
+- New files to upload: 30-menu.js, art-0.jpg to art-3.jpg, font-menu.woff2. server.js now serves them.
+
 # Underground Putt V7
 
 - Added spring bumpers, launch lanes and one-way portals on twelve holes. Retained four previous forks. A new low island on Deep Drift can be cleared in flight.

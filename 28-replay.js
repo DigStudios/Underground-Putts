@@ -116,7 +116,8 @@ function filmTick(dt){
   const speed=Math.hypot(delta.x-q.x,delta.z-q.z);
   if(speed>.002&&speed<.95)aim=Math.atan2(delta.x-q.x,q.z-delta.z);
   const y=q.y-H0(q.x,q.z)-BALL;
-  const actor={x:q.x,z:q.z,y,h:aim,g:b,cup:y<-.01,done:y<-.1};
+  const actor={x:q.x,z:q.z,y,h:aim,g:b,cup:y<-.01,done:y<-.1,
+    out:!insideCourse(q.x,q.z)&&!hole.islands.some(poly=>overIsland(poly,q.x,q.z))};
   obsNow=q.clock;clock+=dt;
   pole.position.y=dist(actor)<3.5?5.5:.88;flag.position.y=pole.position.y+.64;
   b.visible=true;updateBall(actor,false);followBall(actor,dt);

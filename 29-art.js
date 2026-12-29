@@ -13,14 +13,6 @@ function golfFinish(b){
         g.fillStyle=grad;g.beginPath();g.arc(0,0,11.4,0,2*Math.PI);g.fill();g.restore();
       }
     }
-    for(const y of [232,266]){
-      g.fillStyle="#1c5d70";g.fillRect(0,y,n,5);
-      g.fillStyle="#56dddb";g.fillRect(0,y+5,n,3);
-    }
-    g.fillStyle="#1d5469";
-    for(const x of [0,128,256,384,512]){
-      g.beginPath();g.moveTo(x-12,246);g.lineTo(x+14,256);g.lineTo(x-12,266);g.fill();
-    }
   });
   b.material.dispose();
   b.material=new THREE.MeshPhongMaterial({map,color:0xedf4ff,specular:0x67788c,shininess:36});
@@ -148,7 +140,7 @@ function menuScene(dt){
   const sway=.12*Math.sin(menuElapsed*.25);
   camera.position.set(-.21+sway,.57+sway*.26,.98);
   camera.lookAt(.09, .33,-2.1);
-  const shift=innerWidth>619?.21:0;
+  const shift=0;
   camera.setViewOffset(innerWidth,innerHeight,-innerWidth*shift,0,innerWidth,innerHeight);
   titleBall.children[0].rotation.set(-.09,menuElapsed*.15,.48);
   animateCavern();renderer.render(scene,camera);camera.clearViewOffset();

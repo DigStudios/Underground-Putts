@@ -559,7 +559,7 @@ function updateBall(q,active) {
   g.position.set(q.x,BALL+t.floor+air,q.z);
   g.rotation.y=-(active && state==="aim"?aim:q.h);
   const sh=g.userData.sh, normal=V(-t.dx,1,-t.dz).normalize();
-  sh.visible=air>-.007 && air<4;
+  sh.visible=!q.out && air>-.007 && air<4;
   if(sh.visible){
     const inv=g.quaternion.clone().invert();
     sh.position.copy(normal).multiplyScalar(.004-BALL);

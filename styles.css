@@ -487,3 +487,56 @@ button:hover{filter:brightness(1.09)}
 #toast{pointer-events:none}
 #hit{font-family:system-ui}
 @media(max-height:400px) and (orientation:landscape){.pauseMenu button{min-height:32px;padding:5px;font-size:14px}.pauseMenu h2{font-size:19px}.pauseMenu p{font-size:12px}}
+#toast.oob{color:#ff4d4d;font-weight:900;font-size:22px;border-color:#ff4d4d}
+
+/* ---- Main menu: stone tiles, brass frames, lantern light ---- */
+@font-face{font-family:Menu;src:url(font-menu.woff2) format("woff2");font-display:swap}
+#setup:has(#mainMenu:not([hidden])){justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 45%,#0b102255 0,#080a17e8 100%)}
+#setup .menu:has(#mainMenu:not([hidden])){width:min(980px,100%,160dvh);max-height:100%;padding:4px;text-align:center}
+#setup .menu:has(#mainMenu:not([hidden])) h1{font:clamp(28px,min(8dvh,10vw),68px)/1 Menu,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#ffe6a6;text-shadow:0 3px #8a4a22,0 8px 18px #000}
+#setup .menu:has(#mainMenu:not([hidden])) h1 br{display:none}
+#setup h1 em{font-style:normal;margin-left:.22em}
+#progress{display:none}
+#mainMenu{font-family:Menu,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.03em;animation:menuIn .45s ease-out}
+#setup #mainMenu .golfer{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 8px}
+#setup #mainMenu input{width:min(240px,70%);margin:0;min-height:36px;padding:4px 12px;text-align:center;background:#0d1024d9;border:1px solid #b88a4a;border-radius:4px}
+.whiteBall{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 30%,#b9c2d0)}
+#setup #mainMenu .tiles{display:grid;grid-template:"solo online online" 1.25fr "solo cup shop" 1fr/1.05fr 1fr 1fr;gap:10px;height:min(58dvh,430px);min-height:190px}
+#setup #mainMenu .tile{position:relative;overflow:hidden;display:flex;align-items:flex-end;margin:0;padding:0;min-height:0;border:3px solid #c9964f;border-radius:6px;background:#1a1733 center/cover;box-shadow:0 0 0 2px #2a1a12,0 10px 24px #000a;transition:transform .2s,box-shadow .2s,filter .2s}
+#mainMenu .tSolo{grid-area:solo;background-image:url(art-0.jpg)!important}
+#mainMenu .tOnline{grid-area:online;background-image:url(art-2.jpg)!important}
+#mainMenu .tCup{grid-area:cup;background-image:url(art-3.jpg)!important}
+#mainMenu .tShop{grid-area:shop;background-image:url(art-1.jpg)!important}
+.tShop::before{content:"";position:absolute;left:50%;top:14%;height:46%;aspect-ratio:1;translate:-50%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 28%,#c5ccd9 70%,#7d879d);box-shadow:0 8px 14px #000b}
+#setup #mainMenu .cap{width:100%;padding:5px 8px 7px;background:#0a0c1ce6;border-top:2px solid #c9964f;text-align:center;font-size:clamp(17px,3.6dvh,27px);line-height:1;color:#fff;opacity:1}
+.cap small{display:block;font-size:max(11px,.52em);color:#8df9e4;text-transform:none}
+#setup #mainMenu .tSolo .cap,#setup #mainMenu .tOnline .cap{font-size:clamp(23px,6.5dvh,46px);background:linear-gradient(#35b893e6,#0f6355f2 55%,#0a453e);border-top-color:#b9ffe6;text-shadow:0 2px #06332c}
+.tSolo .cap small,.tOnline .cap small{color:#eafff7}
+#setup #mainMenu .soon{filter:saturate(.55) brightness(.85)}
+#setup #mainMenu .tile:hover,#setup #mainMenu .tile:focus-visible{transform:translateY(-4px);filter:brightness(1.15);box-shadow:0 0 0 2px #ffe6a6,0 0 26px #ffb54a99;outline:none;z-index:1}
+#setup #mainMenu .tile:active{transform:translateY(0) scale(.98)}
+.dock{display:flex;justify-content:center;gap:10px;margin-top:12px}
+#setup #mainMenu .dock button{display:flex;align-items:center;justify-content:center;gap:8px;width:min(190px,48%);margin:0;font-size:19px;background:linear-gradient(#343052,#1b1832);border:1px solid #b88a4a;border-radius:5px}
+#setup #mainMenu .dock button:hover{filter:brightness(1.3)}
+.dock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2}
+#practiceView:not([hidden]),#panel:not([hidden])>.card{animation:menuIn .35s ease-out}
+#setup::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 20% 30%,#ffd27a99,#0000),radial-gradient(2px 2px at 70% 60%,#8df9e499,#0000),radial-gradient(1px 1px at 45% 80%,#fff8,#0000);background-size:230px 310px,310px 270px,190px 230px;animation:motes 40s linear infinite}
+@keyframes motes{to{background-position:230px -620px,-310px -540px,190px -460px}}
+@keyframes menuIn{from{opacity:0;transform:translateY(10px)}}
+@media(orientation:portrait){
+  #setup .menu:has(#mainMenu:not([hidden])){width:min(520px,100%)}
+  #setup #mainMenu .tiles{grid-template:"solo solo" 1.4fr "online online" 1.2fr "cup shop" 1fr/1fr 1fr;height:min(66dvh,640px)}
+}
+body:has(#setup:not([hidden]) #mainMenu:not([hidden])) #toast{top:auto;bottom:70px;max-width:90vw}
+@media(prefers-reduced-motion:reduce){#setup::after,#mainMenu,#practiceView,#panel>.card{animation:none!important}}
+#setup #mainMenu .tiles{align-items:stretch;justify-content:stretch}
+@media(max-height:500px){
+  #mainMenu .tiles{min-height:0}
+  #setup #mainMenu .tiles{height:48dvh;min-height:150px;gap:7px}
+  #setup #mainMenu .golfer{margin:2px 0 5px}
+  .dock{margin-top:7px}
+  .tShop::before{top:6%}
+}
+@media(orientation:portrait){#setup .menu:has(#mainMenu:not([hidden])) h1{font-size:10.5vw;letter-spacing:.01em}}
+@media(min-width:620px) and (orientation:portrait){#setup .menu:has(#mainMenu:not([hidden])) h1{font-size:64px}}
+#setup .menu:has(#mainMenu:not([hidden])) h1 em{font-size:1em;display:inline}

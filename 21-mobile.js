@@ -165,6 +165,8 @@ function followBall(p,dt){
   }
   intro=0;
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
+  // Out of bounds: hold the camera and watch the ball drop away.
+  if(p.out && !camMode){camera.lookAt(p.x,base+Math.max(-.5,p.y),p.z);return;}
   const drop=p.cup && (p.done || p.y<-BALL);
   const target=drop?1:dist(p)<3.6?.44*clamp(1-(dist(p)-.4)/3.2,0,1):0;
   focus+=((SET.calm?0:target)-focus)*(1-Math.exp(-dt*7));

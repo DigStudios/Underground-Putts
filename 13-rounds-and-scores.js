@@ -21,7 +21,7 @@ function load() {
     p.x = p.z = p.y = 0;
     p.g.userData.last=null; p.cup=p.air=false; p.still=p.rest=p.time=0;
     p.th = p.st = p.h = 0;
-    p.done = false; p.outcome=null; p.lastHazard=null;
+    p.done = false; p.outcome=null; p.lastHazard=null; p.out=0;
     scene.add(p.g);
   });
   resetRecording();

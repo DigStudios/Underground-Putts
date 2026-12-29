@@ -15,23 +15,30 @@
     <canvas id="c"></canvas>
 
     <div class="ov" id="setup"><div class="card menu">
-      <div id="wordmark"><div class="eyebrow"><i></i> V7 &nbsp; / &nbsp; <span id="progress"></span></div>
+      <div id="wordmark"><span id="progress"></span>
         <h1>Underground<br><em>Putt</em></h1></div>
       <div id="mainMenu">
-        <input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/>
-        <button class="go" id="practice">Practice <span>36 holes ↗</span></button>
-        <button id="daily">Daily descent <span id="dailyLabel"></span></button>
-        <div class="row"><button id="playOnline">Play Online</button><button id="set">Settings</button></div>
+        <label class="golfer"><i class="whiteBall"></i><input id="un" placeholder="Your golfer name" aria-label="Your golfer name" maxlength="14"/></label>
+        <div class="tiles">
+          <button class="tile tSolo" id="solo"><span class="cap">Play Solo<small>36 holes and the Daily descent</small></span></button>
+          <button class="tile tOnline" id="playOnline"><span class="cap">Play Online<small>Race your friends underground</small></span></button>
+          <button class="tile tCup soon" id="tourney"><span class="cap">Tournaments<small>Not open yet</small></span></button>
+          <button class="tile tShop soon" id="shop"><span class="cap">Shop<small>Not open yet</small></span></button>
+        </div>
+        <nav class="dock">
+          <button id="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Settings</button>
+          <button id="quitGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></svg>Quit</button>
+        </nav>
       </div>
       <div id="practiceView" hidden>
-        <h2>Practice</h2><div class="practiceGrid"><div>
+        <h2>Play Solo</h2><div class="practiceGrid"><div>
         <select id="course" aria-label="Course"></select>
         <div id="preview"></div>
         </div><div><h2>Choose a hole</h2><div id="holes"></div></div></div>
         <details><summary>Add a friend on this device</summary><div id="plist"></div>
           <div class="row"><input id="gn" placeholder="Friend’s name" maxlength="14"/><button id="ga" style="flex:0 0 90px">Add</button></div></details>
         <div class="row"><button class="go" id="start">Play from here</button><button id="single">Just this hole</button></div>
-        <button id="back">Back</button>
+        <div class="row"><button id="practice" hidden>Practice</button><button id="daily">Daily descent <span id="dailyLabel"></span></button><button id="back">Back</button></div>
       </div>
     </div></div>
 
@@ -84,5 +91,6 @@
   <script src="27-map.js"></script>
   <script src="28-replay.js"></script>
   <script src="29-art.js"></script>
+  <script src="30-menu.js"></script>
 </body>
 </html>

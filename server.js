@@ -5,13 +5,13 @@ const sim = require("./sim");
 const ROOT = fs.existsSync(path.join(__dirname,"index.html")) ? __dirname : path.join(__dirname,"..");
 const MAX = 12, rooms = new Map();
 const HOLE_MS = +process.env.HOLE_MS || 120000, COUNT_MS = +process.env.COUNT_MS || 3000, BREAK_MS = +process.env.BREAK_MS || 6000;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
 
 const web = http.createServer((req, res) => {
   let u = req.url.split("?")[0];
   if (u == "/health") return res.end("ok");
   if (u == "/") u = "/index.html";
-  if (!/^\/(index\.html|styles\.css|three\.min\.js|\d\d-[\w-]+\.js)$/.test(u)) return res.writeHead(404).end();
+  if (!/^\/(index\.html|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
   res.setHeader("Cache-Control","no-cache");
   fs.readFile(path.join(ROOT, u), (e, d) => (e ? res.writeHead(404).end() : res.writeHead(200, { "Content-Type": TYPES[path.extname(u)] }).end(d)));
 });
@@ -29,7 +29,7 @@ const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set
 function loadHole(r, i) {
   r.H = i; r.phase = "play"; r.go = Date.now() + COUNT_MS; r.end = r.go + (process.env.HOLE_MS ? HOLE_MS : r.set.seconds*1000);
   r.sim.course(i, r.seed, r.set.course, r.set.limit);
-  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, shot: { x: 0, z: 0 } }));
+  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
   let k = 0; // spread the balls out on the tee, two rows of six
   r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
   info(r); all(r, holeMsg(r));
@@ -52,7 +52,7 @@ function finishHole(r) {
 // Equal-mass sphere contacts. Resolve penetration separately from the
 // normal impulse so repeated ticks don't add energy to separating balls.
 function collide(r) {
-  const balls=[...r.players.values()].filter(p=>!p.done && !p.cup && p.st>0);
+  const balls=[...r.players.values()].filter(p=>!p.done && !p.cup && !p.out && p.st>0);
   const diameter=r.sim.BALL*2;
   for(let i=0;i<balls.length;i++) for(let j=i+1;j<balls.length;j++){
     const a=balls[i], b=balls[j];
@@ -86,7 +86,7 @@ function collide(r) {
 const f = (v) => +v.toFixed(3);
 function snapshot(r) {
   all(r, { t: "s", now: Date.now(), go:r.go, round:r.round, H: r.H, left: Math.max(0, r.end - Math.max(Date.now(), r.go)),
-    b: [...r.players.values()].map((p) => [p.id, f(p.x), f(p.y), f(p.z), f(p.vx), f(p.vy), f(p.vz), p.st, +p.done, +p.moving, p.n, p.k, f(p.h), +p.cup, +p.air, p.time, p.rest, p.shot.x, p.shot.z,p.outcome]) });
+    b: [...r.players.values()].map((p) => [p.id, f(p.x), f(p.y), f(p.z), f(p.vx), f(p.vy), f(p.vz), p.st, +p.done, +p.moving, p.n, p.k, f(p.h), +p.cup, +p.air, p.time, p.rest, p.shot.x, p.shot.z,p.outcome, f(p.out||0)]) });
 }
 function step(r, now) {
   if (r.phase == "between" && now >= r.next) return loadHole(r, r.H + 1);

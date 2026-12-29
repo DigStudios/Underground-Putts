@@ -211,8 +211,8 @@ function onSnap(m) {
   syncClock(m);
   net.left = m.left;
   const map = {};
-  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome] of m.b) {
-    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome };
+  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome, gone = 0] of m.b) {
+    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome, out: gone };
     if (!p) continue;
     map[id] = s;
     if (p != net.me) { if (s.done && !p.done) toast(p.name + (outcome==="holed"?" finished":" reached the limit"), 1200); p.outcome=outcome; p.st = st; p.done = !!done; p.moving = !!moving; continue; }
@@ -230,7 +230,10 @@ function onSnap(m) {
         aim = camHead = s.moving ? h : ang(s);
         p.x = x; p.z = z;
       }
+      if (s.out && !p.out) toast(OOB, 1200); // the prediction missed it
+      const back = p.out && !s.out;
       adopt(p, s);
+      if (back) p.ox = p.oz = 0; // respawn instantly, don't glide back
       shot = { x: sx ?? x, z: sz ?? z };
     }
   }
@@ -246,8 +249,8 @@ function interpolate() {
   P.forEach((p) => {
     const u = a.map[p.id], v = b.map[p.id] || u;
     if (p == net.me || !u) return;
-    const jump = Math.hypot(v.x - u.x, v.z - u.z) > 3 ? Math.round(f) : f; // water resets don't glide
-    p.x = u.x + (v.x - u.x) * jump; p.z = u.z + (v.z - u.z) * jump; p.y = u.y + (v.y - u.y) * f; p.h = v.h; p.cup=v.cup; p.air=v.air;
+    const jump = (u.out && !v.out) || Math.hypot(v.x - u.x, v.z - u.z) > 3 ? Math.round(f) : f; // water resets don't glide
+    p.x = u.x + (v.x - u.x) * jump; p.z = u.z + (v.z - u.z) * jump; p.y = u.y + (v.y - u.y) * jump; p.out = jump && !v.out ? 0 : u.out; p.h = v.h; p.cup=v.cup; p.air=v.air;
   });
 }
 function predict(dt) {

@@ -124,10 +124,27 @@ function rail(p) {
     if(!contact)break;
   }
 }
-function offCourse(p,why="Out of bounds · Try again") {
-  p.x=shot.x; p.z=shot.z; p.y=0; p.lastHazard=why;
-  toast(why,1200);
+// Put the ball back where it was resting before this stroke.
+function respawn(p,why) {
+  p.x=shot.x; p.z=shot.z; p.y=0; p.out=0; p.lastHazard=why;
   settle();
+}
+function offCourse(p,why) {
+  toast(why,1200);
+  respawn(p,why);
+}
+// Over the barrier: the ball keeps flying for a moment before it comes back.
+const OOB="Out of bounds", OOB_TIME=1.3, SPLASH=-.75;
+function flyOut(p,dt) {
+  p.out+=dt;
+  if(p.y>SPLASH){
+    const from=groundAt(p.x,p.z);
+    p.x+=vx*dt; p.z+=vz*dt;
+    p.y+=from.floor-groundAt(p.x,p.z).floor+vy*dt-.5*GRAV*dt*dt;
+    vy-=GRAV*dt;
+    if(p.y<=SPLASH){p.y=SPLASH; vx=vy=vz=0; beep(150,.18,SET.sfx*.4,"sine",55);}
+  }
+  if(p.out>=OOB_TIME) respawn(p,OOB);
 }
 
 // The nearest point on the circular lip is the contact point above grade.
@@ -188,6 +205,7 @@ function land(p,t) {
 function physics(dt) {
   const p=P[turn], from=groundAt(p.x,p.z);
   p.time=(p.time||0)+dt;
+  if(p.out) return flyOut(p,dt);
   if(!p.cup && p.time>20 && !p.air) return settle();
   if(!p.cup && (p.y||0)<.55 && obstacles(p,dt)) return;
   if(p.air || p.cup) {
@@ -199,7 +217,9 @@ function physics(dt) {
     p.y+=from.floor-to.floor+vy*dt-.5*GRAV*dt*dt;
     vy-=GRAV*dt;
     if(!p.cup){
-      if(!insideCourse(p.x,p.z) && !(p.y>hole.railHeight && hole.islands.some(poly=>overIsland(poly,p.x,p.z)))) return offCourse(p);
+      if(!insideCourse(p.x,p.z) && !(p.y>hole.railHeight && hole.islands.some(poly=>overIsland(poly,p.x,p.z)))) {
+        p.out=dt; p.cup=false; p.air=true; toast(OOB,OOB_TIME*1000); return;
+      }
       rail(p);
     }
     const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
