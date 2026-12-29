@@ -35,7 +35,7 @@ const final=play(.21,{z:-9.6,st:5});
 assert.equal(final.outcome,"holed");
 assert.equal(sim.score(final),6);
 const h=sim.course(0,0,3);
-const lava=h.obs[0];
+const lava=h.obs.find(o=>o.k==="h");
 const reset=play(.4,{x:lava.x,z:lava.z+1});
 assert.equal(reset.st,1);
 assert.equal(reset.z,lava.z+1);

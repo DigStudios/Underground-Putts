@@ -10,7 +10,11 @@ function groundAt(x,z) {
     const f=q.h*u*u;
     y+=f*u; dx-=6*a*f/rr; dz-=6*b*f/rr;
   }
-  if(!y) return plane;
+  for(const [z0,h] of hole.drops||[]){
+    const u=Math.max(0,Math.min(1,(z-z0+1)/2));
+    y+=h*u*u*(3-2*u); dz+=h*3*u*(1-u);
+  }
+  if(!y&&!dz) return plane;
   const s=Math.hypot(1,dx,dz);
   return {y,dx,dz,s,floor:y+BALL*(s-1)};
 }

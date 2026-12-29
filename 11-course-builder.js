@@ -49,21 +49,21 @@ const COURSES=[{name:"Crystal Caves",holes:HOLES},
   ["Crown Walk","0,0 0,-10 7,-13 10,-5","b:.4 b:.7"],
   ["Throne Room","0,0 0,-9 -7,-13 -7,-20 0,-26","b:.25 h:.55:.9 b:.8"]])},
 {name:"The Molten Core",holes:course9([
-  ["Ember Door","0,0 0,-11","h:.45:-.9 h:.6:.9"],
-  ["Steam Alley","0,0 0,-18","f:.35 f:.65"],
-  ["Lava Elbow","0,0 0,-9 8,-11","h:.4:.9 b:.65"],
-  ["Cinder Snake","0,0 0,-7 -6,-11 0,-17 0,-23","h:.4:-.9 f:.6"],
-  ["The Crucible","0,0 0,-20","c:.18 h:.45:.9 b:.6 h:.75:-.9"],
-  ["Obsidian Hook","0,0 0,-10 -9,-10","f:.35 h:.65:.9 b:.8"],
-  ["Magma Stair","0,0 0,-8 6,-12 6,-18 0,-23","c:.15 h:.45:-.9 b:.7"],
-  ["Ash Horseshoe","0,0 0,-11 -7,-13 -10,-5","b:.35 h:.55:.9 b:.75"],
-  ["Heart of the Earth","0,0 0,-9 7,-13 7,-20 0,-26 0,-30","c:.12 b:.3 h:.5:.9 f:.65 b:.82"]])}];
+ ["Cinder Plunge","0,0 0,-12 5,-18 5,-32","D:.3:.8 X:.72 h:.9:-1"],
+ ["Island Hopper","0,0 0,-34","X:.3 X:.55 X:.8"],
+ ["Ferry of Flame","0,0 0,-11 -7,-18 -7,-33","P:.2 s:.55:.8 P:.8 D:.62:.6"],
+ ["The Millstones","0,0 0,-13 6,-19 0,-27 0,-37","R:.17 R:.52:.4 R:.84"],
+ ["Lava Needle","0,0 0,-20",""],
+ ["Forge Leap","0,0 0,-15 -8,-22 -8,-38","X:.22 R:.55 D:.68:.9 P:.82"],
+ ["Devil's Gamble","0,0 0,-12 9,-17 9,-26 0,-32 0,-38","W:.14:-1 R:.4 P:.66 X:.93"],
+ ["The Great Stair","0,0 0,-10 6,-16 6,-26 -2,-33 -2,-42","D:.2:.7 D:.5:.7 D:.8:.7 h:.38:.9 b:.65"],
+ ["World's Heart","0,0 0,-13 8,-19 8,-31 0,-38 0,-50","D:.18:.8 X:.2 R:.4 P:.6 b:.74 X:.9"]])}];
 // Par reflects bends, hazard placement and the required approach.
 const pars = [
   [2,2,3,3,3,3,4,3,4],
   [2,3,3,3,3,3,4,3,4],
   [2,3,3,4,3,3,4,4,4],
-  [2,3,3,4,4,3,4,4,5]
+  [5,5,5,6,5,6,6,6,7]
 ];
 COURSES.forEach((course,c)=>course.holes.forEach((h,i)=>h.par=pars[c][i]));
 const coursePar = c => COURSES[c].holes.reduce((total,h)=>total+h.par,0);
@@ -114,7 +114,7 @@ const forks=[
   {index:4,name:"Prism Pass",length:18,side:1,gap:.57,width:5.45,tip:"Blue ice carries the direct line"},
   {index:1,name:"Switchyard Split",length:19,side:-1,gap:.68,width:6.2,tip:"Time the cart or bank left"},
   {index:4,name:"The Sun Gate",length:21,side:1,gap:.77,width:6.7,tip:"Beat the gate or detour right"},
-  {index:4,name:"Lava Needle",length:20,side:-1,gap:.73,width:5.7,tip:"Split the lava pools or go left"}
+  {index:4,name:"Lava Needle",length:34,side:-1,gap:.73,width:5.7,tip:"Split the lava pools or go left"}
 ];
 forks.forEach((fork,c)=>{
   const h=COURSES[c].holes[fork.index];
@@ -144,7 +144,7 @@ function decorateFork(h,fork){
   if(COURSE===0) h.patch={kind:"slick",x:0,z,cos:1,sin:0,width:.49,length:2.55};
   if(COURSE===1) h.obs.push(trackObject("m",0,-4.05,1.15));
   if(COURSE===2) h.obs.push(trackObject("b",0,-4.2,2.1),trackObject("c",0,z));
-  if(COURSE===3) h.obs.push(trackObject("h",-.69,z+1.45),trackObject("h",.69,z-1.45));
+  if(COURSE===3) h.obs.push(trackObject("h",-.69,z+5),trackObject("h",.69,z-5),trackObject("R",0,z),trackObject("P",0,-5.5,1),trackObject("P",0,5.5-d,3));
   return h;
 }
 const relief=[
@@ -156,6 +156,20 @@ const relief=[
 // Special holes use world coordinates, shared with room simulation and maps.
 function addFeatures(h,i){
   const c=COURSE;
+  if(c===3){
+    const out=[];
+    for(const o of h.obs){
+      if(o.k==="D"){h.drops.push([o.z,o.u]);continue;}
+      if(o.k==="X")out.push({...o,k:"ramp",z:o.z+.8,half:1.7});
+      if(o.k==="s")Object.assign(o,{k:"spring",radius:.345});
+      if(o.k==="W"){const q=h.way[Math.floor(h.way.length*.36)];
+        Object.assign(o,{k:"rift",radius:.45,exit:{x:q.x,z:q.z,dx:Math.sin(q.a),dz:-Math.cos(q.a)}});}
+      out.push(o);
+    }
+    h.obs=out;
+    h.tip="Ramps clear lava. Time the ferries and rotors";
+    return h;
+  }
   if(i===2){
     const layouts=[[[.57,-4.5],[-.71,-6.7]],[[.91,-3.65]],[[-.53,-3.2],[.81,-5.25]],[[.57,-4.64]]];
     for(const [x,z] of layouts[c]) h.obs.push({...trackObject("spring",x,z),radius:.345});
@@ -216,7 +230,7 @@ function mkHole(i=0) {
   }
   const cup=d.path[d.path.length-1], xs=points.map(p=>p[0]), zs=points.map(p=>p[1]);
   const obs=(d.obs||[]).map((o,n)=>{const q=way[Math.floor(o.t*(way.length-1))], rx=Math.cos(q.a), rz=Math.sin(q.a);
-    return {k:o.k,x:q.x+rx*o.u,z:q.z+rz*o.u,rx,rz,fx:Math.sin(q.a),fz:-Math.cos(q.a),phase:n*2.1+1.5};});
+    return {k:o.k,u:o.u,x:q.x+rx*o.u,z:q.z+rz*o.u,rx,rz,fx:Math.sin(q.a),fz:-Math.cos(q.a),phase:n*2.1+1.5};});
   if(COURSE===1 && !fork){
     for(const o of obs) if(o.k==="b") o.k="m";
     if(i===0||i===2) obs.push(trackObject("m",0,-5.8,.2+i));
@@ -224,7 +238,7 @@ function mkHole(i=0) {
   const result={patch:surfacePatch(way,surfaceZones[COURSE][i]),obs,name:d.name,par:d.par,hw:HW,cup:{x:cup[0],z:cup[1]},line,way,
     points,islands,rails,railHeight:.31,
     xmin:Math.min(...xs),xmax:Math.max(...xs),zmin:Math.min(...zs),zmax:Math.max(...zs),
-    hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0};
+    hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0,drops:[]};
   return fork?decorateFork(result,fork):addFeatures(result,i);
 }
 function overIsland(points,x,z){

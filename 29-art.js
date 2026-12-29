@@ -69,6 +69,18 @@ function featureArt(h,cave,cube,lights){
   const drum=new THREE.CylinderGeometry(1,1,1,32);
   for(const o of h.obs){
     const y=H0(o.x,o.z);
+    const slab=(w,t,d,col,up)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,t,d),new THREE.MeshBasicMaterial({color:col}));
+      m.position.set(o.x,y+up,o.z);m.rotation.y=Math.atan2(-o.rz,o.rx);world.add(m);return m;};
+    if(o.k==="X"||o.k==="P"){
+      slab(3.36,.012,1.1,0x140405,.012);
+      for(const s of [-1,1]){const e=slab(3.36,.025,.07,0xff6a14,.02);e.position.x+=o.fx*s*.55;e.position.z+=o.fz*s*.55;}
+      if(o.k==="P"){const deck=slab(1.6,.03,1.14,0xb9a58a,.035);bars.push([o,deck]);}
+    }
+    if(o.k==="R"){
+      const arm=slab(2,.17,.18,0xffc23d,.11);
+      arm.onBeforeRender=()=>{arm.rotation.y=-(obsNow*1.1+o.phase);};
+      slab(.2,.3,.2,0x442336,.15);
+    }
     if(o.k==="spring"){
       for(const [u,r,t,c] of [[.04,.36,.08,0x2c2143],[.12,.31,.09,0xf54765],[.19,.34,.053,0xffd366],[.245,.32,.055,0x85285c],[.298,.345,.048,0xff653e],[.34,.28,.042,0xffeabc],[.371,.2,.03,0xa83540]]){
         cave.solid(drum,o.x,y+u,o.z,0,0,0,r,t,r,c);

@@ -56,6 +56,23 @@ function obstacles(p,dt){
     const at=o.k==="b"||o.k==="m"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
     const u=dx*o.rx+dz*o.rz, f=dx*o.fx+dz*o.fz;
     if(o.k==="h"){if(Math.hypot(dx,dz)<.55){offCourse(p,"Hazard! Try again");return true;}}
+    else if(o.k==="X"||o.k==="P"){
+      if(p.y<.03&&Math.abs(f)<.55&&Math.abs(u)<2){
+        if(o.k==="P"&&Math.abs(u-obstacleMotion(o,obsNow).offset)<.8)continue;
+        offCourse(p,"Into the chasm!");return true;
+      }
+    }
+    else if(o.k==="R"){
+      const t=obsNow*1.1+o.phase,ax=Math.cos(t),az=Math.sin(t);
+      const l=Math.max(-1,Math.min(1,dx*ax+dz*az)),ex=dx-ax*l,ez=dz-az*l,d=Math.hypot(ex,ez),reach=BALL+.09;
+      if(d<reach){
+        const nx=d?ex/d:-az,nz=d?ez/d:ax;
+        p.x+=nx*(reach-d);p.z+=nz*(reach-d);
+        const rel=(vx+az*l*1.1)*nx+(vz-ax*l*1.1)*nz;
+        if(rel<0){vx-=1.6*rel*nx;vz-=1.6*rel*nz;}
+        if(!insideCourse(p.x,p.z))rail(p);
+      }
+    }
     else if(o.k==="c"){if(Math.abs(u)<.6&&Math.abs(f)<.7){vx+=o.fx*3.2*dt;vz+=o.fz*3.2*dt;}}
     else if(o.k==="f"){if(Math.abs(u)<HW&&Math.abs(f)<.55){vx+=o.rx*1.7*dt;vz+=o.rz*1.7*dt;}}
     else {
