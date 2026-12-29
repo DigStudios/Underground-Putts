@@ -540,3 +540,5 @@ body:has(#setup:not([hidden]) #mainMenu:not([hidden])) #toast{top:auto;bottom:70
 @media(orientation:portrait){#setup .menu:has(#mainMenu:not([hidden])) h1{font-size:10.5vw;letter-spacing:.01em}}
 @media(min-width:620px) and (orientation:portrait){#setup .menu:has(#mainMenu:not([hidden])) h1{font-size:64px}}
 #setup .menu:has(#mainMenu:not([hidden])) h1 em{font-size:1em;display:inline}
+#ver{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(3px,env(safe-area-inset-bottom));font:14px/1 Menu,"Arial Narrow",sans-serif;color:#ffe6a6;text-shadow:0 1px 3px #000;pointer-events:none}
+#setup:has(#mainMenu[hidden]) #ver{display:none}
