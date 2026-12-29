@@ -88,8 +88,8 @@ function setCourse(c){COURSE=COURSES[c]?c:0;HOLES=COURSES[COURSE].holes;}
 // Gentle mounds [x,z,height,radius] and rock islands [x,z,halfWidth,halfLength].
 // Hole 1 stays flat and open.
 const HILLS={1:[[0,-4,.17,1.6]],2:[[4,-9,.2,1.7]],3:[[-4,-9,-.16,1.7]],4:[[6,-15.5,-.15,1.6]],
-  5:[[0,-3.8,-.17,1.7],[-6,-15.5,.18,1.7]],6:[[0,-4,.2,1.7],[3,-14,-.15,1.6]],7:[[0,-6,.2,1.8]],8:[[7,-15.5,.19,1.7]]};
-const ISLANDS={4:[[0,-4.6,.38,.8]],6:[[0,-19.3,.35,.55]],8:[[0,-4.5,.42,.9]]};
+  5:[[-6,-15.5,.18,1.7]],6:[[0,-4,.2,1.7],[3,-14,-.15,1.6]],7:[[0,-6,.2,1.8]],8:[[7,-15.5,.19,1.7]]};
+const ISLANDS={5:[[0,-6.04,.47,.52]],4:[[0,-4.6,.38,.8]],6:[[0,-19.3,.35,.55]],8:[[0,-4.5,.42,.9]]};
 function centreLine(path){
   const n=path.length, pts=path.map(p=>p.slice());
   const unit=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/d,(b[1]-a[1])/d,d];};
@@ -153,6 +153,28 @@ const relief=[
   {1:[0,-2.7,.14,1.4],3:[0,-3.3,.19,1.8],7:[0,-2.45,-.16,1.35]},
   {2:[0,-2.65,.14,1.5],3:[0,-3.45,.16,1.65],7:[0,-2.65,.18,1.55]}
 ];
+// Special holes use world coordinates, shared with room simulation and maps.
+function addFeatures(h,i){
+  const c=COURSE;
+  if(i===2){
+    const layouts=[[[.57,-4.5],[-.71,-6.7]],[[.91,-3.65]],[[-.53,-3.2],[.81,-5.25]],[[.57,-4.64]]];
+    for(const [x,z] of layouts[c]) h.obs.push({...trackObject("spring",x,z),radius:.345});
+    h.tip="Bank off the lit bumpers";
+  }
+  if(i===5){
+    const x=[0,0,-.62,0][c];
+    h.obs.push({...trackObject("ramp",x,-3.55),half:.51});
+    h.tip=["Jump the crystal splitter","Launch over the cart","Clear the pool or stay right","Fly over the steam vent"][c];
+  }
+  if(i===7){
+    const x=[-.92,.96,-1.01,.87][c], z=[-3.67,-4.18,-4.75,-4.3][c];
+    const angle=h.way.at(-1).a,dx=Math.sin(angle),dz=-Math.cos(angle);
+    const exit={x:h.cup.x-3.2*dx,z:h.cup.z-3.2*dz,dx,dz};
+    h.obs.push({...trackObject("rift",x,z),exit,radius:.45});
+    h.tip="Aim at the blue ring to skip the bend";
+  }
+  return h;
+}
 function mkHole(i=0) {
   const d=HOLES[i]||HOLES[0], line=centreLine(d.path), L=[], R=[];
   line.forEach((p,k)=>{
@@ -203,7 +225,15 @@ function mkHole(i=0) {
     points,islands,rails,railHeight:.31,
     xmin:Math.min(...xs),xmax:Math.max(...xs),zmin:Math.min(...zs),zmax:Math.max(...zs),
     hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0};
-  return fork?decorateFork(result,fork):result;
+  return fork?decorateFork(result,fork):addFeatures(result,i);
+}
+function overIsland(points,x,z){
+  let inside=false;
+  points.forEach(([a,b],i)=>{
+    const [u,v]=points[(i+1)%points.length];
+    if((b>z)!==(v>z)&&x<a+(z-b)*(u-a)/(v-b))inside=!inside;
+  });
+  return inside;
 }
 function insideCourse(x,z) {
   let inside=false;

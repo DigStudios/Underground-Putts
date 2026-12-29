@@ -1,4 +1,4 @@
-# V6 multiplayer
+# V7 multiplayer
 
 One Node process serves the browser game and in-memory rooms. The ZIP contains the ws runtime and license. The included three.min.js uses the accompanying THREE-LICENSE.txt.
 

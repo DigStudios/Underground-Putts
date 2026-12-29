@@ -1,3 +1,12 @@
+# Underground Putt V7
+
+- Added spring bumpers, launch lanes and one-way portals on twelve holes. Retained four previous forks. A new low island on Deep Drift can be cleared in flight.
+- Added map aiming, fine adjustment, estimated bank lines and a smoother camera that follows bends, lifts near carts and follows rolling balls.
+- Added a three-hole Daily descent challenge, personal records, medals, a best-run ghost and read-only shot replays using the original obstacle clock.
+- Added a rendered title scene, a dimpled ball, hazard lighting, distinct finish gates, animated portal rings and interaction sounds.
+- Reduced smoothing across portal jumps. Deploy V7 clients together with the V7 server.
+- Expanded the browser, route, simulation and WebSocket checks.
+
 # Underground Putt V6
 
 - Rebuilt four holes as Prism Pass, Switchyard Split, The Sun Gate and Lava Needle. Added a bypass mound on each and nine further elevation features on three courses.

@@ -417,3 +417,70 @@ body:has(#panel:not([hidden])) #toast {visibility:hidden}
  .pauseMenu button{margin:3px 0;padding:7px;min-height:39px}
  .pauseMenu h2,.pauseMenu p{margin:4px 0}
 }
+
+/* V7 · mineral glass and brass */
+:root{--panel:#161c38;--edge:#0e1631;--line:#393f61;--mut:#bccae0;--acc:#ffdc69}
+html,body{font-family:"Segoe UI",system-ui,sans-serif}
+.ov{background:radial-gradient(ellipse at 38% 0,#24324c,#0b1022)}
+.card{border:1px solid #5c6386;box-shadow:0 16px 42px #060b207d;border-radius:22px;background:linear-gradient(144deg,#232944,#141933)}
+button,input,select,#tools button{border:1px solid #657099;background:#28345a;box-shadow:0 3px 0 #0b102b;border-radius:13px}
+button.go,#setup #start{background:linear-gradient(180deg,#ffeb8a,#ffc343);border:1px solid #ffe990;box-shadow:0 4px #b9671b;color:#251e32}
+button:hover{filter:brightness(1.09)}
+#setup{background:linear-gradient(90deg,#060a21fa 0%,#101332e6 25%,#0a12267a 47%,transparent 72%),linear-gradient(0deg,#07092257,transparent 30%)}
+#setup:has(#mainMenu:not([hidden])){justify-content:flex-start;padding-left:max(env(safe-area-inset-left),6vw)}
+.menu:has(#mainMenu:not([hidden])){padding:8px 5px 12px;width:min(40vw,405px);border:0;box-shadow:none;border-radius:0;text-align:left;background:none}
+#wordmark{margin-bottom:clamp(9px,3vh,25px)}
+.eyebrow{font-size:clamp(10px,1.3vw,13px);letter-spacing:.17em;color:#96faed;text-transform:uppercase;font-weight:800;margin:0 0 9px 3px}
+.eyebrow i{display:inline-block;width:9px;height:9px;background:#7affe3;transform:rotate(45deg);margin-right:8px;box-shadow:0 0 16px #52fff2}
+#wordmark h1{font:bold italic clamp(22px,min(4.3vw,9.1vh),41px)/.95 "Arial Black",system-ui;text-transform:uppercase;color:#f8fcff;text-shadow:0 3px 0 #5241a1;letter-spacing:-.06em}
+#wordmark em{font-size:2.04em;color:#ffdc5f;text-shadow:0 4px 0 #aa4929,0 8px 22px #150d18}
+#mainMenu>*:not(.row){display:flex;align-items:center;justify-content:space-between}
+#mainMenu input{background:#10162dad;border:1px solid #8995c269;margin-top:0}
+#mainMenu button,#mainMenu input{font-size:16px;padding:10px 16px;margin-bottom:6px;min-height:44px}
+#mainMenu button{text-align:left}
+#mainMenu .row button{text-align:center;white-space:nowrap}
+#mainMenu #daily{background:linear-gradient(115deg,#2c787a,#2c4a67);border-color:#76dad2}
+#mainMenu span{font-size:12px;font-weight:650;opacity:.86}
+#setup:has(#practiceView:not([hidden])){background:#0c1026c4}
+.menu:has(#practiceView:not([hidden])) #wordmark{display:none}
+#holes button{border-width:1px}
+#holes .medal{position:absolute;width:10px;height:10px;right:6px;bottom:5px;border-radius:50%}
+.medal.Ace{background:#6bffe7;box-shadow:0 0 9px #59fff9}.medal.Gold{background:#ffdf62}.medal.Silver{background:#cedeff}.medal.Bronze{background:#f09b6d}
+#tools button,#info,#conditions,#toast,#lb{background:#101634e8;border:1px solid #a1c0ec70;box-shadow:0 3px 14px #0d152843}
+#tools button{border-radius:15px}
+#tools #plan{background:#245168;color:#b5fff5}
+#tools #fullscreen{order:3}
+#conditions{margin-left:0;font-size:11px}
+#toast{font-size:14px;top:max(11px,env(safe-area-inset-top));max-width:38vw}
+#hit{font-size:17px}
+#stopFilm{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));width:auto;z-index:40}
+#pc:has(#planner){width:min(94vw,1000px);padding:12px 16px;overflow:hidden}
+.planHead,.planFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.planHead span{font-size:13px;color:#92f7df}
+.planFoot button{width:auto;min-width:52px}
+.planFoot b{width:70px;text-align:center}
+#planMap{width:100%;height:min(59dvh,540px);display:block;touch-action:none;background:radial-gradient(#283153,#0d152e);border-radius:12px;margin:8px 0;cursor:crosshair}
+#planMap *{touch-action:none}
+#pc:has(.pauseMenu){max-width:410px}
+@media(max-height:450px){
+ .pauseMenu button{min-height:34px;padding:5px}
+ #mainMenu button,#mainMenu input{min-height:38px;padding:8px 11px}
+ #mainMenu .row button{font-size:14px}
+ #wordmark{margin-bottom:9px}
+ #planMap{height:calc(100dvh - 152px)}
+ #preview small{font-size:11px}
+ .planFoot button{min-height:38px;padding:6px 12px}
+}
+@media(max-width:780px){#toast{top:64px;font-size:12px}#tools #fullscreen{display:none}}
+@media(max-width:619px){
+ .menu:has(#mainMenu:not([hidden])){width:min(96%,350px)}
+ #setup:has(#mainMenu:not([hidden])){justify-content:center;background:#0b1022ac;padding-left:12px}
+ #wordmark h1{font-size:clamp(22px,7.2vw,35px)}
+ .planFoot button{font-size:12px;padding:5px;min-width:36px}
+ .planHead,.planFoot{gap:4px}
+}
+
+#panel:has(#planner){background:#080d21ce}
+#toast{pointer-events:none}
+#hit{font-family:system-ui}
+@media(max-height:400px) and (orientation:landscape){.pauseMenu button{min-height:32px;padding:5px;font-size:14px}.pauseMenu h2{font-size:19px}.pauseMenu p{font-size:12px}}

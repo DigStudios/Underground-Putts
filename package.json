@@ -1,10 +1,10 @@
 {
   "name": "underground-putt",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node route-test.js && node v6-test.js && node rules-test.js && node mp-test.js && node load-test.js && node caves-test.js"
+    "test": "node route-test.js && node v6-test.js && node v7-test.js && node rules-test.js && node mp-test.js && node load-test.js && node round-test.js && node caves-test.js"
   },
   "engines": {
     "node": ">=22 <27"

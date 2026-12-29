@@ -34,6 +34,7 @@ function matchMenu(){
     <button id="resume" class="go">Resume</button>
     ${hole.fork && state==="aim"?'<button id="survey">Review both routes</button>':""}
     ${net.on?"":'<button id="restartHole">Restart hole</button>'}
+    ${!net.on&&P.length===1?'<button id="ghostToggle">Best ghost · '+(SET.ghost?'On':'Off')+(comparison?' ('+comparison.length+' shots)':'')+'</button>':""}
     <button id="gameSettings">Settings</button>
     <button id="exitMatch">Leave to main menu</button>
   </div>`);
@@ -42,6 +43,9 @@ function matchMenu(){
     $("resume").click();intro=1;toast(hole.fork.tip,2100);
   };
   if(!net.on) $("restartHole").onclick=restartHole;
+  if($("ghostToggle"))$("ghostToggle").onclick=()=>{
+    SET.ghost=!SET.ghost;applySettings();matchMenu();
+  };
   $("gameSettings").onclick=()=>settings(matchMenu);
   $("exitMatch").onclick=()=>{
     $("panel").hidden=true;

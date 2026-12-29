@@ -24,6 +24,7 @@ function load() {
     p.done = false; p.outcome=null; p.lastHazard=null;
     scene.add(p.g);
   });
+  resetRecording();
   nextTurn();
   camHead=aim; simLeft=0;
 }
@@ -48,6 +49,7 @@ function ang(p){
 }
 const dist = (p) => Math.hypot(hole.cup.x - p.x, hole.cup.z - p.z);
 function nextTurn() {
+  if(!net.on&&state==="roll"&&P.length===1&&P[0].st)captureFrame(P[0]);
   const w = P.filter((p) => !p.done);
   if (!w.length) return endHole();
   turn = P.indexOf(w.sort((a, b) => dist(b) - dist(a))[0]);
@@ -55,7 +57,7 @@ function nextTurn() {
   state = "aim";
   pw = 0;
   charging = false;
-  if(hole.fork && !P[turn].st && P.length===1) toast(hole.fork.tip,2300);
+  if((hole.fork||hole.tip) && !P[turn].st && P.length===1) toast(hole.fork?.tip||hole.tip,2600);
   else toast(P.length > 1 ? P[turn].name + "’s shot" : "Hole " + (H+1) + " · " + hole.name, 1300);
   hud();
 }
@@ -63,7 +65,7 @@ function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong>${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
   const surface=surf(p);
-  $("conditions").textContent=`${COURSES[COURSE].name} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
+  $("conditions").textContent=(daily?"Daily "+(daily.index+1)+"/3 · ":"")+`${COURSES[COURSE].name} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
   if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,outcome:q.outcome,me:q===p})));
 }
 const rel = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "E");
@@ -80,7 +82,7 @@ function liveBoard(rows, extra="") {
 // one row per player, one column per hole, ranked by score against par
 function recordBest(player) {
   if(player?.outcomes?.[H]!=="holed") return;
-  const key="up6.best."+COURSE+"."+H;
+  const key="up7.best."+COURSE+"."+H;
   if(player.sc[H]<ls(key,Infinity)) sv(key,player.sc[H]);
 }
 function rankedRows(rows){
@@ -115,6 +117,7 @@ function endHole() {
     p.sc[H]=strokeScore(p);
     p.outcomes[H]=p.outcome;
   });
+  saveRun();
   recordBest(P[0]);
   hud();
   const ace = P.find((p) => p.outcome==="holed" && p.st===1);
@@ -128,15 +131,24 @@ function restartHole(){
   load();
 }
 function scores(auto) {
+  if(daily&&auto)return dailyPanel();
   const last = singleHole || H >= N - 1;
   const full=firstHole===0&&!singleHole&&last;
-  const best=ls("up6.best."+COURSE+"."+H,null);
+  const best=ls("up7.best."+COURSE+"."+H,null);
   const title=auto&&last?'<h2>'+(full?COURSES[COURSE].name+" complete":"Practice complete")+'</h2>':holeTitle();
   const next=last?"Back to menu":"Next hole";
   panel(title+card(P)+(best?'<p>Your best on this hole · '+best+'</p>':'')+
     (auto?'<div class="row"><button class="go" data-go>'+next+'</button><button id="retry">Replay hole</button></div>':'<button id="x">Close</button>'),
     auto?()=>{if(last)showSetup();else{H++;load();}}:null);
-  if(auto) $("retry").onclick=restartHole;
+  if(auto){
+    $("retry").onclick=restartHole;
+    if(P.length===1&&recording.length){
+      const award=medal(P[0].outcome==="holed"?P[0].st:0,hole.par);
+      if(award)$("pc").querySelector("h2").textContent=hole.name+" · "+award;
+      $("pc").insertAdjacentHTML("beforeend",'<button id="watchShot">Watch replay</button>');
+      $("watchShot").onclick=startFilm;
+    }
+  }
 }
 $("sb").onclick = () => {
   if(state==="menu" || state==="between") return;

@@ -25,7 +25,10 @@ function init() {
     last = n;
     mixAudio();
     if(!net.on && !$("panel").hidden && state!=="menu") return;
-    tick(dt);
+    if(playback)filmTick(dt);
+    else if(state==="menu")menuScene(dt);
+    else tick(dt);
+    if(!$("panel").hidden&&$("planner"))drawPlan();
   })(last);
 }
 function tick(dt) {
@@ -41,7 +44,11 @@ function tick(dt) {
     if(charging) updateCharge();
   }
   if(state==="roll" && !net.on) {
-    for(simLeft+=dt;simLeft+1e-10>=STEP && state==="roll";simLeft-=STEP) {obsNow+=STEP;physics(STEP);}
+    for(simLeft+=dt;simLeft+1e-10>=STEP && state==="roll";simLeft-=STEP) {
+      obsNow+=STEP;
+      if(P.length===1 && Math.round(p.time/STEP)%36===35)captureFrame(p);
+      physics(STEP);
+    }
   } else simLeft=0;
   P.forEach(q=>{
     updateBall(q,q===p);
@@ -54,6 +61,7 @@ function tick(dt) {
     const txt=dist(p).toFixed(dist(p)<10?1:0)+" m";
     if(d.textContent!==txt) d.textContent=txt;
   }
+  updateGhost(p);
   followBall(p,dt);
   aimDots(p);
   showPower(p);

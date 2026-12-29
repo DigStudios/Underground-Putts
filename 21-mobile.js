@@ -8,9 +8,10 @@ canvas.addEventListener("wheel",e=>{
   e.preventDefault();setZoom(zoom*(e.deltaY>0?1.11:.90));
 },{passive:false});
 canvas.addEventListener("pointerdown",e=>{
+  if(state==="replay")return;
   if(state==="menu" || touches.size>=2) return;
   if(e.button!==0) return;
-  canvas.setPointerCapture(e.pointerId);
+  intro=0;canvas.setPointerCapture(e.pointerId);
   if(touches.size && pullStart) cancelShot();
   if(!touches.size&&state==="aim"&&SET.control==="pull"&&!charging) beginPull(e);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -120,9 +121,12 @@ function aimDots(p) {
   arrow.visible=state==="aim"&&SET.guide&&!cancelPending;
   if(!arrow.visible) return;
   const step=clamp((dist(p)-.33)/16,.055,.30),dx=Math.sin(aim),dz=-Math.cos(aim);
+  const bank=bankLine(p,aim,5,charging?Math.max(.2,pw):.65);
   let clear=true;
   arrow.children.forEach((m,i)=>{
-    const d=.25+step*i,x=p.x+d*dx,z=p.z+d*dz;
+    const d=.25+step*i, banked=d>bank.d&&bank.theta!=null;
+    const x=banked?bank.x+Math.sin(bank.theta)*(d-bank.d):p.x+d*dx;
+    const z=banked?bank.z-Math.cos(bank.theta)*(d-bank.d):p.z+d*dz;
     if(Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.035 || !insideCourse(x,z)) clear=false;
     m.visible=clear && d>length+.065 && (!camMode || d>.75);
     if(!m.visible)return;
@@ -131,7 +135,7 @@ function aimDots(p) {
     m.quaternion.setFromUnitVectors(V(0,0,1),V(-t.dx,1,-t.dz).normalize());
     const lit=i<Math.round(15*pw);
     m.scale.setScalar(Math.min(.058,step*.29)*(lit?1.18:1)*(1-i*.018));
-    m.material.color.setHex(lit?(i<7?0x4dffe3:i<12?0xffdf46:0xff6647):0xffffff);
+    m.material.color.setHex(banked?0x67fbff:lit?(i<7?0x4dffe3:i<12?0xffdf46:0xff6647):0xffffff);
     m.material.opacity=lit?1:.92-.035*i;
   });
 }
@@ -143,7 +147,9 @@ function followBall(p,dt){
   if(intro>0 && !charging && state==="aim"){
     intro-=dt/2.2;
     const last=hole.way.length-1, e=Math.max(0,intro)**1.3, i=Math.round(e*last);
-    const q=hole.way[i], fx=Math.sin(q.a), fz=-Math.cos(q.a);
+    const j=Math.floor(e*last),r=hole.way[j],s=hole.way[Math.min(j+1,last)],t=e*last-j;
+    const q={x:r.x+(s.x-r.x)*t,z:r.z+(s.z-r.z)*t,a:r.a+Math.atan2(Math.sin(s.a-r.a),Math.cos(s.a-r.a))*t};
+    const fx=Math.sin(q.a), fz=-Math.cos(q.a);
     if(hole.fork){
       // Pan toward the branch and show where it rejoins the direct lane.
       const open=Math.sin(e*Math.PI), side=hole.fork.side*open*2;
@@ -151,7 +157,7 @@ function followBall(p,dt){
       camera.position.set(side,1.5+1.65*e+open*1.6,z+2.2+open*2);
       camera.lookAt(side,0,z-1.8);return;
     }
-    camera.position.set(q.x-fx*(2+e),1.5+2.2*e,q.z-fz*(2+e));
+    camera.position.set(q.x-fx*(2+e),1.45+1.12*e,q.z-fz*(2+e));
     camera.lookAt(q.x+fx*1.5,0,q.z+fz*1.5);
     return;
   }
@@ -161,8 +167,11 @@ function followBall(p,dt){
   const target=drop?1:dist(p)<3.6?.44*clamp(1-(dist(p)-.4)/3.2,0,1):0;
   focus+=((SET.calm?0:target)-focus)*(1-Math.exp(-dt*7));
   if(state==="aim") orbit=0;
-  const dir=aim+orbit-camHead;
-  camHead+=Math.atan2(Math.sin(dir),Math.cos(dir))*(1-Math.exp(-dt*16));
+  const tracking=state==="roll"&&!SET.calm&&!drop;
+  const speed=tracking?Math.hypot(net.on?p.vx:vx,net.on?p.vz:vz):0;
+  const dir=(tracking?(speed>.55?p.h:camHead-orbit):aim)+orbit-camHead;
+  const yaw=Math.atan2(Math.sin(dir),Math.cos(dir));
+  camHead+=tracking?clamp(yaw*(1-Math.exp(-dt*5)),-dt*3.5,dt*3.5):yaw*(1-Math.exp(-dt*16));
   const sx=Math.sin(camHead),sz=-Math.cos(camHead);
   if(camMode && !drop){
     camera.position.set(p.x,y+.22,p.z);
@@ -170,7 +179,8 @@ function followBall(p,dt){
     p.g.visible=false;
     return;
   }
-  const tilt=pitch+(1.15-pitch)*focus, radius=zoom+(1.38-zoom)*focus;
+  const lift=tracking?Math.min(.24,speed*.029):0;
+  const tilt=pitch+(1.15-pitch)*focus+lift, radius=zoom+(1.38-zoom)*focus+lift*2;
   const want=Math.min(2.65,Math.cos(tilt)*radius), lead=Math.min(LOOK,radius*.82)*(1-focus);
   // distance behind the ball before the view line crosses a wall
   let t=0;
@@ -178,7 +188,15 @@ function followBall(p,dt){
   const goal=Math.min(want,Math.max(.9,t+.5));
   const rise=t<goal?.25*goal/Math.max(t,.15):0;
   const k=1-Math.exp(-dt*8), height=Math.max(Math.sin(tilt)*radius+.16,rise+.13);
-  camBack+=(goal-camBack)*k; camUp+=(height-camUp)*k;
+  camBack=goal<camBack?goal:camBack+(goal-camBack)*k;
+  // Raise the sightline promptly at rail edges and above nearby cart roofs.
+  let floor=rise+.12;
+  for(const {group} of carts){
+    const dx=p.x-group.position.x,dz=p.z-group.position.z,d=dx*sx+dz*sz;
+    if(d>0&&d<camBack+.4&&Math.abs(dx*sz-dz*sx)<.64)
+      floor=Math.max(floor,Math.min(2.9,.83*camBack/Math.max(.25,d)));
+  }
+  camUp=Math.max(floor,camUp+(height-camUp)*k);
   const back=camBack;
   const eye=y+camUp;
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);

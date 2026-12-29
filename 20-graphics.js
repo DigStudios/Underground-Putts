@@ -160,6 +160,7 @@ function felt(h){
     light(0,-length*.5,2.3,lamp);
   }
   h.way.forEach((q,i)=>i%7===0&&light(q.x,q.z,2.4,"#d6ff8620"));
+  floorDetail(ctx,h,light,rand);
   light(h.cup.x,h.cup.z,2.8,"#d6ff862d");
   for(const r of h.rails){
     ctx.save();ctx.translate(r.x,r.z);ctx.rotate(Math.atan2(r.tz,r.tx));
@@ -310,6 +311,7 @@ function build(h) {
   box(cx,-.79,cz,W+12,.16,D+12,0x103956);
   box(cx,8,cz,W+12,1,D+12,0x161634);
   const T=THEMES[COURSE], stones=T.rock;
+  scene.fog.near=9;scene.fog.far=32;
   scene.background.set(T.sky);scene.fog.color.set(T.sky);
   bars=[];carts=[];
   // Rim light catches the moving ball. Scenery and turf use baked lighting.
@@ -331,6 +333,7 @@ function build(h) {
       }
     }
   }
+  featureArt(h,cave,cube,lights);
   for(const o of h.obs){
     const turn=-Math.atan2(o.rz,o.rx), look=(c,a=1)=>new THREE.MeshBasicMaterial({color:c,transparent:a<1,opacity:a,depthWrite:a===1});
     const pad=(w,d,c,a,y=.012)=>{const m=add(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),look(c,a),o.x,y,o.z);m.rotation.y=turn;};
@@ -408,7 +411,7 @@ function build(h) {
   }
   for(const q of h.islands){
     const x=(q[0][0]+q[2][0])/2, z=(q[0][1]+q[2][1])/2;
-    stone(x,.02,z,.2,.3,.3,0x534775);cluster(x,.1,z,.7,true);
+    if(!h.obs.some(o=>o.k==="ramp")){stone(x,.02,z,.2,.3,.3,0x534775);cluster(x,.1,z,.7,true);}
   }
   const ripples=(key,rx,ry,base,line)=>paint(key,256,(ctx,s)=>{
     ctx.fillStyle=base;ctx.fillRect(0,0,s,s);ctx.strokeStyle=line;ctx.lineWidth=2;
@@ -422,6 +425,7 @@ function build(h) {
     add(new THREE.PlaneGeometry(1.7,8),new THREE.MeshBasicMaterial({map:falls,transparent:true,opacity:.8}),cx+side*W*.27,3.2,cz-D/2+2);
   // A tunnel behind the flag provides a clear dark silhouette.
   const end={x:h.line.at(-1)[0],z:h.line.at(-1)[1],a:h.way.at(-1).a};
+  landmark(end,at,cave,cube,lights);
   const arch=(u,y,f,w,t,d,color,rz=0)=>{const [x,z]=at(end,u,f);box(x,y,z,w,t,d,color,-end.a,rz);};
   arch(0,1.54,2.35,4.4,4.25,.35,0x0e102d);
   for(let i=0;i<9;i++){const a=i*Math.PI/8;arch(2*Math.cos(a),1.22+2*Math.sin(a),1.95,.78,.51,.68,i%2?0x615678:0x76648a,a-Math.PI/2);}
@@ -466,6 +470,7 @@ function build(h) {
   strip(.236,.31,0,.26,[0xf7a94e,0xee9841,0xeab263,0xff793a][COURSE]);
   strip(.198,.22,-.006,0,0xffdb7d,false);
   strip(.31,.316,.168,.193,0x9c583d);
+  strip(.083,.105,-.006,0,[0x65f4f5,0xffad44,0x4dffe0,0xff5c22][COURSE],false);
   // evenly spaced posts along the whole rail
   let walked=0;
   for(const r of R){
@@ -500,8 +505,8 @@ function build(h) {
     const points=new THREE.Points(g,new THREE.PointsMaterial({size,map,opacity,transparent:true,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}));
     world.add(points);return points;
   }
-  halos=motes(lights,2.5,glow,.76);
-  sparks=motes(Array.from({length:94},()=>[(rand()-.5)*8,rand()*4+.26,3-rand()*17,COURSE===3?0xff7e2c:COURSE===1?0xffda83:rand()>.5?0xffdb7c:0x66dfff]),.038,null,.8);
+  halos=motes(lights,2.74,glow,.76);
+  sparks=motes(Array.from({length:94},()=>[(rand()-.5)*8,rand()*4+.26,3-rand()*17,COURSE===3?0xff7e2c:COURSE===1?0xffda83:rand()>.5?0xffdb7c:0x66dfff]),.072,glow,.88);
   const pennant=paint("pin",128,(ctx,s)=>{
     for(let i=0;i<6;i++)for(let j=0;j<4;j++){
       ctx.fillStyle=(i+j)%2?"#ff494d":"#fff4c8";
@@ -512,6 +517,7 @@ function build(h) {
   flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),h.cup.x,1.52,h.cup.z);
 }
 function animateCavern(){
+  if(!SET.calm)for(const item of spinning)item.group.rotation[item.axis]=clock*item.speed;
   for(const {o,group,wheels} of carts){
     const [x,z]=barAt(o);group.position.set(x,0,z);
     const roll=-obstacleMotion(o,obsNow).offset/.12;
@@ -519,7 +525,8 @@ function animateCavern(){
   }
   for(const [o,m] of bars){const [x,z]=barAt(o);m.position.x=x;m.position.z=z;}
   if(!SET.calm){water.offset.set(clock*.015,clock*.03);falls.offset.x=clock*.6;}
-  sparks.position.y=SET.calm?0:Math.sin(clock*.67)*.14;
+  sparks.position.y=SET.calm?0:Math.sin(clock*.67)*.24;
+  sparks.position.x=SET.calm?0:Math.sin(clock*.36)*.45;
   halos.material.opacity=SET.calm?.78:.78+.06*Math.sin(clock*2.3);
 }
 
@@ -530,7 +537,7 @@ ball = function (col, sk) {
   b.geometry.dispose();
   b.geometry = new THREE.SphereGeometry(BALL, 32, 24);
   b.castShadow = true;
-  b.material.color.setHex(0xffffff);
+  golfFinish(b);
   g.userData.spin = new THREE.Quaternion();
   g.userData.last = null;
   return g;

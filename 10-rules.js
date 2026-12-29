@@ -24,3 +24,7 @@ function obstacleMotion(o,time){
   }
   return {offset:barrierOffset(time,o.phase),speed:barrierSpeed(time,o.phase)};
 }
+
+// Same normal restitution and tangential grip in the planner and rail solver.
+const cushionBounce=(r,vn)=>r.backstop?.14:.76-Math.min(.32,-vn*.043);
+const cushionSlip=vn=>1-Math.min(.072,-vn*.012);

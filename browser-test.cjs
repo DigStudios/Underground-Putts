@@ -2,7 +2,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),assert=require('ass
 const {spawn}=require('child_process');
 const folder=process.cwd();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground6-'));
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground7-'));
 console.log('Screenshots in',profile);
 const edge=spawn(process.env.BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
   '--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-port=0',
@@ -33,7 +33,7 @@ const check=expression=>until(()=>evaluate(expression));
 const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
 async function shot(name){
  const r=await cmd('Page.captureScreenshot',{format:'png'});
- fs.writeFileSync(path.resolve(profile,'v6-'+name+'.png'),Buffer.from(r.data,'base64'));
+ fs.writeFileSync(path.resolve(profile,'v7-'+name+'.png'),Buffer.from(r.data,'base64'));
 }
 async function touch(type,points){
  await cmd('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
@@ -55,10 +55,27 @@ async function touch(type,points){
  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3});
  await cmd('Page.navigate',{url:require('url').pathToFileURL(path.join(folder,'index.html')).href});
  await check('document.querySelectorAll("#holes button").length===9');
- await click('#practice');await shot('practice');
+ await check('!!titleWorld');await sleep(500);await shot("menu");
+ for(const [width,height] of [[667,375],[740,360],[844,390]]){
+   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+   await sleep(220);
+   assert.ok(await evaluate('document.querySelector("#set").getBoundingClientRect().bottom<innerHeight'));
+   await click('#practice');
+   assert.ok(await evaluate('document.querySelector("#single").getBoundingClientRect().bottom<innerHeight'));
+   if(width===844)await shot('practice');
+   await click('#back');
+ }
+ console.log('Landscape menu and practice actions fit all three browser viewports');
+ await click('#practice');
  await click('#single');
  await check('typeof intro==="number" && intro<=0');
  await shot('aim');
+ await click('#plan');await shot('map');await click('#nudgeR');await click('#x');
+ assert.equal(await evaluate('aim'),0);
+ await click('#plan');await touch('touchStart',[[1,270,210]]);await touch('touchEnd',[]);
+ await check('Math.abs(planAngle)>.1 && $("bankRay").getAttribute("d").length>0');
+ await click('#useLine');assert.ok(await evaluate('Math.abs(aim)>.1&&P[0].st===0'));
+ await click('#plan');await evaluate('planAngle=0');await click('#useLine');
  const bounds=await evaluate('(()=>{const r=hit.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()');
  const [x,y]=bounds;
  await touch('touchStart',[[1,x,y]]);
@@ -84,7 +101,9 @@ async function touch(type,points){
  console.log('Offline launch, touch HOLD, cancel, hidden rolling HUD, restart, pull mode and pinch passed.');
  await check('state!=="roll"');
  if(await evaluate('state==="between"')){
-   await check('!!document.getElementById("retry")'); await shot('score');await click('#retry');
+   await check('!!document.getElementById("retry")'); await click('#watchShot');
+   await check('state==="replay"');await shot('film');await check('!playback&&state==="between"');
+   assert.equal(await evaluate('P[0].sc[0]'),1); await shot('score');await click('#retry');
    assert.equal(await evaluate('P[0].st'),0);
    console.log('Completed hole and replay passed');
  }
@@ -125,6 +144,22 @@ async function touch(type,points){
  await check('state==="between"&&!!$("retry")');
  assert.equal(await evaluate('P[0].sc[1]'),1);
  await shot('ace');await click('#retry');
+ assert.equal(await evaluate('comparison.length'),1);
+ await evaluate('intro=0;obsNow=.8;charging=true;pw=.5;release();true');
+ await check('ghostMesh.visible');await shot('ghost');
+ await click('#mn');await click('#restartHole');
+ for(const [c,i,n] of [[0,2,"bumper"],[0,5,"ramp"],[0,7,"rift"]]){
+  await evaluate('setCourse('+c+');H='+i+';load();intro=0;true');
+  await sleep(640);await shot(n);
+ }
+ await click('#plan');await shot('riftmap');
+ const target=await evaluate('(()=>{const o=hole.obs.find(q=>q.k==="rift"),m=$("planWorld").getScreenCTM(),p=new DOMPoint(o.x,o.z).matrixTransform(m);return [p.x,p.y]})()');
+ await touch('touchStart',[[1,...target]]);await touch('touchEnd',[]);await click('#useLine');
+ assert.ok(await evaluate('Math.abs(aim+.24562)<.015'));
+ await evaluate('charging=true;pw=.6;release();true');
+ await check('state==="between"&&P[0].outcome==="holed"&&P[0].st===1&&!$("panel").hidden');
+ await click('#retry');
+ console.log("Portal aimed on overhead map and sunk in one.");
  console.log('Switchyard blocked shot and timed ace scored correctly');
  const seen=await evaluate(`(async()=>{
     const seen=[];
@@ -138,6 +173,36 @@ async function touch(type,points){
  })()`);
  assert.equal(seen.length,36);assert.equal(seen.reduce((n,r)=>n+r[2],0),8);
  console.log('36 scenes rendered, eight carts. Peak draw calls on sampled frames',Math.max(...seen.map(x=>x[3])));
+ await evaluate('showSetup();true');await click('#daily');
+ await check('daily?.index===0&&P.length===1');
+ const key=await evaluate('daily.day');
+ // Replay physics solutions on today's holes. Set time explicitly to test
+ // deterministic scoring without relying on host frame speed or timezone.
+ const routes=JSON.parse(fs.readFileSync('route-test.js','utf8').split("const routes=")[1].split(";")[0]);
+ let total=0;
+ for(let j=0;j<3;j++){
+    const pair=await evaluate('daily.list[daily.index]');
+    const shots=routes.find(([c,i])=>c===pair[0]&&i===pair[1])[2];
+    const score=await evaluate(`(()=>{
+      intro=obsNow=0;
+      for(const [a,b] of ${JSON.stringify(shots)}){
+        aim=a;pw=b;charging=true;release();
+        for(let t=0;t<20000&&state==="roll";t++){
+          obsNow+=STEP;
+          if(t%36===35)captureFrame(P[0]);
+          physics(STEP);
+        }
+      }
+      return P[0].sc[H];
+    })()`);
+    assert.equal(score,shots.length);total+=score;
+    await check('!$("panel").hidden&&!!$("dayNext")');
+    if(j!==2)await click('#dayNext');
+ }
+ assert.equal(await evaluate('ls("up7.daily.'+key+'",null)'),total);
+ await shot('daily');await click('#dayHome');
+ await check('state==="menu"&&!daily');
+ console.log("Map staging, live touch, full daily run and personal total passed");
  await cmd('Page.navigate',{url:'http://127.0.0.1:8345/'});
  await check('location.protocol==="http:"&&document.querySelectorAll("#holes button").length===9');
  await click('#playOnline');await click('[data-a=priv]');await check('!!document.getElementById("cs")');
@@ -146,7 +211,9 @@ async function touch(type,points){
  await shot('lobby');await click('[data-a=start]');await check('net.on&&state==="aim"');
  await check('net.buf.length>2&&!!beds.drift&&!!beds.cavern&&carts.length===1');
  await check('obsNow>3');
- await shot('online');
+ await shot('online');await click('#plan');await check('!!$("planMap")');
+ const beforeMap=await evaluate('obsNow');await sleep(350);
+ assert.ok(await evaluate('obsNow')>beforeMap);await click('#x');
  const original=await evaluate('[net.id,net.go,obsNow]');
  await evaluate('net.ws.close()');
  await check('!document.querySelector("#netBox").hidden');

@@ -1,5 +1,5 @@
 // Audio loops, world sound, club and cup effects, scene tint.
-const SET = Object.assign({ guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
+const SET = Object.assign({ ghost:true, guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
 let AC=null, rollBus, rollFilter, noiseSource;
 const beds={};
 function installBed(key,pcm){

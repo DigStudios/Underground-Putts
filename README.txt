@@ -1,20 +1,38 @@
-UNDERGROUND PUTT V6  |  4 courses, 36 holes, 1–12 online players
+UNDERGROUND PUTT V7  |  4 courses, 36 holes, 1–12 online players
 
 PLAY IMMEDIATELY
 Extract the entire ZIP. Open index.html in a modern browser with WebGL and
 choose Practice. Pick a course and hole, then Just this hole or Play from here.
 Use Add a friend for up to six people sharing a device.
 
-START WITH SWITCHYARD SPLIT
-Choose Practice > Forgotten Mines > 2 > Just this hole. Gold chevrons mark
-the narrow shortcut. Pale blue chevrons mark the wider route. Try a timed
-shot past the cart, then replay and take the left path instead. While aiming,
-open the menu and choose Review both routes for a flyover. Try hole 5 on
-each other course for the other three splits.
+WHAT TO TRY FIRST
+Choose Practice > Crystal Caves > 8 > Just this hole. Tap the folded map or
+press M and touch the blue ring. Use + and - for 0.1 degree adjustments, then
+Set aim. Try around 60% power to skip the bend. Replay and take the long route.
+The blue ring accepts a ball travelling toward the far end of the tee lane.
+Your entry position affects the exit direction.
 
-Tap or press a key to start audio. Music, cave ambience and effects have
-separate volume controls under Settings. Headphones make it easier to hear
-a minecart crossing the lane. V6 stores new local bests independently from V5.
+Each course has spring bumpers on 3, a launch strip on 6 and a portal on 8.
+Try Forgotten Mines 2 and the other courses' fifth holes for a fork. A gold
+arrow marks the shortcut and blue marks the bypass.
+
+The map shows a flat rail estimate at 65% power. The short cyan bank dots
+during charging use the current power with a 20% minimum for the guide.
+Both estimates ignore drag, terrain, obstacles and rounded rail ends. Online
+timers keep running on the map. Reduce motion disables automatic turning
+and the opening flyover.
+
+PLAY AGAIN
+Daily descent is a solo run of three holes selected by the UTC date on your
+device. Each stage comes from a different course. Your lowest total is saved
+locally. You can restart practice and daily holes.
+After finishing a solo hole, try again to see a translucent ghost repeat your
+own best run, synchronized at the start of each shot. Toggle the ghost in the
+pause menu. Choose Watch replay on a solo practice scorecard to watch your
+last attempt with its original obstacle timing. Tap the shot label to exit.
+Records are local to the browser. V6 saves remain separate. Medal colors are
+mint for an ace, gold for under par, silver for par and bronze for other
+successful finishes. Music, ambience and effects have separate controls.
 
 AIM AND PUTT
 Drag sideways to aim. Hold the yellow HOLD button to build power, release to
@@ -48,4 +66,4 @@ choose Play Online, and create or join a room. Friends must reach the same
 server. Internet play needs a running host with WebSocket support.
 See MULTIPLAYER.md for details and UPLOAD.md for optional hosting.
 
-Testing, category scores and development ideas are in V6-Review.html.
+Testing, category scores and development ideas are in V7-Review.html.

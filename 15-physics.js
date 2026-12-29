@@ -13,8 +13,45 @@ function surf(p){
 // Seconds since the hole began. Server and clients use it, so obstacles match.
 let obsNow=0;
 const barAt=o=>{const s=obstacleMotion(o,obsNow).offset;return [o.x+o.rx*s,o.z+o.rz*s];};
+// One-way rifts carry velocity through the bend. Both aim and entry
+// position matter. Arrive off-centre and the exit putt needs correction.
+function featureContact(p,o,dt){
+  const dx=p.x-o.x,dz=p.z-o.z;
+  if(o.k==="ramp"){
+    if(p.air||p.y>.001||Math.abs(dx)>o.half||dz<0||dz>=-vz*dt||vz> -2.15)return;
+    vy=Math.min(4.4,-vz*.65);
+    p.air=true; p.y=.006;
+    beep(205,.18,SET.sfx*.55,"sine",510);
+    return;
+  }
+  const r=Math.hypot(dx,dz);
+  if(o.k==="rift"){
+    if(p.y>.12||r>o.radius||vz>=0)return;
+    const e=o.exit, speed=Math.hypot(vx,vz), s=Math.min(6.6,speed*.86);
+    const offset=(p.x*o.z-p.z*o.x)/Math.hypot(o.x,o.z);
+    const yaw=-offset*.36, forward=s*Math.cos(yaw), side=s*Math.sin(yaw);
+    p.x=e.x;p.z=e.z;p.y=vy=0;p.air=false;
+    vx=e.dx*forward-e.dz*side;vz=e.dz*forward+e.dx*side;
+    p.h=Math.atan2(vx,-vz);
+    beep(322,.35,SET.sfx*.64,"sine",1285);
+    return;
+  }
+  const reach=o.radius+BALL;
+  if(p.y>.32||r>=reach)return;
+  const nx=r?dx/r:1,nz=r?dz/r:0, vn=vx*nx+vz*nz;
+  p.x=o.x+nx*(reach+.00001);p.z=o.z+nz*(reach+.00001);
+  if(vn>=0)return;
+  const impulse=-vn+Math.min(8.1,Math.max(1.6,-vn*1.09));
+  vx+=nx*impulse;vz+=nz*impulse;
+  if(p.time>=(p.soundAt||0)){
+    beep(780,.21,SET.sfx*.55,"triangle",350);
+    beep(1560,.13,SET.sfx*.19,"sine",760);
+    p.soundAt=p.time+.08;
+  }
+}
 function obstacles(p,dt){
   for(const o of hole.obs){
+    if(o.k==="spring"||o.k==="ramp"||o.k==="rift"){featureContact(p,o,dt);continue;}
     if(o.k!=="m" && p.y>=.15) continue;
     const at=o.k==="b"||o.k==="m"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
     const u=dx*o.rx+dz*o.rz, f=dx*o.fx+dz*o.fz;
@@ -75,8 +112,7 @@ function rail(p) {
       const vn=vx*nx+vz*nz+vy*ny;
       if(vn>=0)continue;
       // Preserve speed on a thin skim. Firmer impacts compress the cushion.
-      const e=r.backstop?.14:.76-Math.min(.32,-vn*.043);
-      const slip=1-Math.min(.072,-vn*.012);
+      const e=cushionBounce(r,vn),slip=cushionSlip(vn);
       vx=(vx-vn*nx)*slip-e*vn*nx;
       vz=(vz-vn*nz)*slip-e*vn*nz;
       vy=(vy-vn*ny)*slip-e*vn*ny;
@@ -163,7 +199,7 @@ function physics(dt) {
     p.y+=from.floor-to.floor+vy*dt-.5*GRAV*dt*dt;
     vy-=GRAV*dt;
     if(!p.cup){
-      if(!insideCourse(p.x,p.z)) return offCourse(p);
+      if(!insideCourse(p.x,p.z) && !(p.y>hole.railHeight && hole.islands.some(poly=>overIsland(poly,p.x,p.z)))) return offCourse(p);
       rail(p);
     }
     const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);

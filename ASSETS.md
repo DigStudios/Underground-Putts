@@ -1,4 +1,6 @@
-# Underground Putt V6 assets
+# Underground Putt V7 assets
+
+The V7 gates, portals, bumpers, jump strips and golf ball materials are original game-code geometry and textures. The title scene uses the same engine as gameplay. The report shows captures from this build. No new external asset service was added.
 
 The project builds on the supplied Underground Putt V4 game and its V5 revision. Existing project assets retain their original ownership. The V6 courses, minecart geometry, course props, particle colors, surface painting, signal lights and markers are created in game code. No external asset service is required at runtime.
 

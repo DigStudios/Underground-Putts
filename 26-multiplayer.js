@@ -45,7 +45,7 @@ function connect(first) {
       $("panel").hidden = true;
       netView('<h2>Reconnecting…</h2><button data-a="close">Leave</button>');
       net.retry = setTimeout(() => connect(), 1500);
-    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V6 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
+    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V7 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
   };
 }
 setInterval(() => {
@@ -203,6 +203,7 @@ function results(last) {
 }
 function adopt(p, s) { // take the server's state and ease the visible jump away
   p.ox += p.x - s.x; p.oz += p.z - s.z;
+  if(Math.hypot(p.ox,p.oz)>2) p.ox=p.oz=0; // Never glide across a portal.
   Object.assign(p, s, { hist: [] });
 }
 function onSnap(m) {
