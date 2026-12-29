@@ -550,3 +550,13 @@ body:has(#setup:not([hidden]) #mainMenu:not([hidden])) #toast{top:auto;bottom:70
 #setup #mainMenu .tiles{height:min(50dvh,430px)}
 @media(max-height:500px){#setup #mainMenu .tiles{height:42dvh;min-height:130px}}
 @media(orientation:portrait){#setup #mainMenu .tiles{height:min(58dvh,640px)}}
+
+/* Fit the whole main menu on screen: tiles take whatever height is left */
+#setup:has(#mainMenu:not([hidden])){overflow:hidden}
+#setup .menu:has(#mainMenu:not([hidden])){display:flex;flex-direction:column;height:100%;max-height:min(100%,720px);min-height:0;overflow:hidden}
+#setup .menu:has(#mainMenu:not([hidden])) #wordmark{flex:none}
+#wordmark h1 img{height:clamp(52px,22dvh,210px)}
+#setup .menu #mainMenu{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+#setup #mainMenu .golfer,#setup #mainMenu .dock{flex:none}
+#setup #mainMenu .tiles{flex:1;height:auto;min-height:0}
+#setup #mainMenu .dock{margin:8px 0 4px}
