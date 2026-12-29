@@ -5,10 +5,10 @@ function strokeScore(player, limit = strokeLimit) {
   return player.outcome === "holed" ? player.st : limit + 1;
 }
 function launchSpeed(power) {
-  return 3.9 * power + 5.9 * Math.pow(power, 1.55);
+  return power > 0 ? 1.1 + 8.7 * power : 0; // short holds still roll forward
 }
 function chargePower(seconds) {
-  return (1 - Math.abs((seconds / 1.74) % 2 - 1)) ** 1.16;
+  return 1 - Math.abs((seconds / 1.0) % 2 - 1); // steady, even fill
 }
 function barrierOffset(time, phase) {
   return Math.sin(time * 1.3 + phase) * 1.05;
@@ -26,5 +26,5 @@ function obstacleMotion(o,time){
 }
 
 // Same normal restitution and tangential grip in the planner and rail solver.
-const cushionBounce=(r,vn)=>r.backstop?.14:.76-Math.min(.32,-vn*.043);
-const cushionSlip=vn=>1-Math.min(.072,-vn*.012);
+const cushionBounce=(r,vn)=>r.backstop?.55:.84-Math.min(.12,-vn*.015);
+const cushionSlip=vn=>1-Math.min(.025,-vn*.004);

@@ -23,4 +23,4 @@ async function hash(s) {
     return "" + h;
   }
 }
-const BALL = 0.13; // ball radius
+const BALL = 0.0637; // ball radius

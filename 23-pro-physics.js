@@ -1,5 +1,5 @@
 // One analytic height field for rendering, roll, flight and online contacts.
-const BR=BALL, CR=1.79*BALL, DEPTH=.48;
+const BR=BALL, CR=.233, DEPTH=.48; // cup keeps its original size
 const plane=Object.freeze({y:0,dx:0,dz:0,s:1,floor:0});
 function groundAt(x,z) {
   let y=0, dx=0, dz=0;

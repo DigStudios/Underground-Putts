@@ -52,6 +52,8 @@ full.id="fullscreen";full.title="Toggle fullscreen";full.setAttribute("aria-labe
 full.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>';
 full.onclick=goFullscreen;$("tools").appendChild(full);
 hit.oncontextmenu=e=>e.preventDefault();
+// Stops iPhones starting a text selection while HOLD is held down.
+hit.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
 function makeAim() {
   const group=new THREE.Group(), circle=new THREE.CircleGeometry(1,16);
   for(let i=0;i<15;i++){
