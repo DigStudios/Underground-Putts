@@ -238,3 +238,17 @@ function showPower(p) {
 function gPosition(p){
   return V(p.x,groundAt(p.x,p.z).floor+BALL,p.z);
 }
+
+// Phones sometimes drop the "finger lifted" event, leaving the power bar stuck.
+// A new first finger means nothing else is down, so clear any leftover hold.
+addEventListener("pointerdown",e=>{
+  if(!e.isPrimary || e.pointerType!=="touch") return;
+  touches.clear();
+  if(shotPointer!==null || charging) cancelShot();
+},true);
+// When every finger is off the screen, a touch shot cannot still be charging.
+for(const type of ["touchend","touchcancel"])
+  addEventListener(type,e=>{
+    if(e.touches.length) return;
+    setTimeout(()=>{ if(shotPointer!==null){ cancelShot(); touches.clear(); } },60);
+  },{capture:true,passive:true});
