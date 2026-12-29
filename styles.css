@@ -542,3 +542,11 @@ body:has(#setup:not([hidden]) #mainMenu:not([hidden])) #toast{top:auto;bottom:70
 #setup .menu:has(#mainMenu:not([hidden])) h1 em{font-size:1em;display:inline}
 #ver{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(3px,env(safe-area-inset-bottom));font:14px/1 Menu,"Arial Narrow",sans-serif;color:#ffe6a6;text-shadow:0 1px 3px #000;pointer-events:none}
 #setup:has(#mainMenu[hidden]) #ver{display:none}
+
+/* Logo title */
+#setup .menu #wordmark h1{margin:0;line-height:0}
+#wordmark h1 img{display:block;margin:0 auto;height:clamp(70px,24dvh,230px);max-width:100%;object-fit:contain}
+#setup #wordmark{margin-bottom:6px}
+#setup #mainMenu .tiles{height:min(50dvh,430px)}
+@media(max-height:500px){#setup #mainMenu .tiles{height:42dvh;min-height:130px}}
+@media(orientation:portrait){#setup #mainMenu .tiles{height:min(58dvh,640px)}}
