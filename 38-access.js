@@ -39,7 +39,7 @@ function padMenu11(pad){
   for(const type of ["input","change"])b.dispatchEvent(new Event(type,{bubbles:true}))
  }else if(dx||dy||at===-1)list[at<0?0:(at+(dy||dx)+list.length)%list.length].focus();
  if(edge(0))b.click();
- if(edge(1)||edge(9))area.querySelector("#resume,#x,#leave11,#stopFilm,[data-a=close],#back")?.click();
+ if(edge(1)||edge(9))area.querySelector("#resume,#x,#leave11,#stopFilm,[data-a=close],[data-a=home],#back")?.click();
  return true
 }
 const oldPanel11=panel;

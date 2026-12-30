@@ -141,7 +141,8 @@ function landmark(end,at,cave,cube,lights){
   }
 }
 function menuScene(dt){
-  if(!renderer||!$("setup")||$("setup").hidden||!$("panel").hidden)return;
+  const onlineMenu=!box.hidden&&box.classList.contains("onlineHome");
+  if(!renderer||!$("setup")||($("setup").hidden&&!onlineMenu)||!$("panel").hidden)return;
   if(titleWorld!==world||!titleWorld){
     for(const p of P)if(p.g)p.g.visible=false;
     for(const obj of bits)disposeTree(obj.m);bits=[];
@@ -155,7 +156,7 @@ function menuScene(dt){
   if(menuFrame<1/30&&menuElapsed)return;
   menuElapsed+=SET.calm?0:menuFrame;clock+=menuFrame;menuFrame=0;
   const w=innerWidth,h=innerHeight,aspect=w/h;
-  const sidebar=!$("hub").hidden&&$("careerTours").hidden;
+  const sidebar=!onlineMenu&&!$("hub").hidden&&$("careerTours").hidden;
   const tall=aspect<=1.1;
   const sway=(sidebar ? .045 : .12)*Math.sin(menuElapsed*.25);
   const scale=sidebar&&!tall?1.55:1;

@@ -10,7 +10,7 @@ Use the pause menu for side spin and backspin. Spin resets each hole and is off 
 
 ## Online and backups
 
-Start a private room or use Match by division to join a compatible ranked lobby. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
+Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
 
 Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name and best scores. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. Free hosting may lose progress on restart.
 
@@ -29,3 +29,4 @@ Replace the existing commands in Settings if you already have a service. Clear b
 All required ws 8.18.3 sources ship under flat names with local imports. The MIT license is in WS-LICENSE.txt. No npm download is needed. The build validates the game, WebSockets and SQLite in memory. Use npm test for 13 suites. Additional commands include npm run test:stress, npm run test:endurance, npm run test:search and npm run test:browser. Browser tests use Windows Edge by default. Override BROWSER for Chrome. After physics edits rebuild with node build-preview.cjs and then node build-offline.cjs. Rebuild offline files after any client changes.
 
 Use one instance. Its rooms end on restart. Free ephemeral storage can lose standings on deploy or restart. For durable standings attach persistent storage and set PUTT_DB to a file on that disk.
+

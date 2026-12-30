@@ -253,7 +253,7 @@ async function touch(type,points){
  await click('#guide10');await click('#practice12');await click('#single');await check('state==="aim"');await click('#mn');await click('#exitMatch');
  await cmd("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  console.log("Offline reload and course launch passed");
- await click('#playOnline');await evaluate("profile11();true");await click('#send11');await check('$("syncState").textContent.includes("saved")');await click('[data-a=home]');await click('#boards10');await check('$("scores10").textContent.includes("No qualifying")');await click('[data-a=home]');await click('[data-a=priv]');await check('!!document.getElementById("cs")');await check('!!$("ruleMode")');
+ await click('#playOnline');await click('[data-a=sync]');await click('#send11');await check('$("syncState").textContent.includes("saved")');await click('[data-a=home]');await click('#boards10');await check('$("scores10").textContent.includes("No qualifying")');await click('[data-a=home]');await click('[data-a=create]');await click('[data-a=priv]');await check('!!document.getElementById("cs")');await check('!!$("ruleMode")');
  await evaluate('(()=>{const s=document.getElementById("cs");s.value="1";s.dispatchEvent(new Event("change"));})()');
  await check('net.room.set.course===1');
  await evaluate('$("ruleMode").value="cup";$("ruleMode").dispatchEvent(new Event("change"));true');await check('net.room.set.mode==="cup"&&$("timer").disabled');

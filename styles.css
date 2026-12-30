@@ -687,3 +687,152 @@ body.big #hub .desc{font-size:min(5.3cqw,26cqh)}
 @media (orientation:landscape) and (max-height:500px) {
  #hub .profile {min-height:30px}
 }
+
+/* V12 Online. Keep the browser independent of the host controls and match HUD. */
+#netBox.onlineHome{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(ellipse at 50% 47%,#08051a75,transparent 75%),linear-gradient(#0704169e,#170c2fad 50%,#090719ed);overflow:hidden;--edge:linear-gradient(130deg,#ab5825 2%,#fff4b1 13%,#b47030 25%,#ffd57b 51%,#af6125 74%,#ffe293 93%,#bf7224);--raise:0 0 0 2px #120c21,0 5px #0a0817ba,0 9px 19px #05041288;--panel:linear-gradient(#493860,#241b3b);--honey:linear-gradient(173deg,#ffec98,#ffc23f 68%,#ec921f);--line:#d39d58;--gold:#ffdc86;}
+#netBox .onlineScreen{height:100%;width:100%;container:online / size;display:grid;place-items:center;overflow:hidden;font:400 20px/1.1 Menu,Impact,sans-serif;color:white}
+#netBox.onlineHome :where(button,input){background:none;width:auto;min-height:0;padding:0;border:0;margin:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;min-width:0}
+#netBox.onlineHome :where(h1,h2,p){margin:0;font-weight:400;letter-spacing:normal}
+#netBox.onlineHome svg{pointer-events:none;display:block;flex:none}
+#netBox.onlineHome button{cursor:pointer;touch-action:manipulation}
+#netBox.onlineHome button:active{filter:brightness(.92);translate:0 2px}
+
+
+#netBox.onlineHome #onlineLayout{display:flex;width:min(87cqw,148cqh);height:90cqh;gap:4.8cqh;flex-direction:column;justify-content:center;align-items:center;--gap:min(2cqw,3.5cqh)}
+#netBox.onlineHome header{width:min(93cqw,173cqh);display:flex;align-items:center;justify-content:center;height:14cqh;position:relative;flex:none}
+#netBox.onlineHome header img{position:absolute;right:0;width:min(15cqw,25cqh);filter:drop-shadow(0 3px 4px #080411)}
+#netBox.onlineHome h1{margin:0;display:flex;align-items:center;gap:.22em;font-size:min(6vw,10.5vh);transform:skew(-8deg);font-weight:400;line-height:1.12;filter:drop-shadow(0 3px 0 #5c2c20) drop-shadow(0 5px 1px #10081c) drop-shadow(0 2px 13px #ee8f352e)}
+#netBox.onlineHome h1 span{background:linear-gradient(#fff 45%,#d3caee 53%,#fff 95%);background-clip:text;color:transparent;letter-spacing:.01em}
+#netBox.onlineHome h1 span+span{background-image:linear-gradient(#fffada 4%,#ffe290 44%,#ffb532 54%,#ffda72 86%)}
+#netBox.onlineHome h1:before,#netBox.onlineHome h1:after{content:"";width:1.12em;height:.32em;background:linear-gradient(120deg,#bc672300,#ffdc69);clip-path:polygon(0 0,100% 0,100% 29%,0 8%,0 45%,100% 42%,100% 70%,0 50%,0 85%,100% 82%,100% 100%,0 82%)}
+#netBox.onlineHome h1:after{transform:scaleX(-1)}
+#netBox.onlineHome h1{font-size:min(6.2cqw,10.2cqh)}
+#netBox.onlineHome .back,#netBox.onlineHome .utility{display:flex;align-items:center;justify-content:center;gap:.5em;background:var(--panel);border:1.6px solid var(--line);border-radius:.34em;color:#fff8e8;box-shadow:inset 0 1px #ffffff3d,0 3px #090512,0 0 0 1.7px #160d24;text-shadow:0 2px #140723}
+#netBox.onlineHome .back{position:absolute;left:0;padding:.45em 1em;font-size:min(2.2cqw,3cqh);color:var(--gold)}
+#netBox.onlineHome .back svg{width:.88em;height:1em;transform:rotate(180deg)}
+#netBox.onlineHome #onlinePlay{display:grid;grid-template-columns:.95fr 1.15fr;gap:var(--gap);height:52cqh;width:100%;flex:none}
+#netBox.onlineHome #onlineActions{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1fr .94fr;gap:2.55cqh;min-width:0}
+#netBox.onlineHome .action,#netBox.onlineHome .roomCode,#netBox.onlineHome .lobbies{border-radius:min(1.25cqw,2cqh);box-shadow:var(--raise);background:var(--edge);padding:clamp(2px,.31cqh,4px);min-height:0;min-width:0}
+#netBox.onlineHome .action{transform:skewX(-4deg);position:relative}
+#netBox.onlineHome .inside{width:100%;height:100%;display:flex;align-items:center;text-align:left;overflow:hidden;position:relative;border-radius:inherit;isolation:isolate;container-type:size;background:linear-gradient(115deg,#1d80ca,#0b2358 75%);box-shadow:inset 0 2px #fff4,inset 0 -4px #0003}
+#netBox.onlineHome .find .inside{background:var(--honey);color:#2d1028;box-shadow:inset 0 3px #fff8b1,inset 0 -5px #b65313}
+#netBox.onlineHome .shine{position:absolute;inset:0;z-index:-1;transform:skewX(-21deg);background:linear-gradient(90deg,transparent 68%,#fff1 68%,#fff1 73%,transparent 73%,transparent 75%,#fff1 75%,#fff1 77%,transparent 77%)}
+#netBox.onlineHome .badge{width:25%;height:92%;margin:0 2.7% 0 1.5%;transform:skewX(4deg);filter:drop-shadow(0 2px 1px #261341ae) drop-shadow(0 4px 4px #17061a48)}
+#netBox.onlineHome .title{display:block;font-size:min(7.8cqw,39cqh);white-space:nowrap;transform:skewX(-3deg);text-transform:uppercase;letter-spacing:.01em;text-shadow:0 .07em #120820;line-height:1.08}
+#netBox.onlineHome .find .title{text-shadow:0 2px #ffedaa}
+#netBox.onlineHome .sub{display:block;font-size:min(4.45cqw,20.3cqh);color:#afeaff;transform:skewX(4deg);margin-top:.26em;white-space:nowrap}
+#netBox.onlineHome .find .sub{color:#673b12}
+#netBox.onlineHome .arr{width:5%;height:35%;position:absolute;right:5%;filter:drop-shadow(0 2px #1a093466)}
+#netBox.onlineHome .roomCode{background:linear-gradient(125deg,#483260,#201834);border:1.7px solid #b08355;display:flex;align-items:center;gap:4%;padding:0 4%;container-type:size;transform:skewX(-4deg)}
+#netBox.onlineHome .roomCode label{display:block;flex:1;min-width:0;transform:skewX(4deg);text-align:left}
+#netBox.onlineHome .roomCode label span{display:block;color:var(--gold);text-transform:uppercase;font-size:min(4.15cqw,19cqh);letter-spacing:.07em;margin:0 0 .36em}
+#netBox.onlineHome .roomCode input{color:#fff;letter-spacing:.22em;font-size:min(6cqw,30cqh);font-weight:400;width:100%;text-transform:uppercase;background:#120e25b0;border:1px solid #846897;border-radius:6px;padding:.16em .4em .18em;text-align:center;line-height:1.06}
+#netBox.onlineHome .roomCode input::placeholder{letter-spacing:.05em;color:#bfb0d1;text-transform:none;font-size:.8em}
+#netBox.onlineHome .roomCode button,#netBox.onlineHome .join,#netBox.onlineHome .primary{background:var(--honey);color:#301627;border:1px solid #fff0a1;border-radius:.28em;box-shadow:inset 0 -3px #bc6918,0 2px #110623;text-shadow:0 1px #fff9ab;display:flex;align-items:center;justify-content:center;gap:.35em}
+#netBox.onlineHome .roomCode button{font-size:min(6cqw,28cqh);width:29%;height:55%}
+#netBox.onlineHome .roomCode button svg{width:.72em;height:.85em}
+#netBox.onlineHome .lobbies{container-type:size;display:flex;flex-direction:column;padding:0 1.55cqw 2cqh;background:linear-gradient(140deg,#302049fa,#17132bef 75%);border:2px solid var(--line);border-radius:min(1.4cqw,2cqh);box-shadow:var(--raise),inset 0 2px #ffffff2b}
+#netBox.onlineHome .roomsHead{display:flex;align-items:center;justify-content:space-between;height:24%;flex:none}
+#netBox.onlineHome h2{display:flex;align-items:center;gap:.46em;font-size:min(6.4cqw,10.7cqh);text-transform:uppercase;transform:skewX(-6deg);text-shadow:0 .07em #0e0c23}
+#netBox.onlineHome h2 small{line-height:1;display:grid;place-items:center;border:1.3px solid #52d5bc;color:#7bfbd8;background:#0d403f;width:1.45em;aspect-ratio:1;border-radius:50%;font-size:.61em;transform:skewX(6deg)}
+#netBox.onlineHome .refresh{display:flex;gap:.37em;align-items:center;color:var(--gold);font-size:min(3.95cqw,6.2cqh);padding:.54em 0}
+#netBox.onlineHome .refresh svg{width:1.05em;height:1.05em}
+#netBox.onlineHome .rooms{display:grid;gap:3.8%;grid-template-rows:repeat(3,1fr);flex:1;min-height:0}
+#netBox.onlineHome .room{display:flex;align-items:center;gap:3.4%;padding:0 3.5%;border-radius:clamp(7px,2.8cqh,14px);border:1px solid #8264a980;background:linear-gradient(107deg,#49355e,#2b2345);box-shadow:inset 0 1px #ffffff14,0 3px 0 #0d0a1e;text-align:left;position:relative}
+#netBox.onlineHome .orb{border-radius:50%;width:min(9.8cqw,13.4cqh);aspect-ratio:1;position:relative;box-shadow:inset -.15em -.2em .24em #170b3940,0 .16em .14em #0b0619aa;background:radial-gradient(circle at 30% 22%,#fff 2%,var(--c) 34%,var(--d) 78%,#fff 100%)}
+#netBox.onlineHome .orb:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,#14113045 17%,#ffffff63 33%,transparent 54%) 0 0 / 14% 14%}
+#netBox.onlineHome .host{flex:1;min-width:0;font-size:min(5cqw,7.65cqh);text-shadow:0 .07em #150c23}
+#netBox.onlineHome .host small{font-size:.73em;display:block;color:var(--c);margin-top:.12em}
+#netBox.onlineHome .seats{display:flex;align-items:center;gap:.33em;color:#e7e0ff;font-size:min(4.15cqw,6.35cqh);white-space:nowrap}
+#netBox.onlineHome .seats svg{width:1.12em;height:1.12em;color:#c4b3e1}
+#netBox.onlineHome .join{width:19.7%;height:58%;background:linear-gradient(#50e3b0,#22ae8d);border-color:#9affe0;color:#072f35;text-shadow:0 1px #b2ffdf8e;box-shadow:inset 0 -3px #117465,0 2px #15112d;font-size:min(4.6cqw,7.7cqh);transform:skewX(-4deg)}
+#netBox.onlineHome footer{display:flex;align-items:stretch;justify-content:center;width:100%;gap:min(1.6cqw,2.6cqh);height:7.8cqh;flex:none}
+#netBox.onlineHome .utility{font-size:min(2.1cqw,3.35cqh);padding:0 1.1em;min-width:23%;transform:skewX(-4deg);white-space:nowrap}
+#netBox.onlineHome .utility svg{width:1.1em;height:1.1em;color:var(--gold);transform:skewX(4deg)}
+#netBox.onlineHome footer:before,#netBox.onlineHome footer:after{content:"";flex:1;align-self:center;height:2px;background:linear-gradient(90deg,transparent,#bd8c4a)}
+#netBox.onlineHome footer:after{transform:rotate(180deg)}
+@container online (max-aspect-ratio:11/10){
+#netBox.onlineHome #onlineLayout{gap:2.9cqh;width:min(90cqw,71cqh)}
+#netBox.onlineHome header{height:13cqh;width:91cqw;flex-direction:column;gap:1.1cqh}
+#netBox.onlineHome header img{position:static;order:-1;width:min(31cqw,15cqh)}
+#netBox.onlineHome .back{top:0;padding:.48em .66em;font-size:min(4.2cqw,2.27cqh)}
+#netBox.onlineHome h1{font-size:min(10.2cqw,5.5cqh)}
+#netBox.onlineHome #onlinePlay{display:flex;flex-direction:column;height:65cqh;gap:2.4cqh}
+#netBox.onlineHome #onlineActions{height:30.4cqh;gap:1.35cqh;grid-template-rows:1fr 1fr .88fr}
+#netBox.onlineHome .action,#netBox.onlineHome .roomCode,#netBox.onlineHome .lobbies{border-radius:1.38cqh;padding:2px}
+#netBox.onlineHome .roomCode{padding:0 4%}
+#netBox.onlineHome .roomCode button{height:61%}
+#netBox.onlineHome .roomCode input{font-size:min(6cqw,29cqh)}
+#netBox.onlineHome .title{font-size:min(8.4cqw,39cqh)}
+#netBox.onlineHome .sub{font-size:min(4.7cqw,21cqh)}
+#netBox.onlineHome .lobbies{height:32.2cqh;padding:0 3.1cqw 1.6cqh}
+#netBox.onlineHome .roomsHead{height:23%}
+#netBox.onlineHome .host{font-size:min(5.6cqw,8cqh)}
+#netBox.onlineHome .seats,#netBox.onlineHome .refresh{font-size:min(4.6cqw,6.6cqh)}
+#netBox.onlineHome .join{height:62%;font-size:min(5.5cqw,8cqh)}
+#netBox.onlineHome .orb{width:min(11.4cqw,14cqh)}
+#netBox.onlineHome h2{font-size:min(7cqw,11cqh)}
+#netBox.onlineHome footer{height:5.9cqh;gap:3cqw}
+#netBox.onlineHome footer:before,#netBox.onlineHome footer:after{display:none}
+#netBox.onlineHome .utility{flex:1;font-size:min(5cqw,2.55cqh);padding:0 .45em;gap:.35em}
+
+}
+@container online (max-height:500px) and (min-aspect-ratio:11/10){
+#netBox.onlineHome #onlineLayout{width:min(93cqw,165cqh);gap:4cqh}
+#netBox.onlineHome header{height:14.2cqh;width:92cqw}
+#netBox.onlineHome .back{font-size:4.1cqh}
+#netBox.onlineHome #onlinePlay{height:57cqh;gap:3.6cqh}
+#netBox.onlineHome #onlineActions{gap:2.7cqh}
+#netBox.onlineHome .lobbies{padding:0 2cqh 2cqh}
+#netBox.onlineHome .action,#netBox.onlineHome .roomCode,#netBox.onlineHome .lobbies{border-width:1px}
+#netBox.onlineHome .action{padding:1.5px}
+#netBox.onlineHome .sub{font-size:min(5.05cqw,24cqh)}
+#netBox.onlineHome .title{font-size:min(8.5cqw,41cqh)}
+#netBox.onlineHome .host{font-size:8.6cqh}
+#netBox.onlineHome .refresh,#netBox.onlineHome .seats{font-size:7.2cqh}
+#netBox.onlineHome .join{height:69%;font-size:8cqh}
+#netBox.onlineHome .roomCode button{height:66%}
+#netBox.onlineHome footer{height:10cqh}
+#netBox.onlineHome .utility{font-size:min(2.9cqw,4.4cqh);padding:0 .8em}
+
+}
+@media(prefers-reduced-motion:reduce){
+#netBox.onlineHome button{transition:none}}
+
+
+#netBox.onlineHome .roomCode input{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;min-height:32px}
+#netBox.onlineHome .roomCode input:focus{font-size:max(16px,min(6cqw,30cqh))}
+#netBox.onlineHome .rooms{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b297d0 transparent;grid-template-rows:none;grid-auto-rows:30.55%;align-content:start}
+#netBox.onlineHome .rooms .room{touch-action:pan-y}
+#netBox.onlineHome .host span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#netBox.onlineHome .rooms:has(p){display:flex;justify-content:center;align-items:center;background:#170d2666;border-radius:10px}
+#netBox.onlineHome .rooms p{text-align:center;color:#e6dafa;font-size:min(5.4cqw,8.3cqh);line-height:1.5}
+#netBox.onlineHome .rooms[aria-busy=true]{opacity:.68}
+#netBox .visibility12{text-align:center;font:400 24px/1.2 Menu,Impact,sans-serif}
+#netBox .visibility12 h2{font:inherit;text-transform:uppercase;font-size:1.35em;color:#ffd582;transform:skew(-6deg)}
+#netBox .visibility12 button{font:inherit}
+#netBox .visibility12 small{display:block;font:500 14px/1.4 system-ui;margin-top:3px}
+#netBox .visibility12 [data-a=priv]{background:linear-gradient(115deg,#1d72bd,#0b2358);border-color:#e5b363}
+body.contrast #netBox.onlineHome{background:#000}
+body.contrast #netBox.onlineHome :is(.inside,.roomCode,.lobbies,.room,.utility,.back){background:black;color:white;border:2px solid white}
+body.contrast #netBox.onlineHome .sub,body.contrast #netBox.onlineHome .host small{color:white}
+body.contrast #netBox.onlineHome .title{text-shadow:none}
+body.big #netBox.onlineHome .sub{font-size:min(5cqw,23cqh)}
+@container online (max-height:500px) and (min-aspect-ratio:11/10){
+ #netBox.onlineHome .roomCode input{min-height:24px}
+ #netBox.onlineHome .roomCode label span{margin-bottom:.08em}
+ #netBox.onlineHome .rooms{grid-auto-rows:max(38px,30.55%)}
+}
+
+/* Full row remains a touch target, even on compact landscape screens. */
+#netBox.onlineHome .join{height:68%;font-size:min(5.3cqw,8.25cqh)}
+#netBox.onlineHome .host{font-size:min(5.5cqw,8.45cqh)}
+#netBox.onlineHome .seats{font-size:min(4.55cqw,6.9cqh)}
+@container online (max-aspect-ratio:11/10){
+ #netBox.onlineHome .host{font-size:min(6.35cqw,9.55cqh)}
+ #netBox.onlineHome .seats{font-size:min(5.1cqw,7.7cqh)}
+ #netBox.onlineHome .join{font-size:min(6.2cqw,9.4cqh)}
+ #netBox.onlineHome .roomCode input{min-height:min(34px,48cqh)}
+ #netBox.onlineHome .roomCode label span{margin-bottom:.16em;font-size:min(4.5cqw,20cqh)}
+ #netBox.onlineHome .roomCode button{height:72%}
+}

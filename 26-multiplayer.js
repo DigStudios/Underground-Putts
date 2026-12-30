@@ -12,7 +12,13 @@ box.innerHTML = '<div class="card"></div>';
 const countdown = document.createElement("div");
 countdown.style.cssText = "position:fixed;top:30%;left:0;right:0;text-align:center;z-index:11;pointer-events:none;font:800 22px system-ui;text-shadow:0 2px 4px #000";
 document.body.append(box, countdown);
-function netView(h) { box.firstChild.innerHTML = h; box.hidden = false; }
+function netView(h,isHome=false){
+  box.classList.toggle("onlineHome",isHome);
+  box.firstChild.className=isHome?"onlineScreen":"card";
+  box.firstChild.innerHTML=h;
+  box.firstChild.scrollTop=0;
+  box.hidden=false;
+}
 const out = (m) => net.ws && net.ws.readyState == 1 && net.ws.send(JSON.stringify(m));
 const onlineName = () => (setupList[0] && setupList[0].name) || "Player";
 
@@ -58,13 +64,98 @@ setInterval(() => {
   }
 }, 3000);
 
+// This view uses the existing connection, room codes and league account.
 function home() {
-  $("setup").hidden = true;$("toast").style.opacity=0;
-  netView(`<h2>Play online</h2><button class="go" data-a="priv">Create private lobby</button><button data-a="pub">Create public lobby</button>
-  <div class="row"><input id="jc" autocapitalize="characters" placeholder="Room code" maxlength="5"><button data-a="join">Join</button></div>
-  <div class="row"><button onclick="connect({t:'match11',name:onlineName()})">Match by division</button><button onclick="profile11()">Sync golfer</button></div><button id="boards10" onclick="openBoard()">Leaderboards</button><h2>Public lobbies</h2><div id="rl"><p>Connecting…</p></div><button data-a="home">Refresh</button><button data-a="close">Back</button>`);
-  connect({ t: "list" });
+  $("setup").hidden=true;
+  $("toast").style.opacity=0;
+  netView(`
+    <svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="people" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="4"/><path d="M1 20v-2c0-7 16-7 16 0v2ZM15 5c6-1 6 8 0 7q3-3 0-7M17 14q6 0 6 5v1h-4q1-3-2-6"/></symbol>
+<symbol id="sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></symbol>
+<symbol id="rank" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21V10h6v11ZM9 21V3h6v18ZM17 21v-8h6v8Z"/></symbol>
+<symbol id="cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 1 1 .3-10A6.1 6.1 0 0 1 18 9a4.6 4.6 0 0 1 0 9M12 21V11m-4 4 4-4 4 4"/></symbol>
+</defs></svg>
+    <div id="onlineLayout">
+    <header>
+      <button class="back" data-a="close"><svg><use href="#arrow"/></svg>Back</button>
+      <h1 aria-label="Play online"><span>PLAY</span><span>ONLINE</span></h1>
+      <img alt="Underground Putt">
+    </header>
+    <div id="onlinePlay"><section id="onlineActions" aria-label="Play options">
+      <button class="action find" data-a="match"><span class="inside"><span class="shine"></span>
+        <svg aria-hidden="true" class="badge" viewBox="0 0 180 122">
+<defs><pattern id="netCheck" width="19" height="19" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#fff3cd"/><path fill="#361d38" d="M0 0h9.5v9.5H0zM9.5 9.5H19V19H9.5z"/></pattern>
+<g id="netFlag"><path d="M56 19 120 104" stroke="#561b15" stroke-width="11"/><path d="M56 19 120 104" stroke="url(#gold)" stroke-width="7"/><path d="M58 22Q32 28 19 48L40 76Q55 54 80 52Z" fill="url(#netCheck)" stroke="#ffd269" stroke-linejoin="round" stroke-width="3"/><circle cx="54" cy="16" r="6" fill="url(#gold)"/></g></defs>
+<use href="#netFlag"/><use href="#netFlag" transform="translate(180 0) scale(-1 1)"/><circle cx="90" cy="67" r="24" fill="#ac2835" stroke="url(#gold)" stroke-width="5"/><use href="#star" transform="translate(90 66) scale(.98)"/></svg>
+        <span class="copy"><span class="title">Find a match</span><span class="sub">Match by division</span></span>
+        <svg class="arr"><use href="#arrow"/></svg></span></button>
+      <button class="action create" data-a="create"><span class="inside"><span class="shine"></span>
+        <svg class="badge" viewBox="0 0 140 120"><path d="M68 22L16 71l53 36 55-36z" fill="#193d49" stroke="#ffb94a" stroke-width="6"/><path d="M69 17L16 64l53 33 55-33z" fill="#41cc86" stroke="#fff2aa" stroke-width="4"/><ellipse cx="61" cy="68" rx="14" ry="6" fill="#172934"/><path d="M61 68V9" stroke="#fff" stroke-width="6"/><path d="M63 8l42 15-42 16z" fill="#ff3756" stroke="#ffaf68" stroke-width="2"/><circle cx="105" cy="84" r="23" fill="url(#gold)" stroke="#62233b" stroke-width="3"/><path d="M105 71v26M92 84h26" stroke="#612332" stroke-width="7"/></svg>
+        <span class="copy"><span class="title">Create lobby</span><span class="sub">Public or private</span></span>
+        <svg class="arr"><use href="#arrow"/></svg></span></button>
+      <form class="roomCode">
+        <label><span>Join by code</span><input id="jc" required maxlength="5" pattern="[a-zA-Z0-9]{5}" title="Enter a five-character room code" autocapitalize="characters" autocomplete="off" enterkeyhint="go" spellcheck="false" placeholder="Room code"></label>
+        <button type="submit" data-a="join">Join <svg><use href="#arrow"/></svg></button>
+      </form>
+    </section>
+    <section class="lobbies" aria-label="Public lobbies">
+      <div class="roomsHead"><h2>Public lobbies <small id="roomCount" aria-live="polite">…</small></h2>
+      <button class="refresh" data-a="refresh"><svg><use href="#sync"/></svg>Refresh</button></div>
+      <div id="rl" class="rooms" aria-busy="true"><p role="status">Connecting…</p></div>
+    </section></div>
+    <footer>
+      <button class="utility" id="boards10" data-a="board"><svg><use href="#rank"/></svg>Leaderboards</button>
+      <button class="utility" data-a="sync"><svg><use href="#cloud"/></svg>Sync golfer</button>
+    </footer>
+    </div>`,true);
+  box.querySelector("header img").src=document.querySelector("#hub .logo").src;
+  box.querySelector("form").onsubmit=e=>{
+    e.preventDefault();
+    connect({t:"join",code:$("jc").value.trim().toUpperCase(),name:onlineName()});
+  };
+  box.querySelector(".find").focus({preventScroll:true});
+  connect({t:"list"});
 }
+function refreshRooms12(){
+  if(!$("rl")||box.hidden||net.sess)return;
+  $("rl").setAttribute("aria-busy","true");
+  connect({t:"list"});
+}
+function publicRooms12(rooms){
+  const list=$("rl");
+  if(!list)return;
+  list.setAttribute("aria-busy","false");
+  const signature=JSON.stringify(rooms);
+  if(list.lastRooms===signature)return;
+  list.lastRooms=signature;
+  $("roomCount").textContent=rooms.length;
+  const scroll=list.scrollTop, active=list.contains(document.activeElement)?document.activeElement.dataset.code:null;
+  const colors=[["#66ffd2","#0f9578"],["#ffdb71","#d5591f"],["#d4abff","#7c36ce"],["#8adaff","#136da2"]];
+  list.innerHTML=rooms.map((r,i)=>{
+    const mode=({stroke:"Casual",ranked:"Ranked",cup:"Cup"})[r.mode]||"Casual";
+    const [light,dark]=colors[i%colors.length];
+    return `<button class="room" data-code="${r.code}" style="--c:${light};--d:${dark}">
+      <i class="orb"></i><span class="host"><span dir="auto">${esc(r.host)}’s lobby</span><small>${mode}</small></span>
+      <span class="seats"><svg><use href="#people"/></svg>${r.n} / 12</span><span class="join">Join</span>
+    </button>`;
+  }).join("") || '<p role="status">No public lobbies yet.<br>Create a public lobby or join by code.</p>';
+  list.scrollTop=scroll;
+  if(active)([...list.children].find(b=>b.dataset.code===active)||box.querySelector(".refresh")).focus({preventScroll:true});
+}
+function chooseLobby12(){
+  netView(`<div class="visibility12"><h2>Create lobby</h2>
+    <button class="go" data-a="pub">Create public lobby<small>Anyone can find your room</small></button>
+    <button data-a="priv">Create private lobby<small>Invite friends by link or room code</small></button>
+    <button data-a="home">Back</button></div>`);
+  box.querySelector("[data-a=pub]").focus({preventScroll:true});
+}
+box.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!net.sess&&!box.hidden){
+    e.preventDefault();
+    box.querySelector("[data-a=home],[data-a=close]")?.click();
+  }
+});
+
 function readiness(room) {
   const host=room.host===net.id;
   const others=room.players.filter(p=>p.on&&p.id!==room.host);
@@ -97,14 +188,20 @@ function lobbyView() {
   $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
 }
 box.onclick = (e) => {
-  const a = e.target.dataset.a, code = e.target.dataset.code;
+  const target=e.target.closest("button");
+  if(!target||!box.contains(target))return;
+  const {a,code}=target.dataset;
   if (code) connect({ t: "join", code, name: onlineName() });
   else if (a == "pub" || a == "priv") connect({ t: "create", public: a == "pub", name: onlineName() });
-  else if (a == "join") connect({ t: "join", code: $("jc").value.trim(), name: onlineName() });
+  else if(a==="create")chooseLobby12();
+  else if(a==="match")connect({t:"match11",name:onlineName()});
+  else if(a==="board")openBoard();
+  else if(a==="sync")profile11();
+  else if(a==="refresh")refreshRooms12();
   else if (a == "home") home();
   else if (a==="ready") toggleReady();
   else if (a == "start") out({ t: "start" });
-  else if (a == "close") quit();
+  else if (a == "close") { quit(); $("playOnline").focus({preventScroll:true}); }
   else if (a == "copy" || a == "share") sendInvite(net.room.code, a == "share");
   else if (a == "leave") leave();
 };
@@ -164,7 +261,7 @@ function onMsg(m) {
   if(m.t==="pong"){syncClock(m);return;}
   if (!net.sess && ["room", "hole", "result", "s"].includes(m.t)) return;
   if (m.t == "s") return onSnap(m);
-  if (m.t == "list" && $("rl")) $("rl").innerHTML = m.rooms.map((r) => `<button data-code="${r.code}">${esc(r.host)} · ${{stroke:"Casual",ranked:"Ranked",cup:"Cup"}[r.mode]||"Casual"} · ${r.n}/12</button>`).join("") || "<p>None open right now.</p>";
+  if (m.t === "list") return publicRooms12(m.rooms);
   if (m.t == "joined") { net.failed=0; net.id = m.id; net.sess = { code: m.code, token: m.token }; net.lastK = m.k || 0; keep(net.sess); }
   if (m.t == "error") {
     if (m.gone && net.sess) { quit(); home(); }
