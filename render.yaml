@@ -1,9 +1,11 @@
 services:
   - type: web
-    name: underground-putt
+    name: underground-putt-v10
     runtime: node
     plan: free
-    autoDeployTrigger: "off"
-    buildCommand: npm ci --omit=dev --ignore-scripts
+    buildCommand: node prepare.cjs
     startCommand: node server.js
     healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.15.1"

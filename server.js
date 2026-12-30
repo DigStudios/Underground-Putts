@@ -1,6 +1,6 @@
 // Authoritative game server: serves the game and runs every match. PORT env sets the port.
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
-const { WebSocketServer } = require("ws");
+const { WebSocketServer } = require("./ws-index.cjs");
 const sim = require("./sim");
 const league=require("./league.cjs");
 const ROOT = fs.existsSync(path.join(__dirname,"index.html")) ? __dirname : path.join(__dirname,"..");

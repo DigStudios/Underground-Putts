@@ -1,18 +1,10 @@
-// Restore the folder layout after a flat GitHub upload. Never replace edited files.
-const fs=require("node:fs"), path=require("node:path");
-const root=__dirname;
-if(!fs.existsSync(path.join(root,"server.js"))){
-  if(!fs.existsSync(path.join(root,"server","server.js")))throw Error("Missing game server");
-  console.log("Game folders already present");
-}else{
-  for(const file of fs.readdirSync(root)){
-    const dir=/^(?:server|sim|[\w-]*test)\.js$|^package(?:-lock)?\.json$/.test(file)?"server":
-      /^(?:\d\d-[\w-]+|three\.min)\.js$/.test(file)?"js":file==="styles.css"?"css":null;
-    if(!dir)continue;
-    fs.mkdirSync(path.join(root,dir),{recursive:true});
-    const source=path.join(root,file), dest=path.join(root,dir,file);
-    if(fs.existsSync(dest)&&fs.readFileSync(source).equals(fs.readFileSync(dest)))continue;
-    fs.copyFileSync(source,dest,fs.constants.COPYFILE_EXCL);
-  }
-  console.log("Game folders ready");
-}
+// No install or directory changes. Validate exactly the files served by this build.
+const fs=require("node:fs");
+const files=["01-helpers.js","03-state.js","04-login-and-setup.js","05-ui-panels.js","06-game-modes.js","10-rules.js","11-course-builder.js","12-ball.js","13-rounds-and-scores.js","14-controls.js","15-physics.js","16-main-loop.js","17-audio-weather.js","18-cavern.js","18-drift.js","19-settings.js","20-graphics.js","21-mobile.js","22-cup.js","23-pro-physics.js","24-course-life.js","25-fit-invite.js","26-multiplayer.js","27-map.js","28-replay.js","29-art.js","30-menu.js","31-simulation.js","32-club.js","33-precision.js","34-world.js","35-league.js","36-audio.js","art-0.jpg","art-1.jpg","art-2.jpg","art-3.jpg","font-menu.woff2","game.webmanifest","icon192.png","icon512.png","index.html","styles.css","three.min.js","sw.js","server.js","sim.js","league.cjs","ws-buffer-util.cjs","ws-constants.cjs","ws-event-target.cjs","ws-extension.cjs","ws-index.cjs","ws-limiter.cjs","ws-permessage-deflate.cjs","ws-receiver.cjs","ws-sender.cjs","ws-stream.cjs","ws-subprotocol.cjs","ws-validation.cjs","ws-websocket-server.cjs","ws-websocket.cjs"];
+const missing=files.filter(f=>!fs.existsSync(f)||!fs.statSync(f).size);
+if(missing.length)throw Error("Incomplete upload. Missing "+missing.join(", "));
+process.env.PUTT_DB=":memory:";
+require("./league.cjs").close();
+require("./ws-index.cjs");
+const h=require("./sim")().course(0,0,0);
+console.log("Verified",files.length,"files, SQLite, WebSockets and",h.name,"on",process.version);

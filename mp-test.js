@@ -1,5 +1,5 @@
 // Two real WebSocket clients: join, shoot, all nine holes, reconnect, rematch.
-const assert=require("assert"), {spawn}=require("child_process"), path=require("path"), WebSocket=require("ws");
+const assert=require("assert"), {spawn}=require("child_process"), path=require("path"), WebSocket=require("./ws-index.cjs");
 const PORT=8137;
 const server=spawn(process.execPath,[path.join(__dirname,"server.js")],{env:{...process.env,HOST:"127.0.0.1",PORT,HOLE_MS:"1350",COUNT_MS:"100",BREAK_MS:"100"}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
