@@ -17,7 +17,7 @@ const tours12=(()=>{
  const root=host.attachShadow({mode:"open"});
  root.append(document.getElementById("tourTemplate").content.cloneNode(true));
  const $=s=>root.querySelector(s),main=$("main"),stage=$(".stage"),rail=$(".window");
- $(".logo").src=document.querySelector("#wordmark img").src;
+ $(".logo").src=document.querySelector("#hub .logo").src;
  const names=["Rookie","Amateur","Professional","Elite","Championship"];
 const images=["art-0.jpg","art-1.jpg","art-2.jpg","art-3.jpg","cave960.webp"];
 const colors=[
@@ -145,6 +145,6 @@ function go(num,initial=false){
 const originalLoad12=load;
 load=function(){
  originalLoad12();side11=brake11=0;
- const next=daily?.list[daily.index+1]||(!singleHole&&H<8?[COURSE,H+1]:null);
+ const next=(!singleHole&&H<8?[COURSE,H+1]:null);
  if(next) setTimeout(()=>{if(state!=="menu"){loadTrack11(next[0]);const img=new Image();img.src="art-"+next[0]+".jpg"}},500)
 };

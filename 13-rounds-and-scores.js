@@ -6,11 +6,11 @@ function begin(first = 0, single = false) {
   strokeLimit=DEFAULT_LIMIT;
   began = true;
   P.forEach(p=>disposeTree(p.g));
-  P = setupList.map((p,i) => ({...p, col: COL[i], sc: [], outcomes:[], th: 0, g: ball(COL[i]), h: 0, x: 0, z: 0, st: 0, done: false}));
+  P = [{...setupList[0], col: COL[0], sc: [], outcomes:[], th: 0, g: ball(COL[0]), h: 0, x: 0, z: 0, st: 0, done: false}];
   H = first;
   $("setup").hidden = true;
   $("hud").hidden = $("ctl").hidden = false;
-  $("lb").hidden=P.length===1;
+  $("lb").hidden=true;
   load();
 }
 function load() {
@@ -50,22 +50,21 @@ function ang(p){
 const dist = (p) => Math.hypot(hole.cup.x - p.x, hole.cup.z - p.z);
 function nextTurn() {
   if(!net.on&&state==="roll"&&P.length===1&&P[0].st)captureFrame(P[0]);
-  const w = P.filter((p) => !p.done);
-  if (!w.length) return endHole();
-  turn = P.indexOf(w.sort((a, b) => dist(b) - dist(a))[0]);
+  if (P[0].done) return endHole();
+  turn=0;
   aim = ang(P[turn]);
   state = "aim";
   pw = 0;
   charging = false;
   if((hole.fork||hole.tip) && !P[turn].st && P.length===1) toast(hole.fork?.tip||hole.tip,2600);
-  else toast(P.length > 1 ? P[turn].name + "’s shot" : "Hole " + (H+1) + " · " + hole.name, 1300);
+  else toast("Hole " + (H+1) + " · " + hole.name, 1300);
   hud();
 }
 function hud() {
   const p = P[turn];
   $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong style="color:${p.col}">${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
   const surface=surf(p);
-  $("conditions").textContent=(daily?"Daily "+(daily.index+1)+"/3 · ":"")+`${COURSES[COURSE].name} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
+  $("conditions").textContent=`${COURSES[COURSE].name} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
   if(!net.on) liveBoard(P.map(q=>({name:q.name,sc:q.sc,st:q.st,done:q.done,outcome:q.outcome,me:q===p})));
 }
 const rel = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "E");
@@ -132,7 +131,7 @@ function restartHole(){
   load();
 }
 function scores(auto) {
-  if(daily&&auto)return dailyPanel();
+
   const last = singleHole || H >= N - 1;
   const full=firstHole===0&&!singleHole&&last;
   const best=ls(scoreKey(COURSE,H),null);

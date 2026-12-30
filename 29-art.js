@@ -154,11 +154,24 @@ function menuScene(dt){
   menuFrame+=dt;
   if(menuFrame<1/30&&menuElapsed)return;
   menuElapsed+=SET.calm?0:menuFrame;clock+=menuFrame;menuFrame=0;
-  const sway=.12*Math.sin(menuElapsed*.25);
-  camera.position.set(-.21+sway,.57+sway*.26,.98);
-  camera.lookAt(.09, .33,-2.1);
-  const shift=0;
-  camera.setViewOffset(innerWidth,innerHeight,-innerWidth*shift,0,innerWidth,innerHeight);
+  const w=innerWidth,h=innerHeight,aspect=w/h;
+  const sidebar=!$("hub").hidden&&$("careerTours").hidden;
+  const tall=aspect<=1.1;
+  const sway=(sidebar ? .045 : .12)*Math.sin(menuElapsed*.25);
+  const scale=sidebar&&!tall?1.55:1;
+  titleBall.scale.setScalar(scale);titleBall.position.y=BALL*scale;
+  const zoom=camera.zoom;
+  if(sidebar){
+    // Keep the flag above the buttons in portrait and beside the sidebar in landscape.
+    camera.zoom=tall ? .74 : Math.min(1,1.95/aspect);
+    camera.position.set(-.25+sway,.54+sway*.26,1.05);
+    camera.lookAt(.09,.29,-2.1);
+    camera.setViewOffset(w,h,-w*(tall ? .065 : .2),h*(tall ? .012 : .04),w,h);
+  }else{
+    camera.position.set(-.21+sway,.57+sway*.26,.98);
+    camera.lookAt(.09,.33,-2.1);
+    camera.setViewOffset(w,h,0,0,w,h);
+  }
   titleBall.children[0].rotation.set(-.09,menuElapsed*.15,.48);
-  animateCavern();renderer.render(scene,camera);camera.clearViewOffset();
+  animateCavern();renderer.render(scene,camera);camera.zoom=zoom;camera.clearViewOffset();
 }

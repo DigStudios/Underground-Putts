@@ -1,5 +1,5 @@
 let side11=0,brake11=0;
-function spin11(){return net.on||daily||rules11==="champion"?[0,0]:[side11,brake11]}
+function spin11(){return net.on||rules11==="champion"?[0,0]:[side11,brake11]}
 const fire11=release;
 release=function(){
  const p=P[turn];
@@ -7,7 +7,7 @@ release=function(){
  fire11()
 };
 function spinMenu11(){
- if(daily||rules11==="champion")return;
+ if(rules11==="champion")return;
  $("resume").insertAdjacentHTML("afterend",'<div class="shot11"><label>Side spin <input id="side11" type="range" min="-100" max="100" value="'+Math.round(side11*100)+'"></label><label>Backspin <input id="brake11" type="range" min="0" max="100" value="'+Math.round(brake11*100)+'"></label><button id="reset11">Neutral</button></div>');
  $("side11").oninput=e=>side11=+e.target.value/100;
  $("brake11").oninput=e=>brake11=+e.target.value/100;

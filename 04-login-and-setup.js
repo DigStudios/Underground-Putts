@@ -1,5 +1,5 @@
 // 04-login-and-setup.js - Main menu with a tappable map of every hole
-let sharedDevice=false, picked=0, chosen=0;
+let picked=0, chosen=0;
 $("course").onchange=()=>{chosen=+$("course").value;picked=0;showSetup();practiceView(true);};
 function hazardTransform(o,time){
   const angle=o.k==="R"?rotorAngle(o,time):Math.atan2(o.rz,o.rx);
@@ -59,12 +59,12 @@ function pick(i){
   [...$("holes").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
 }
 function practiceView(on) {
-  $("mainMenu").hidden = on; $("practiceView").hidden = !on;
+  $("hub").hidden = on; $("practiceCard").hidden=!on; $("practiceView").hidden = !on;
 }
 
 $("back").onclick = () => practiceView(false);
 function showSetup() {
-  rules11="classic";daily=null;refreshHome();$("toast").style.opacity=0;
+  rules11="classic";$("toast").style.opacity=0;
   practiceView(false);
   state = "menu"; began = false;
   setCourse(chosen);
@@ -74,26 +74,12 @@ function showSetup() {
   $("holes").innerHTML=HOLES.map((h,i)=>`<button aria-label="Hole ${i+1}, ${h.name}">${holeMap(i)}<span>${i+1}</span><i class="medal ${medal(ls(scoreKey(COURSE,i),0),h.par)}"></i></button>`).join("");
   [...$("holes").children].forEach((b,i)=>b.onclick=()=>pick(i));
   pick(picked);
-  $("friends").hidden=$("soloOnly").hidden=!sharedDevice;
-  $("daily").hidden=sharedDevice;
-  $("roster").textContent=setupList.length+" / 6 players · "+(setupList.length<2?"Add a friend to start":"Edit players");
-  $("start").disabled=$("single").disabled=sharedDevice&&setupList.length<2;
-  $("ga").disabled=setupList.length>=6;
-  $("plist").innerHTML = setupList.slice(1).map((p,i)=>`<div class="pl"><span style="color:${COL[i+1]}">● ${esc(p.name)}</span> <button data-remove="${i+1}">Remove</button></div>`).join("");
-  $("plist").querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{
-    setupList.splice(+button.dataset.remove,1);
-    showSetup();
-    practiceView(true);
-  });
+
 }
 function takeName(){
   const n=$("un").value.trim().slice(0,14) || "Golfer";
   sv("bg_name",n); me=n;
-  setupList=[{name:n},...setupList.slice(1)];
+  setupList=[{name:n}];
 }
-$("ga").onclick = () => {
-  const n = $("gn").value.trim();
-  if (n && setupList.length < 6) { takeName(); setupList.push({ name: n }); $("friends").open=false; $("gn").value = ""; showSetup(); practiceView(true); }
-};
 $("single").onclick=()=>{takeName();N=HOLES.length;begin(picked,true);};
 $("start").onclick = () => { takeName(); N = HOLES.length; begin(picked); };

@@ -58,7 +58,7 @@ async function touch(type,points){
  await check('!!titleWorld');
 
  console.log("Load event ms",await evaluate('performance.getEntriesByType("navigation")[0].loadEventEnd'));
- await click('#local');await click('#soloOnly');await click("#single");
+ await click('#guide10');await click('#practice12');await click("#single");
  await evaluate("intro=0;true");
  for(const quality of ["low","medium","high","ultra","auto"]){
    console.log(quality,await evaluate(`(async()=>{
@@ -74,9 +74,8 @@ async function touch(type,points){
  await evaluate('SET.assist="assist";SET.left=false;SET.palette="normal";applySettings();true');
  await click("#plan");await touch("touchStart",[[1,300,180]]);await touch("touchStart",[[1,300,180],[2,480,180]]);await touch("touchMove",[[1,230,180],[2,560,180]]);await touch("touchEnd",[]);
  assert.ok(await evaluate('$("planMap").viewBox.baseVal.width<14'));await click("#x");
- await evaluate('showSetup();$("local").click();for(let i=0;i<5;i++){$("gn").value="Guest"+i;$("ga").click()}$("single").click();true');
- assert.ok(await evaluate('P.length===6&&new Set(P.map(p=>p.col)).size===6'));console.log("Pro map, left controls, pinch zoom and six players passed");
- await evaluate('showSetup();$("local").click();$("soloOnly").click();$("single").click();true');
+ await evaluate('showSetup();openPractice();$("single").click();true');
+ assert.ok(await evaluate('P.length===1'));console.log("Pro map, left controls, pinch zoom and solo practice passed");
  const memory=await evaluate(`(async()=>{
    let m=[],times=[];
    for(let r=0;r<28;r++)for(let i=0;i<36;i++){

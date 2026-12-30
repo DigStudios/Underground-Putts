@@ -56,27 +56,34 @@ async function touch(type,points){
  await cmd('Page.navigate',{url:require('url').pathToFileURL(path.join(folder,'index.html')).href});
  await check('document.querySelectorAll("#holes button").length===9');
  await check('!!titleWorld');
- for(const k of ["career","tournaments","shop"]){await click("#"+k);await sleep(400);assert.ok(await evaluate('state==="menu"&&!$("panel").hidden&&$("pc").querySelector("h2").textContent==="Opening Soon"'));if(k==="shop")await shot("locked");await click("#x")}
- console.log("All three locked tabs passed");
+ for(const k of ["tournaments","shop"]){await click("#"+k);await sleep(400);assert.ok(await evaluate('state==="menu"&&!$("panel").hidden&&$("pc").querySelector("h2").textContent==="Opening Soon"'));if(k==="shop")await shot("locked");await click("#x")}
+ await click("#career");
+ await check('!$("careerTours").hidden');
+ assert.equal(await evaluate('$("careerTours").shadowRoot.querySelectorAll(".card").length'),5);
+ for(let i=0;i<5;i++){
+   await evaluate('$("careerTours").shadowRoot.querySelectorAll(".card")['+i+'].click();true');
+   await check('state==="menu"&&!$("panel").hidden&&$("pc").querySelector("h2").textContent==="Opening Soon"');
+   await click("#x");
+ }
+ await evaluate('$("careerTours").shadowRoot.querySelector(".back").click();true');
+ console.log("All five locked tours, Shop and Tournaments passed");
  await click("#guide10");await evaluate('$("demo").value=50;$("demo").dispatchEvent(new Event("input"));true');await click("#learnNext");await click("#x");await sleep(500);await shot("menu");
  for(const [width,height] of [[667,375],[740,360],[844,390]]){
    await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(220);
    assert.ok(await evaluate('document.querySelector("#set").getBoundingClientRect().bottom<innerHeight'));
-   await click('#local');await click('#soloOnly');await sleep(450);
+   await click('#guide10');await click('#practice12');await sleep(450);
    assert.ok(await evaluate('document.querySelector("#single").getBoundingClientRect().bottom<innerHeight'));
    if(width===844)await shot('practice');
    await click('#back');
  }
  console.log('Landscape menu and practice actions fit all three browser viewports');
- await click('#local');assert.equal(await evaluate('$("start").disabled'),true);
- await evaluate('$("gn").value="Sam"');await click('#ga');await click('#single');
- assert.ok(await evaluate('P.length===2&&P[0].g.children[0].material.color.getHex()!==P[1].g.children[0].material.color.getHex()'));
- await click('#mn');await click('#exitMatch');
+ assert.ok(await evaluate('!document.querySelector("#local,#today,#daily,#soloOnly,#friends")'));
+ assert.deepEqual(await evaluate('[...document.querySelectorAll("#hub button")].map(b=>b.id)'),["career","playOnline","tournaments","shop","guide10","set"]);
  await evaluate('sv("up7.best.0.0",1);sv("up7.ghost.0.0",[{frames:[[0,0,0,0],[1,0,0,0]]}]);true');
- await click('#local');await click('#soloOnly');await click('#single');
+ await click('#guide10');await click('#practice12');await click('#single');
  assert.ok(await evaluate('P.length===1&&!comparison&&!ls(scoreKey(0,0),null)&&ls("up7.best.0.0",null)===1'));
- console.log("Shared round, solo reset and old save isolation passed");
+ console.log("Solo practice and old save isolation passed");
  await evaluate('intro=0');
  for(const delay of [0,30,60,100]){
    const ok=await evaluate(`(async()=>{
@@ -222,48 +229,20 @@ async function touch(type,points){
  })()`);
  assert.equal(seen.length,36);assert.equal(seen.reduce((n,r)=>n+r[2],0),8);
  console.log('36 scenes rendered, eight carts. Peak draw calls on sampled frames',Math.max(...seen.map(x=>x[3])));
- await evaluate('showSetup();true');await click('#today');
- await check('daily?.index===0&&P.length===1');
- const key=await evaluate('daily.day');
- // Replay physics solutions on today's holes. Set time explicitly to test
- // deterministic scoring without relying on host frame speed or timezone.
- const routes=JSON.parse(fs.readFileSync('route-test.js','utf8').split("const routes=")[1].split(";")[0]);
- let total=0;
- for(let j=0;j<3;j++){
-    const pair=await evaluate('daily.list[daily.index]');
-    const shots=routes.find(([c,i])=>c===pair[0]&&i===pair[1])[2];
-    const score=await evaluate(`(()=>{
-      intro=obsNow=0;
-      for(const [a,b] of ${JSON.stringify(shots)}){
-        aim=a;pw=b;charging=true;release();
-        for(let t=0;t<20000&&state==="roll";t++){
-          obsNow+=STEP;
-          if(t%36===35)captureFrame(P[0]);
-          physics(STEP);
-        }
-      }
-      return P[0].sc[H];
-    })()`);
-    assert.equal(score,shots.length);total+=score;
-    await check('!$("panel").hidden&&!!$("dayNext")');
-    if(j!==2)await click('#dayNext');
- }
- assert.equal(await evaluate('ls(recordPrefix+"daily.'+key+'",null)'),total);
- await sleep(500);await shot('daily');await click('#dayHome');
- await check('state==="menu"&&!daily');
+ await evaluate('showSetup();true');await check('state==="menu"&&!$("hub").hidden');
  assert.ok(await evaluate('!document.querySelector("#player10,.club,.gear,[data-tour]")&&!/clubhouse|gems|mastery|achievements|recent rounds/i.test(document.body.innerText)'));
  await evaluate('window.beforeReload=true');await cmd('Page.reload');await sleep(800);
  await check('!window.beforeReload&&document.querySelectorAll("#holes button").length===9');
- assert.equal(await evaluate('ls(recordPrefix+"daily.'+key+'",null)'),total);
+
  assert.equal(await evaluate("SET.control"),"pull");
  assert.ok(await evaluate('ls("up7.best.0.0",null)===1'));
  for(const [width,height] of [[568,320],[390,844],[1280,720],[844,390]]){
    await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(450);
-   assert.ok(await evaluate('["career","local","playOnline","today","set","tournaments","shop"].every(id=>{const r=$(id).getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight})'));
+   assert.ok(await evaluate('["career","playOnline","tournaments","shop","guide10","set"].every(id=>{const r=$(id).getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight})'));
    await shot("screen"+width);
  }
- console.log("Map staging, live touch, full daily run, reload, legacy save retention and viewports passed");
+ console.log("Map staging, live touch, sidebar, reload, legacy save retention and viewports passed");
  await cmd('Page.navigate',{url:'http://127.0.0.1:8345/'});
  await check('location.protocol==="http:"&&document.querySelectorAll("#holes button").length===9');
  await check("navigator.serviceWorker.controller!==null");await check("document.getElementById('loading10')===null");
@@ -271,7 +250,7 @@ async function touch(type,points){
  assert.ok(cached>=40);console.log("Offline app cached",cached,"assets");
  await cmd("Network.enable");await cmd("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  await evaluate('window.loaded10=true');await cmd("Page.reload");await sleep(1000);await check("!window.loaded10&&document.querySelectorAll('#holes button').length===9");
- await click('#local');await click('#soloOnly');await click('#single');await check('state==="aim"');await click('#mn');await click('#exitMatch');
+ await click('#guide10');await click('#practice12');await click('#single');await check('state==="aim"');await click('#mn');await click('#exitMatch');
  await cmd("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  console.log("Offline reload and course launch passed");
  await click('#playOnline');await evaluate("profile11();true");await click('#send11');await check('$("syncState").textContent.includes("saved")');await click('[data-a=home]');await click('#boards10');await check('$("scores10").textContent.includes("No qualifying")');await click('[data-a=home]');await click('[data-a=priv]');await check('!!document.getElementById("cs")');await check('!!$("ruleMode")');

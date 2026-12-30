@@ -1,40 +1,9 @@
 // V10 solo play. Capture samples after fixed physics steps. Playback is
 // read-only and runs on its own clock, including the original cart phase.
-let daily=null, recording=[], comparison=null, ghostMesh=null, playback=null;
-function dailyList(date){
-  const day=Math.floor(Date.parse(date+"T00:00:00Z")/86400000);
-  return [0,1,2].map((j)=>[(day+j)%4,3*j+Math.floor(day/Math.pow(3,j))%3]);
-}
+let recording=[], comparison=null, ghostMesh=null, playback=null;
 let golferSlot=0,recordPrefix="up12.practice.";
 function scoreKey(c,i){return recordPrefix+"best."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
-function refreshHome(){
-  const day=new Date().toISOString().slice(0,10),recent=ls(recordPrefix+"daily."+day,null);
-  $("todayBest").textContent=$("dailyLabel").textContent=recent?"Best "+recent+" shots":"3 holes · Solo";
-}
-function startDay(day=new Date().toISOString().slice(0,10)){
-  takeName();
-  daily={day,list:dailyList(day),index:0,scores:[]};
-  playDay();
-}
-function playDay(){
-  const [course,i]=daily.list[daily.index];setCourse(course);
-  N=9;$("panel").hidden=true;
-  const local=setupList;setupList=local.slice(0,1);begin(i,true);setupList=local;
-}
-$("daily").onclick=()=>startDay();
-function dailyPanel(){
-  const d=daily, last=d.index===2, total=d.scores.reduce((s,n)=>s+n,0);
-  const best=ls(recordPrefix+"daily."+d.day,Infinity);
-  const rows=d.list.map(([c,i],j)=>{
-    const h=COURSES[c].holes[i];
-    return '<tr><th>'+h.name+'</th><td>Par '+h.par+'</td><td>'+(d.scores[j]??'—')+'</td></tr>';
-  }).join("");
-  panel('<h2>'+(last?"Daily complete":"Daily descent · "+(d.index+1)+"/3")+'</h2><table>'+rows+'</table><p>'+total+' shots'+(last?' · Best '+best:'')+'</p>'+
-    '<button class="go" id="dayNext">'+(last?"Try again":"Next hole")+'</button><button id="dayHome">Back to menu</button>');
-  $("dayNext").onclick=()=>{if(last)startDay();else{d.index++;playDay();}};
-  $("dayHome").onclick=()=>{$("panel").hidden=true;showSetup();};
-}
 function ghostKey(){return recordPrefix+"ghost."+COURSE+"."+H;}
 function resetRecording(){
   recording=[];comparison=null;playback=null;
@@ -64,13 +33,7 @@ function saveRun(){
   const p=P[0];
   if(net.on||P.length!==1)return;
   if(p.outcome==="holed"&&recording.length===p.st&&p.st<=(comparison?.length??Infinity))sv(ghostKey(),recording);
-  if(daily){
-    daily.scores[daily.index]=p.sc[H];
-    if(daily.index===2){
-      const key=recordPrefix+"daily."+daily.day;
-      sv(key,Math.min(ls(key,Infinity),daily.scores.reduce((a,b)=>a+b,0)));
-    }
-  }
+
 }
 // Discontinuous resets and rifts must never interpolate across solid rock.
 function readFrame(s,elapsed){

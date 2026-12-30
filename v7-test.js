@@ -1,4 +1,4 @@
-const assert=require("node:assert/strict"),vm=require('node:vm'),fs=require('node:fs');
+const assert=require("node:assert/strict");
 const sim=require('./sim')();
 const portal=[-.24561968868008774,.22575026402715695,-.20951128362936694,-.1349649922026324];
 const ramp=[0,0,-.1729039963822928,.024];
@@ -41,12 +41,3 @@ for(let c=0;c<4;c++){
   }
   console.log('Course',c+1,'portal and outside route, spring, airborne shot and timing passed.');
 }
-const code=fs.readFileSync("28-replay.js","utf8");
-const daily=vm.runInNewContext(code.slice(code.indexOf("function dailyList"),code.indexOf("let golferSlot"))+";dailyList");
-for(let i=0;i<365;i++){
-  const day=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10), list=daily(day);
-  assert.deepEqual(list,daily(day));
-  assert.equal(new Set(list.map(p=>p[0])).size,3);
-  list.forEach(([c,h],j)=>assert.ok(c>=0&&c<4&&Math.floor(h/3)===j));
-}
-console.log('365 daily selections checked.');
