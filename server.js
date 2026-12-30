@@ -2,7 +2,13 @@
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { WebSocketServer } = require("./ws-index.cjs");
 const sim = require("./sim");
-const league=require("./league.cjs");
+const turso=require("./turso.cjs");
+const settings=turso.config();
+const cloud=settings?turso.open(settings):null;
+// In cloud mode the local module is used only for the shared payout calculation.
+if(cloud)process.env.PUTT_DB=":memory:";
+const league=require("./league.cjs"), storage=cloud||league;
+let pendingSaves=0;
 const ROOT = fs.existsSync(path.join(__dirname,"index.html")) ? __dirname : path.join(__dirname,"..");
 const MAX = 12, rooms = new Map();
 const HOLE_MS = +process.env.HOLE_MS || 120000, COUNT_MS = +process.env.COUNT_MS || 3000, BREAK_MS = +process.env.BREAK_MS || 6000;
@@ -10,6 +16,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 const web = http.createServer((req, res) => {
   let u = req.url.split("?")[0];
+  if (u === "/health/storage"){
+    const status=cloud?cloud.status():{storage:"local",connected:true};
+    res.writeHead(status.connected?200:503,{"Content-Type":"application/json","Cache-Control":"no-store"});
+    return res.end(JSON.stringify({...status,pendingSaves}));
+  }
   if (u == "/health") return res.end("ok");
   if (u == "/") u = "/index.html";
   if (!/^\/(index\.html|sw\.js|game\.webmanifest|cave(?:960|1672)\.webp|icon(?:192|512)\.png|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
@@ -22,7 +33,7 @@ const all = (r, m) => r.players.forEach((p) => send(p, m));
 function info(r) {
   // A room can survive a brief interval with everyone offline.
   if (!r.players.get(r.host)?.ws) r.host = [...r.players.values()].find(p => p.ws)?.id || r.host;
-  all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase,
+  all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase, podium:r.phase==="end"?r.podium:undefined,
   players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
 }
 const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
@@ -51,10 +62,48 @@ function finishHole(r) {
     if(r.set.mode==="cup"){
       for(const p of r.players.values())p.series=(p.series||0)+p.sc.reduce((a,b)=>a+b,0);
     }
+    if(cloud){
+      const podium=league.podium(r,false);
+      const entries=cloud.snapshot(r,podium);
+      r.phase="saving";
+      info(r);
+      void persistMatch(r,podium,entries);
+      return;
+    }
     league.record(r);
+    r.podium=league.podium(r);
+    for(const row of r.podium){
+      if(!row.coins)continue;
+      const player=r.players.get(row.id);
+      send(player,{t:"balance",coins:league.balance(player.account)});
+    }
   }
   r.next = Date.now() + BREAK_MS;
   info(r); all(r, { t: "result", H: r.H, last });
+}
+// Freeze the match before starting any network I/O. Other rooms keep ticking.
+async function persistMatch(r,podium,entries){
+  pendingSaves++;
+  let delay=1500;
+  for(;;){
+    try{await cloud.write(entries);break}
+    catch{
+      console.warn("Turso save pending. Retrying the same match.");
+      all(r,{t:"error",text:"Connection interrupted. Still saving results…"});
+      await new Promise(resolve=>setTimeout(resolve,delay));
+      delay=Math.min(60000,delay*2);
+    }
+  }
+  pendingSaves--;
+  r.podium=podium;
+  // A failed wallet refresh cannot undo or replay the already confirmed credits.
+  const winners=podium.filter(row=>row.coins).map(row=>r.players.get(row.id)).filter(Boolean);
+  await Promise.all(winners.map(async player=>{
+    try{send(player,{t:"balance",coins:await cloud.balance(player.account)})}
+    catch{send(player,{t:"error",text:"Coins saved. Open Online again to refresh the balance."})}
+  }));
+  r.phase="end";
+  info(r);all(r,{t:"result",H:r.H,last:true});
 }
 // Equal-mass sphere contacts. Resolve penetration separately from the
 // normal impulse so repeated ticks don't add energy to separating balls.
@@ -140,43 +189,63 @@ wss.on("connection", (ws) => {
   const err = (text, gone) => ws.readyState == 1 && ws.send(JSON.stringify({ t: "error", text, gone }));
   const enter = (room, name) => {
     r = room;
-    p = { tag,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
+    p = { tag,account,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: true, moving: false, shot: { x: 0, z: 0 } });
     r.players.set(p.id, p);
     r.host = r.host || p.id;
     send(p, { t: "joined", id: p.id, token: p.token, code: r.code });
     info(r);
   };
-  ws.on("message", (raw) => {
+  // Keep each socket's actions ordered across asynchronous database requests.
+  // Heartbeats are independent of database latency.
+  let chain=Promise.resolve(),queued=0;
+  ws.on("message", raw=>{
     let m;
-    try { m = JSON.parse(raw); } catch (e) { return; }
+    try{m=JSON.parse(raw)}catch{return}
+    if(!m||typeof m!=="object")return;
+    if(m.t==="ping")return ws.send(JSON.stringify({t:"pong",now:Date.now(),sent:m.sent}));
+    if(queued>=64)return ws.close(1008,"Too many pending requests");
+    queued++;
+    chain=chain.then(()=>handle(m)).catch(()=>{
+      if(ws.readyState===1)err("Cloud storage unavailable. Please try again.");
+    }).finally(()=>queued--);
+  });
+  async function handle(m){
+    if(ws.readyState!==1)return;
+
     if (!m || (p && p.ws !== ws)) return;
     if(m.t==="identity"&&!p&&typeof m.key==="string"&&/^[a-f0-9]{48}$/.test(m.key)){
       account=crypto.createHash("sha256").update(m.key).digest("hex");tag=account.slice(0,12);return;
     }
+    if(!p&&account&&m.t==="balance")return ws.send(JSON.stringify({t:"balance",coins:await storage.balance(account)}));
     if(!p&&account&&m.t==="profile"){
       if(m.action==="store"&&typeof m.data==="string"&&m.data.length<=80000){
         if(Date.now()-lastSave<3000)return err("Please wait before saving again");
-        lastSave=Date.now();league.store(account,m.data);
+        lastSave=Date.now();await storage.store(account,m.data);
         return ws.send(JSON.stringify({t:"saved11"}))
       }
-      if(m.action==="load")return ws.send(JSON.stringify({t:"profile11",data:league.retrieve(account)||null}));
+      if(m.action==="load"){
+        const profile=cloud?await cloud.profile(account):{coins:league.balance(account),data:league.retrieve(account)||null};
+        return ws.send(JSON.stringify({t:"profile11",...profile}));
+      }
       return
     }
     if(m.t==="standings"){
       if(!Number.isInteger(m.course)||m.course<0||m.course>3||!["ranked","cup"].includes(m.mode))return;
       const tags=Array.isArray(m.friends)?m.friends.slice(0,35):null;
-      const rows=league.board(m.course,m.mode,!!m.season).filter(x=>!tags||x.player===tag||tags.includes(x.player)).slice(0,50);
-      return ws.send(JSON.stringify({t:"standings",rows,tag,division:league.division(tag)}))
+      const [scores,division]=await Promise.all([storage.board(m.course,m.mode,!!m.season),storage.division(tag)]);
+      const rows=scores.filter(x=>!tags||x.player===tag||tags.includes(x.player)).slice(0,50);
+      return ws.send(JSON.stringify({t:"standings",rows,tag,division}))
     }
     if(p&&m.t==="emote"&&Number.isInteger(m.index)&&m.index>=0&&m.index<6&&Date.now()-(p.lastEmote||0)>2200){
       p.lastEmote=Date.now();all(r,{t:"emote",name:p.name,index:m.index});return;
     }
-    if (m.t == "ping") return ws.send(JSON.stringify({t:"pong",now:Date.now(),sent:m.sent}));
     if (m.t == "list") return ws.send(JSON.stringify({ t: "list", rooms: [...rooms.values()].filter((q) => q.public && q.phase == "lobby" && q.players.size < MAX)
       .map((q) => ({ code: q.code, n: q.players.size, mode:q.set.mode,host: q.players.get(q.host).name })) }));
+    let matchedDivision;
     if(!r&&m.t==="match11"){
-      const div=league.division(tag);
+      const div=matchedDivision=await storage.division(tag);
+      if(ws.readyState!==1)return;
       const lobby=[...rooms.values()].filter(q=>q.match&&q.phase==="lobby"&&q.players.size<4&&Math.abs(q.div-div)<=1&&![...q.players.values()].some(x=>x.tag===tag)).sort((a,b)=>Math.abs(a.div-div)-Math.abs(b.div-div))[0];
       if(lobby)return enter(lobby,m.name);
       m={t:"create",name:m.name,match:true,public:false}
@@ -186,7 +255,7 @@ wss.on("connection", (ws) => {
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
       const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:8, seconds:120 }, sim: sim(), ticks: 0 };
-      if(m.match){room.match=true;room.div=league.division(tag);room.set.mode="ranked";room.set.collide=false;room.set.course=new Date().getUTCMonth()%4}
+      if(matchedDivision!==undefined){room.match=true;room.div=matchedDivision;room.set.mode="ranked";room.set.collide=false;room.set.course=new Date().getUTCMonth()%4}
       rooms.set(code, room);
       return enter(room, m.name);
     }
@@ -205,7 +274,12 @@ wss.on("connection", (ws) => {
         return;
       }
       if (q.phase != "lobby") return err("That match has already started");
-      if(q.match&&(q.players.size>=4||Math.abs(q.div-league.division(tag))>1))return err("Outside match bracket");
+      if(q.match){
+        const div=await storage.division(tag);
+        if(ws.readyState!==1)return;
+        if(rooms.get(q.code)!==q||q.phase!=="lobby")return err("Room no longer open");
+        if(q.players.size>=4||Math.abs(q.div-div)>1)return err("Outside match bracket");
+      }
       if (q.players.size >= MAX) return err("Room is full");
       return enter(q, m.name);
     }
@@ -238,6 +312,11 @@ wss.on("connection", (ws) => {
         else {r.leg=2;r.set.course=r.set.second??(r.set.course+1)%4}
         r.set.leg=r.leg;
       }else r.set.leg=0;
+      if(r.set.leg!==2){
+        r.coinEvent=crypto.randomUUID();
+        r.players.forEach(x=>x.firstComplete=false);
+      }
+      r.podium=null;
       r.round = (r.round || 0) + 1;
       r.seed = 0;
       r.players.forEach((x) => { x.sc = []; x.outcomes=[]; x.ready=false; });
@@ -245,7 +324,7 @@ wss.on("connection", (ws) => {
     } else if (m.t == "lobby" && host && r.phase == "end") {
       r.phase = "lobby";r.leg=0;r.set.leg=0; r.players.forEach(x=>{x.sc=[];x.outcomes=[];x.ready=false;}); info(r);
     } else if (m.t == "leave") { drop(r, p); r = p = null; }
-  });
+  }
   ws.on("close", () => {
     if (!p || p.ws !== ws) return;
     const room = r, me = p;
@@ -256,4 +335,14 @@ wss.on("connection", (ws) => {
 });
 setInterval(() => wss.clients.forEach((ws) => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); }), 10000);
 module.exports = { collide };
-web.listen(process.env.PORT || 8080, process.env.HOST || "0.0.0.0", () => console.log("Golf server on http://" + web.address().address + ":" + web.address().port));
+async function start(){
+  if(cloud){
+    await cloud.ready();
+    console.log("Turso connected. V12 cloud storage ready.");
+  }
+  web.listen(process.env.PORT || 8080, process.env.HOST || "0.0.0.0", () => console.log("Golf server on http://" + web.address().address + ":" + web.address().port));
+}
+start().catch(error=>{
+  console.error("Storage setup failed.",error.message);
+  process.exit(1);
+});

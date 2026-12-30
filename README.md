@@ -1,4 +1,8 @@
-# Underground Putt V12
+# Underground Putt V12 for GitHub
+
+**Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
+
+Extract the ZIP and upload all 46 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 Open index.html after extraction. Career opens five locked tours. Online supports up to 12 players. Tournaments and Shop show Opening Soon. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
 
@@ -8,15 +12,21 @@ Drag to turn. Hold and release to shoot, or select Pull. Slide up to cancel a ho
 
 Use the pause menu for side spin and backspin. Spin resets each hole and is off in online games. Settings includes a one-hand aim wheel, button placement, opacity, zoom gestures, camera speed, vibration, contrast, palettes, reduced motion and audio levels. Standard gamepads use the left stick to aim, A to hold, B to cancel and Start to pause. In menus use D-pad up/down for focus, left/right to adjust values and A to select. Text entry needs a keyboard or touch input.
 
+## Podium coins
+
+Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play pay nothing. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
+
+The name bar shows the last balance confirmed by the server. Opening Online refreshes it. Each credit belongs to the server account associated with your golfer key. Uploading a profile cannot change it. Save your private golfer key using Online → Sync golfer → Show my key. The key can restore a wallet even when you have never uploaded scores. Store it privately. The Shop remains locked.
+
 ## Online and backups
 
 Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
 
-Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name and best scores. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. Free hosting may lose progress on restart.
+Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name and best scores. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. With Turso enabled, profiles, results, divisions and coin awards are stored remotely.
 
 ## GitHub and Render
 
-Upload all of these extracted files together at the repository root. Keep index.html, server.js, league.cjs, prepare.cjs and the ws-*.cjs files side by side. Do not commit a ZIP or private SQLite files.
+Do not commit a ZIP or private SQLite files.
 
 Use a Render **Web Service** with the Node runtime. Select the branch containing these files. Leave Root Directory blank if they are at the repository root. Set NODE_VERSION to 26.15.1.
 
@@ -24,9 +34,26 @@ Use a Render **Web Service** with the Node runtime. Select the branch containing
 - Start command — `node server.js`
 - Health check — `/health`
 
-Replace the existing commands in Settings if you already have a service. Clear build cache and deploy. Open /health for an ok response, then open / and test a private room with a second browser. The process uses Render's PORT automatically.
+Use the commands above with your existing service. Deploy after confirming any required backups and saving the two environment variables. Open /health for an ok response, then open / and test a private room with a second browser. The process uses Render's PORT automatically.
 
-All required ws 8.18.3 sources ship under flat names with local imports. The MIT license is in WS-LICENSE.txt. No npm download is needed. The build validates the game, WebSockets and SQLite in memory. Use npm test for 13 suites. Additional commands include npm run test:stress, npm run test:endurance, npm run test:search and npm run test:browser. Browser tests use Windows Edge by default. Override BROWSER for Chrome. After physics edits rebuild with node build-preview.cjs and then node build-offline.cjs. Rebuild offline files after any client changes.
+All required ws 8.18.3 sources ship under flat names with local imports. License notices are in ASSETS.md. No npm download is needed. Run `node prepare.cjs` to check the upload. The game scripts are embedded in index.html in their original order. The server reads the same physics from those scripts. Keep the data-source attributes intact. Run `node build-offline.cjs` after editing the game and upload the updated sw.js too. Use the full source archive for development and regression testing.
 
-Use one instance. Its rooms end on restart. Free ephemeral storage can lose standings on deploy or restart. For durable standings attach persistent storage and set PUTT_DB to a file on that disk.
+## Turso cloud storage
+
+Use a single Render instance. Games in progress still end if it restarts. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the web service's Environment page before deploying. Copy the database URL exactly (libsql://, turso:// or https:// with your .turso.io host). Use a database token with permission to create tables, read and write. Keep credentials out of GitHub, browser code, chats and screenshots.
+
+On Render, both settings are required. The server verifies the connection and creates up12_profiles and up12_results before accepting players. No package installs or manual SQL are required. A normal local launch without either variable still uses local SQLite. Run node turso.cjs check with both settings in the process environment to initialize and check the database separately.
+
+After deployment open /health/storage. Expect storage "turso", connected true and pendingSaves 0. This shows the last database request status. Use Online → Sync golfer → Upload progress and check for a confirmation. Reopen Online after a restart to verify the same wallet. The service does not send or store raw golfer keys in Turso. Keep a copy of each private key. Local replays, settings and friend lists stay on the device.
+
+A podium is confirmed only after the match write succeeds. The server retries interrupted match saves while it runs. Avoid redeploying when pendingSaves is above zero. If Turso is unavailable, pending writes cannot survive a server restart until they have been confirmed. Monitor your Turso usage and keep database backups.
+
+### Existing SQLite balances
+
+Deploying a new version can erase the old local database on a free Render service. If you already have players, preserve the original putt-v12.sqlite file before redeploying. Use a consistent backup of the database. Do not upload it to GitHub. Run this from a trusted computer with both Turso variables configured and Node 22.13 or newer.
+
+    node turso.cjs import "PATH_TO_BACKUP"
+
+The import reads a trusted V12 SQLite backup, preserves credits and qualifying leaderboard entries, and skips newer cloud profiles. Running the same import again is safe. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
+
 

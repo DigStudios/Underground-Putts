@@ -29,3 +29,59 @@ function record(r){
 }
 module.exports={board,record,store,retrieve,division};
 module.exports.close=()=>db.close();
+
+// Immutable credits. The WebSocket client can request its own total, never set it.
+db.exec(`CREATE TABLE IF NOT EXISTS podium_credits(
+  golfer TEXT NOT NULL, event TEXT NOT NULL, coins INTEGER NOT NULL CHECK(coins BETWEEN 1 AND 25),
+  place INTEGER NOT NULL CHECK(place BETWEEN 1 AND 3), played INTEGER NOT NULL,
+  PRIMARY KEY(golfer,event)
+) WITHOUT ROWID`);
+const totalCoins=db.prepare("SELECT COALESCE(SUM(coins),0) AS coins FROM podium_credits WHERE golfer=?");
+const credit=db.prepare("INSERT INTO podium_credits VALUES(?,?,?,?,?) ON CONFLICT(golfer,event) DO NOTHING");
+function balance(account){return account ? totalCoins.get(account).coins : 0}
+function completed(p){
+  return p.outcomes.length===9 && p.sc.length===9 && p.outcomes.every(o=>o==="holed"||o==="limit");
+}
+function podium(r,writeLocal=true){
+  const cup=r.set.mode==="cup", halfway=cup&&r.leg===1;
+  const players=[...r.players.values()];
+  if(halfway)for(const p of players)p.firstComplete=completed(p);
+  const score=p=>cup?p.series:p.sc.reduce((a,b)=>a+b,0);
+  players.sort((a,b)=>score(a)-score(b));
+  // Keep the result fixed even when a golfer leaves the results screen.
+  const rows=players.map(p=>({id:p.id,name:p.name,score:score(p),place:players.findIndex(q=>score(q)===score(p))+1,coins:0}));
+  if(halfway||(!r.public&&!r.match))return rows;
+  const eligible=p=>p.account&&completed(p)&&(!cup||p.firstComplete);
+  const accounts=new Set(players.filter(eligible).map(p=>p.account));
+  const prizes=[25,15,10].slice(0,Math.max(0,accounts.size-1));
+  if(!prizes.length)return rows;
+  const paid=new Set();
+  if(writeLocal)db.exec("BEGIN IMMEDIATE");
+  try{
+    for(let i=0;i<rows.length;){
+      let end=i+1;
+      while(end<rows.length&&rows[end].score===rows[i].score)end++;
+      if(i>=prizes.length)break;
+      const tied=[];
+      for(let j=i;j<end;j++){
+        const p=players[j];
+        if(!eligible(p)||paid.has(p.account))continue;
+        paid.add(p.account);
+        tied.push(j);
+      }
+      if(tied.length){
+        const share=Math.floor(prizes.slice(i,i+tied.length).reduce((a,b)=>a+b,0)/tied.length);
+        for(const j of tied)if(share){
+          if(writeLocal)credit.run(players[j].account,r.coinEvent,share,rows[j].place,Date.now());
+          rows[j].coins=share;
+        }
+      }
+      i=end;
+    }
+    if(writeLocal)db.exec("COMMIT");
+  }catch(e){if(writeLocal)db.exec("ROLLBACK");throw e}
+  return rows;
+}
+module.exports.podium=podium;
+module.exports.balance=balance;
+
