@@ -36,9 +36,13 @@ db.exec(`CREATE TABLE IF NOT EXISTS podium_credits(
   place INTEGER NOT NULL CHECK(place BETWEEN 1 AND 3), played INTEGER NOT NULL,
   PRIMARY KEY(golfer,event)
 ) WITHOUT ROWID`);
-const totalCoins=db.prepare("SELECT COALESCE(SUM(coins),0) AS coins FROM podium_credits WHERE golfer=?");
+const shopStore=require("./shop-store.cjs");
+for(const sql of shopStore.schema)db.exec(sql);
+const shop=shopStore.shop("podium_credits",ops=>ops.map(([sql,args])=>db.prepare(sql).all(...args)));
+module.exports.inventory=shop.inventory;
+const totalCoins=db.prepare(shop.balanceSQL);
 const credit=db.prepare("INSERT INTO podium_credits VALUES(?,?,?,?,?) ON CONFLICT(golfer,event) DO NOTHING");
-function balance(account){return account ? totalCoins.get(account).coins : 0}
+function balance(account){return account ? totalCoins.get(account,account).coins : 0}
 function completed(p){
   return p.outcomes.length===9 && p.sc.length===9 && p.outcomes.every(o=>o==="holed"||o==="limit");
 }

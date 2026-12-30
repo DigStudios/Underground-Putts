@@ -34,7 +34,7 @@ function info(r) {
   // A room can survive a brief interval with everyone offline.
   if (!r.players.get(r.host)?.ws) r.host = [...r.players.values()].find(p => p.ws)?.id || r.host;
   all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase, podium:r.phase==="end"?r.podium:undefined,
-  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
+  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, skin:p.skin||"classic", series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
 }
 const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
 
@@ -182,14 +182,14 @@ function drop(r, p) {
 const wss = new WebSocketServer({ server: web, maxPayload: 98304 });
 let nextId = 1;
 wss.on("connection", (ws) => {
-  let account=null,lastSave=0,r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
+  let skin="classic",account=null,lastSave=0,r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
   ws.alive = true;
   ws.on("pong", () => (ws.alive = true));
   ws.on("error", () => {});
   const err = (text, gone) => ws.readyState == 1 && ws.send(JSON.stringify({ t: "error", text, gone }));
   const enter = (room, name) => {
     r = room;
-    p = { tag,account,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
+    p = { tag,account,skin,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: true, moving: false, shot: { x: 0, z: 0 } });
     r.players.set(p.id, p);
     r.host = r.host || p.id;
@@ -215,9 +215,14 @@ wss.on("connection", (ws) => {
 
     if (!m || (p && p.ws !== ws)) return;
     if(m.t==="identity"&&!p&&typeof m.key==="string"&&/^[a-f0-9]{48}$/.test(m.key)){
-      account=crypto.createHash("sha256").update(m.key).digest("hex");tag=account.slice(0,12);return;
+      skin="classic";account=crypto.createHash("sha256").update(m.key).digest("hex");tag=account.slice(0,12);return;
     }
-    if(!p&&account&&m.t==="balance")return ws.send(JSON.stringify({t:"balance",coins:await storage.balance(account)}));
+    if(!p&&m.t==="shop"&&(!account||!["buy","equip"].includes(m.action)||!(require("./shop-store.cjs").skins.includes(m.skin)||m.action==="equip"&&m.skin==="classic")))return err("Invalid shop request.");
+    if(!p&&account&&(m.t==="balance"||m.t==="shop")){
+      const inv=m.t==="shop"?await storage.inventory(account,m.action,m.skin):await storage.inventory(account);
+      skin=inv.skin;
+      return ws.send(JSON.stringify({t:m.t==="shop"?"inventory":"balance",...inv}));
+    }
     if(!p&&account&&m.t==="profile"){
       if(m.action==="store"&&typeof m.data==="string"&&m.data.length<=80000){
         if(Date.now()-lastSave<3000)return err("Please wait before saving again");
@@ -225,7 +230,7 @@ wss.on("connection", (ws) => {
         return ws.send(JSON.stringify({t:"saved11"}))
       }
       if(m.action==="load"){
-        const profile=cloud?await cloud.profile(account):{coins:league.balance(account),data:league.retrieve(account)||null};
+        const profile=cloud?await cloud.profile(account):{...await league.inventory(account),data:league.retrieve(account)||null};
         return ws.send(JSON.stringify({t:"profile11",...profile}));
       }
       return

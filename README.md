@@ -1,8 +1,8 @@
 # Underground Putt V12 for GitHub
 
-**Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
+Extract the ZIP and upload all 47 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
-Extract the ZIP and upload all 46 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
+**Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
 Open index.html after extraction. Career opens five locked tours. Online supports up to 12 players. Tournaments and Shop show Opening Soon. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
 
@@ -57,3 +57,7 @@ Deploying a new version can erase the old local database on a free Render servic
 The import reads a trusted V12 SQLite backup, preserves credits and qualifying leaderboard entries, and skips newer cloud profiles. Running the same import again is safe. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
 
 
+
+## Ball Shop
+
+Basketball, Football, Baseball, Dartball, 8 Ball and Bowling Ball each cost 500 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls and up12_equipped on startup. The existing credit history stays intact. Keep your golfer key private to recover your collection through Online.

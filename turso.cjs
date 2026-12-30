@@ -25,7 +25,8 @@ function decode(v){
   if(v.type==="integer"&&Number.isSafeInteger(+v.value))return Number(v.value);
   throw Error("Unexpected database value");
 }
-const schema=[
+const shopStore=require("./shop-store.cjs");
+const schema=[...shopStore.schema,
   `CREATE TABLE IF NOT EXISTS up12_profiles (
     golfer TEXT PRIMARY KEY, profile TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS up12_results (
@@ -73,14 +74,14 @@ function open({endpoint,token}){
     }
   }
   const ready=()=>query(schema.map(sql=>[sql]),3);
-  const balanceSQL="SELECT COALESCE(SUM(coins),0) AS coins FROM up12_results WHERE golfer=?";
+  const shop=shopStore.shop("up12_results",query),balanceSQL=shop.balanceSQL;
   async function balance(account){
     if(!account)return 0;
-    return (await query([[balanceSQL,[account]]]))[0][0].coins;
+    return (await query([[balanceSQL,[account,account]]]))[0][0].coins;
   }
   async function profile(account){
-    const [data,money]=await query([["SELECT profile FROM up12_profiles WHERE golfer=?",[account]],[balanceSQL,[account]]]);
-    return {data:data[0]?.profile??null,coins:money[0].coins};
+    const [data,money]=await query([["SELECT profile FROM up12_profiles WHERE golfer=?",[account]],shop.read(account)]);
+    return {data:data[0]?.profile??null,...shop.decode(money[0])};
   }
   async function store(account,data,now=Date.now()){
     await query([[`INSERT INTO up12_profiles (golfer,profile,updated) VALUES(?,?,?)
@@ -122,7 +123,7 @@ function open({endpoint,token}){
     return rows;
   }
   function status(){return {storage:"turso",connected:lastOK>0&&lastOK>=lastFailure,lastSuccess:lastOK?new Date(lastOK).toISOString():null}}
-  return {ready,balance,profile,store,board,division,snapshot,write,status};
+  return {inventory:shop.inventory,ready,balance,profile,store,board,division,snapshot,write,status};
 }
 module.exports={open,config};
 
