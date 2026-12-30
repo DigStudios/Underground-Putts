@@ -180,9 +180,42 @@ function drop(r, p) {
   info(r);
 }
 const wss = new WebSocketServer({ server: web, maxPayload: 98304 });
+
+// Validate the three under-par finishes for a checkpoint using the game's
+// actual shot inputs. Break simulation into small slices between online ticks.
+let verifying=0;
+async function verifyTrail(group,runs,ws){
+ if(verifying>=3||!Array.isArray(runs)||runs.length!==3)return false;
+ verifying++;
+ try{
+  const test=sim();
+  for(let j=0;j<3;j++){
+   const k=group*3+j,shots=runs[j],h=test.course(k%9,0,Math.floor(k/9)%4);
+   if(!Array.isArray(shots)||shots.length<1||shots.length>=h.par)return false;
+   const ball={...h.tee,y:0,st:0,th:0,banks:0,out:0,done:false};
+   let prev=-1;
+   for(const shot of shots){
+    if(ball.done||!Array.isArray(shot)||shot.length!==5||!shot.every(Number.isFinite))return false;
+    const [angle,power,spin,brake,start]=shot;
+    if(start<0||start<=prev||start>1e8||power<.04||power>1||Math.abs(spin)>1||brake<0||brake>1)return false;
+    prev=start;
+    test.clock(start);test.hit(ball,angle,power,spin,brake);
+    for(let n=0;n<60&&ball.moving;n++){
+     if(ws.readyState!==1)return false;
+     test.step(ball,360,true);
+     await new Promise(resolve=>setImmediate(resolve));
+    }
+    if(ball.moving)return false;
+   }
+   if(ball.outcome!=="holed"||ball.st!==shots.length||ball.st>=h.par)return false;
+  }
+  return true;
+ }finally{verifying--}
+}
+
 let nextId = 1;
 wss.on("connection", (ws) => {
-  let skin="classic",account=null,lastSave=0,r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
+  let trailRequest=false,skin="classic",account=null,lastSave=0,r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
   ws.alive = true;
   ws.on("pong", () => (ws.alive = true));
   ws.on("error", () => {});
@@ -216,6 +249,20 @@ wss.on("connection", (ws) => {
     if (!m || (p && p.ws !== ws)) return;
     if(m.t==="identity"&&!p&&typeof m.key==="string"&&/^[a-f0-9]{48}$/.test(m.key)){
       skin="classic";account=crypto.createHash("sha256").update(m.key).digest("hex");tag=account.slice(0,12);return;
+    }
+    if(!p&&m.t==="trail"){
+      const {group,runs}=m;
+      if(!account||!Number.isInteger(group)||group<0||group>=24||trailRequest)return err("Invalid checkpoint.");
+      trailRequest=true;
+      const event="trail12-"+group;
+      if(!await storage.hasTrail(account,event)){
+        if(group>0&&!await storage.hasTrail(account,"trail12-"+(group-1)))return err("Previous checkpoint required.");
+        if(!await verifyTrail(group,runs,ws))return err("Could not confirm these shots.");
+        await storage.awardTrail(account,event);
+      }
+      const inv=await storage.inventory(account);
+      if(ws.readyState===1)ws.send(JSON.stringify({t:"trail",group,...inv}));
+      return;
     }
     if(!p&&m.t==="shop"&&(!account||!["buy","equip"].includes(m.action)||!(require("./shop-store.cjs").skins.includes(m.skin)||m.action==="equip"&&m.skin==="classic")))return err("Invalid shop request.");
     if(!p&&account&&(m.t==="balance"||m.t==="shop")){

@@ -123,7 +123,12 @@ function open({endpoint,token}){
     return rows;
   }
   function status(){return {storage:"turso",connected:lastOK>0&&lastOK>=lastFailure,lastSuccess:lastOK?new Date(lastOK).toISOString():null}}
-  return {inventory:shop.inventory,ready,balance,profile,store,board,division,snapshot,write,status};
+  async function hasTrail(id,event){
+    const rows=await query([["SELECT 1 AS paid FROM up12_results WHERE golfer=? AND event=?",[id,event]]]);
+    return rows[0].length>0;
+  }
+  const awardTrail=(id,event)=>write([[event+"-"+id,event,id,25,1,null,null,null,null,null,Date.now()]]);
+  return {hasTrail,awardTrail,inventory:shop.inventory,ready,balance,profile,store,board,division,snapshot,write,status};
 }
 module.exports={open,config};
 

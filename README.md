@@ -4,7 +4,15 @@ Extract the ZIP and upload all 47 files together at the repository root. Keep th
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
-Open index.html after extraction. Career opens five locked tours. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+
+## Career and Crystal Trail
+
+Start on hole 1 in Rookie Tour. One star means over par, two means par and three means under par. Only a holed ball under par opens the next hole. A par 2 requires a hole-in-one. Reaching the shot limit without sinking the ball earns no stars. Retry as often as you like. Replaying a completed hole keeps your best result.
+
+Earn 27 stars in each nine-hole tour to open the next one. The order is Rookie in Crystal Caves, Amateur in Forgotten Mines, Professional in The Lost Kingdom and Elite in The Molten Core. Championship revisits these four courses in order, with its own progress for each nine-hole leg. Complete them all to earn Career champion.
+
+Clearing holes 3, 6 and 9 in each set of nine earns 25 coins per checkpoint, once per golfer. The game server verifies the shots before adding coins. Offline rewards stay pending. Reopen Career on the same server when online to sync. Career saves automatically in this browser. Online → Sync golfer → Upload progress also backs up your Career record and checkpoint shot inputs. Full replay footage stays on this device. Practice and online scores are separate.
 
 ## V12 menu update
 
@@ -18,7 +26,7 @@ Use the pause menu for side spin and backspin. Spin resets each hole and is off 
 
 ## Podium coins
 
-Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play pay nothing. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
+Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play earn no podium prizes. Career checkpoints pay separately. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
 
 The name bar shows the last balance confirmed by the server. Opening Online refreshes it. Each credit belongs to the server account associated with your golfer key. Uploading a profile cannot change it. Save your private golfer key using Online → Sync golfer → Show my key. The key can restore a wallet even when you have never uploaded scores. Store it privately.
 
@@ -26,7 +34,7 @@ The name bar shows the last balance confirmed by the server. Opening Online refr
 
 Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
 
-Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name and best scores. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. With Turso enabled, profiles, results, divisions and coin awards are stored remotely.
+Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name, best scores and Career progress. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. With Turso enabled, profiles, results, divisions and coin awards are stored remotely.
 
 ## GitHub and Render
 

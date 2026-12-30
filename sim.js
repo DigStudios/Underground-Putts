@@ -27,16 +27,16 @@ module.exports = function () {
   function clock(t){obsNow=t}
   function course(i,seed,c=0,limit=DEFAULT_LIMIT,variant="classic"){rules11=variant;strokeLimit=limit;obsNow=0;setCourse(c);H=i;hole=mkHole(i);return hole}
   function hitBall(p,a,power,spin=0,brake=0){p.spin=spin;p.brake=brake;use(p);aim=a;pw=power;state="aim";charging=true;release();p.shot=shot;p.moving=true;keep(p)}
-  function stepBall(p,steps=12){
+  function stepBall(p,steps=12,solo=false){
     // Each player gets the same interval. Sample moving geometry on every
     // substep and restore the start for the next player in this server tick.
     const start=obsNow;
     use(p);
     for(let i=0;i<steps&&p.moving;i++){
-      obsNow=start+(i+1)*STEP;
+      obsNow=solo?obsNow+STEP:start+(i+1)*STEP;
       physics(STEP);
     }
-    obsNow=start;
+    if(!solo)obsNow=start;
     keep(p);
   }
   return {score:strokeScore, surface:surf, constrain, course, clock, hit:hitBall, step:stepBall, height:H0, BALL};

@@ -89,3 +89,7 @@ function podium(r,writeLocal=true){
 module.exports.podium=podium;
 module.exports.balance=balance;
 
+
+const trailCredit=db.prepare("SELECT 1 FROM podium_credits WHERE golfer=? AND event=?");
+module.exports.hasTrail=(id,event)=>!!trailCredit.get(id,event);
+module.exports.awardTrail=(id,event)=>credit.run(id,event,25,1,Date.now());
