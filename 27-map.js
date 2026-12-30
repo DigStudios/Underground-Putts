@@ -36,10 +36,12 @@ function drawPlan(){
   $("planAngle").textContent=(Math.atan2(Math.sin(planAngle),Math.cos(planAngle))*180/Math.PI).toFixed(1)+"°";
   for(const el of layer.querySelectorAll("[data-ob]")){
     const o=hole.obs[+el.dataset.ob];
+    if(o.k==="R"||o.k==="P"){el.setAttribute("transform",hazardTransform(o,obsNow));continue;}
     if(o.k!=="m"&&o.k!=="b")continue;
     el.setAttribute("width",o.k==="m"?.98:.9); el.setAttribute("x",o.k==="m"?-.49:-.45);
     el.setAttribute("transform","translate("+barAt(o).join(" ")+") rotate("+Math.atan2(o.rz,o.rx)*180/Math.PI+")");
   }
+  updatePrediction();
   $("planPeers").innerHTML=P.filter(q=>q!==p&&!q.done).map(q=>'<circle cx="'+q.x+'" cy="'+q.z+'" r=".21" fill="#ffbc6e"/>').join("");
 }
 function openPlan(){
@@ -47,10 +49,10 @@ function openPlan(){
   resetControls();intro=0;planAngle=aim;
   const h=hole, rotate=h.zmax-h.zmin>h.xmax-h.xmin;
   const bounds=rotate?[-h.zmax-1,h.xmin-1,h.zmax-h.zmin+2,h.xmax-h.xmin+2]:[h.xmin-1,h.zmin-1,h.xmax-h.xmin+2,h.zmax-h.zmin+2];
-  panel(`<div id="planner"><div class="planHead"><strong>${H+1} · ${h.name}</strong><span>${net.on?"Live · timer running":"Tap to aim · Bank estimate"}</span></div>
+  panel(`<div id="planner"><div class="planHead"><strong>${H+1} · ${h.name}</strong><span>${net.on?"Live · timer running":COURSE===3?"Red gap · Cyan ferry · Gold rotor":"Tap to aim · Pinch to zoom"}</span></div>
     <svg id="planMap" viewBox="${bounds.join(" ")}"><g id="planWorld" transform="rotate(${rotate?90:0})">
     <polygon points="${h.points.join(" ")}" fill="${THEMES[COURSE].turf[2]}" stroke="#f9b563" stroke-width=".22" stroke-linejoin="round"/>
-    ${mapFeatures(h)}
+    ${mapFeatures(h,obsNow)}
     <circle cx="${h.cup.x}" cy="${h.cup.z}" r=".33" stroke="#fff5c4" stroke-width=".1" fill="#141327"/>
     <g id="planPeers"></g><path id="planRay" stroke="#fff" stroke-width=".097" stroke-dasharray=".19 .16"/>
     <path id="bankRay" stroke="#88fcff" stroke-width=".1" stroke-dasharray=".16 .13"/><g id="planBall"><circle r=".41" fill="#86f8ff66"/><circle r=".21" fill="#fff"/></g>
@@ -66,6 +68,7 @@ function openPlan(){
   map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))point(e);};
   $("nudgeL").onclick=()=>{planAngle-=Math.PI/1800;drawPlan();};
   $("nudgeR").onclick=()=>{planAngle+=Math.PI/1800;drawPlan();};
+  attachPlan(map,bounds);
   $("useLine").onclick=()=>{if(state==="aim")aim=planAngle;$("panel").hidden=true;};
   drawPlan();
 }

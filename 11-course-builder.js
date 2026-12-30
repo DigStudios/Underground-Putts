@@ -60,10 +60,10 @@ const COURSES=[{name:"Crystal Caves",holes:HOLES},
  ["World's Heart","0,0 0,-13 8,-19 8,-31 0,-38 0,-50","D:.18:.8 X:.2 R:.4 P:.6 b:.74 X:.9"]])}];
 // Par reflects bends, hazard placement and the required approach.
 const pars = [
-  [2,2,3,3,3,3,4,3,4],
+  [2,2,2,2,3,3,3,3,4],
   [2,3,3,3,3,3,4,3,4],
-  [2,3,3,4,3,3,4,4,4],
-  [5,5,5,6,5,6,6,6,7]
+  [3,3,3,4,4,3,4,4,4],
+  [4,4,3,4,4,4,5,4,5]
 ];
 COURSES.forEach((course,c)=>course.holes.forEach((h,i)=>h.par=pars[c][i]));
 const coursePar = c => COURSES[c].holes.reduce((total,h)=>total+h.par,0);
@@ -114,7 +114,7 @@ const forks=[
   {index:4,name:"Prism Pass",length:18,side:1,gap:.57,width:5.45,tip:"Blue ice carries the direct line"},
   {index:1,name:"Switchyard Split",length:19,side:-1,gap:.68,width:6.2,tip:"Time the cart or bank left"},
   {index:4,name:"The Sun Gate",length:21,side:1,gap:.77,width:6.7,tip:"Beat the gate or detour right"},
-  {index:4,name:"Lava Needle",length:34,side:-1,gap:.73,width:5.7,tip:"Split the lava pools or go left"}
+  {index:4,name:"Lava Needle",length:34,side:-1,gap:.73,width:5.7,tip:"Time both ferries or take the left lane"}
 ];
 forks.forEach((fork,c)=>{
   const h=COURSES[c].holes[fork.index];
@@ -160,14 +160,24 @@ function addFeatures(h,i){
     const out=[];
     for(const o of h.obs){
       if(o.k==="D"){h.drops.push([o.z,o.u]);continue;}
-      if(o.k==="X")out.push({...o,k:"ramp",z:o.z+.8,half:1.7});
+      if(o.k==="X")out.push({...o,k:"ramp",x:o.x-o.fx*.8,z:o.z-o.fz*.8,half:HW});
       if(o.k==="s")Object.assign(o,{k:"spring",radius:.345});
       if(o.k==="W"){const q=h.way[Math.floor(h.way.length*.36)];
         Object.assign(o,{k:"rift",radius:.45,exit:{x:q.x,z:q.z,dx:Math.sin(q.a),dz:-Math.cos(q.a)}});}
       out.push(o);
     }
     h.obs=out;
-    h.tip="Ramps clear lava. Time the ferries and rotors";
+    h.tip=[
+      "Ride the drop, then jump the gap after the bend",
+      "Keep speed through all three jumps",
+      "Wait for the ferry deck to cross your line",
+      "Aim past the tips of the three turning arms",
+      forks[3].tip,
+      "Jump first, then time the rotor and ferry",
+      "Take the blue portal on the left for a shortcut",
+      "Three downhill steps add speed. Ease off the power",
+      "Save speed for the final jump beyond the gate"
+    ][i];
     return h;
   }
   if(i===2){

@@ -1,0 +1,6 @@
+const fs=require('fs'),read=f=>fs.readFileSync(f,'utf8')
+const sim=read('sim.js'),sources=JSON.parse(sim.split("const sources=")[1].split(";")[0])
+const code=sources.map(f=>read(f+'.js')).join("\n")
+const stub=sim.slice(sim.indexOf("const stub"),sim.indexOf("const c = vm"))
+const tail=sim.slice(sim.indexOf("var toast"),sim.indexOf("})(Math)"))
+fs.writeFileSync("31-simulation.js","// Generated from shared physics by build-preview.cjs\nconst previewSim=(()=>{\n"+stub+"const document=stub,window=stub,localStorage=stub,THREE=stub,navigator={},addEventListener=stub,clearTimeout=stub,setTimeout=stub;\n"+code+"\n"+tail+"})();\n")

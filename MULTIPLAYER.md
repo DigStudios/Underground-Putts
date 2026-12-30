@@ -1,4 +1,8 @@
-# V7 multiplayer
+# V10 multiplayer
+
+Use Node 22.13 or later in the supported 22–26 range. Casual rooms support custom rules. Ranked and Cup use eight shots, 120 seconds, Pro maps and no ball collisions. Cup totals carry into the next course. The host starts leg two after guests ready up. Use the live leaderboard or Tab to cycle spectators. Chat sends six preset phrases with a cooldown.
+
+Server-verified nine-hole scores are stored in putt-v10.sqlite. Override PUTT_DB with a writable database path. Use persistent storage for hosting. A host restart disconnects live players but preserves stored scores on that volume. Public and private describe discoverability. Ranked and Cup qualifying results, including nicknames, are visible on the same server. Everyone displays the top 50. Follow a player to add them to your browser's friends filter. Identity uses local browser keys with no account recovery. Clearing data changes your identifier.
 
 One Node process serves the browser game and in-memory rooms. The ZIP contains the ws runtime and license. The included three.min.js uses the accompanying THREE-LICENSE.txt.
 

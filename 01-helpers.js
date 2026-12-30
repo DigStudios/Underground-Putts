@@ -1,6 +1,6 @@
 // 01-helpers.js - Small shortcuts: find elements, save/load, password hashing
 const $ = (id) => document.getElementById(id),
-  COL = Array(6).fill("#ffffff");
+  COL = ["#ffffff","#ff987b","#69eafa","#ffdf62","#c7a0ff","#99ff8d","#ff91cd","#a1c4ff","#ffb057","#b6ffef","#fc7474","#e4fc5c"];
 const ls = (k, d) => {
     try {
       return JSON.parse(localStorage.getItem(k)) ?? d;

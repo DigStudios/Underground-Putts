@@ -421,7 +421,7 @@ body:has(#panel:not([hidden])) #toast {visibility:hidden}
  .pauseMenu h2,.pauseMenu p{margin:4px 0}
 }
 
-/* V7 · mineral glass and brass */
+/* V9 · mineral glass and brass */
 :root{--panel:#161c38;--edge:#0e1631;--line:#393f61;--mut:#bccae0;--acc:#ffdc69}
 html,body{font-family:"Segoe UI",system-ui,sans-serif}
 .ov{background:radial-gradient(ellipse at 38% 0,#24324c,#0b1022)}
@@ -496,7 +496,7 @@ button:hover{filter:brightness(1.09)}
 #setup .menu:has(#mainMenu:not([hidden])) h1{font:clamp(28px,min(8dvh,10vw),68px)/1 Menu,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#ffe6a6;text-shadow:0 3px #8a4a22,0 8px 18px #000}
 #setup .menu:has(#mainMenu:not([hidden])) h1 br{display:none}
 #setup h1 em{font-style:normal;margin-left:.22em}
-#progress{display:none}
+#progress{display:inline}
 #mainMenu{font-family:Menu,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.03em;animation:menuIn .45s ease-out}
 #setup #mainMenu .golfer{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 8px}
 #setup #mainMenu input{width:min(240px,70%);margin:0;min-height:36px;padding:4px 12px;text-align:center;background:#0d1024d9;border:1px solid #b88a4a;border-radius:4px}
@@ -507,7 +507,7 @@ button:hover{filter:brightness(1.09)}
 #mainMenu .tOnline{grid-area:online;background-image:url(art-2.jpg)!important}
 #mainMenu .tCup{grid-area:cup;background-image:url(art-3.jpg)!important}
 #mainMenu .tShop{grid-area:shop;background-image:url(art-1.jpg)!important}
-.tShop::before{content:"";position:absolute;left:50%;top:14%;height:46%;aspect-ratio:1;translate:-50%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 28%,#c5ccd9 70%,#7d879d);box-shadow:0 8px 14px #000b}
+.tShop::before{content:none;position:absolute;left:50%;top:14%;height:46%;aspect-ratio:1;translate:-50%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 28%,#c5ccd9 70%,#7d879d);box-shadow:0 8px 14px #000b}
 #setup #mainMenu .cap{width:100%;padding:5px 8px 7px;background:#0a0c1ce6;border-top:2px solid #c9964f;text-align:center;font-size:clamp(17px,3.6dvh,27px);line-height:1;color:#fff;opacity:1}
 .cap small{display:block;font-size:max(11px,.52em);color:#8df9e4;text-transform:none}
 #setup #mainMenu .tSolo .cap,#setup #mainMenu .tOnline .cap{font-size:clamp(23px,6.5dvh,46px);background:linear-gradient(#35b893e6,#0f6355f2 55%,#0a453e);border-top-color:#b9ffe6;text-shadow:0 2px #06332c}
@@ -560,3 +560,47 @@ body:has(#setup:not([hidden]) #mainMenu:not([hidden])) #toast{top:auto;bottom:70
 #setup #mainMenu .golfer,#setup #mainMenu .dock{flex:none}
 #setup #mainMenu .tiles{flex:1;height:auto;min-height:0}
 #setup #mainMenu .dock{margin:8px 0 4px}
+
+#practiceView button:disabled{opacity:.5;cursor:default}
+#friends summary{cursor:pointer;color:#ffdf95}
+#friends .pl{display:flex;align-items:center}
+#setup #mainMenu .tCup .cap,#setup #mainMenu .tShop .cap{background:linear-gradient(#46385ee6,#221d39)}
+#setup #mainMenu .cap small{color:#fff}
+body.calm #setup::after,body.calm #mainMenu,body.calm #practiceView,body.calm #panel>.card{animation:none!important}
+@media(max-height:400px){#setup #mainMenu .cap small{font-size:11px}}
+/* Keep aim coordinates stable from the very first frame. */
+#panel:not([hidden])>#pc:has(#planner){animation:none}
+#loading10{position:fixed;inset:0;z-index:999;display:grid;place-content:center;text-align:center;background:radial-gradient(#213956,#080f1c);color:#ffdf83;font:32px Menu,system-ui;letter-spacing:2px}
+#loading10 small,.club small{display:block;font:14px system-ui;letter-spacing:0}
+#setup #mainMenu .dock button{flex:1;min-width:0;font-size:clamp(14px,3.3vw,19px);padding:6px 1px;gap:3px}
+#setup #mainMenu .dock{gap:5px}
+@media(max-width:480px){.dock svg{display:none}}
+#ctl #hit{scale:var(--hitSize,1);translate:var(--inset,0px) calc(0px - var(--lift,0px));transform-origin:bottom right}
+.southpaw #ctl #hit{left:max(17px,env(safe-area-inset-left));right:auto;transform-origin:bottom left}
+body[data-palette=blue] #c{filter:hue-rotate(30deg) saturate(135%)}body[data-palette=mono] #c{filter:contrast(135%) saturate(65%)}
+#panel #planMap{height:min(53dvh,480px)}
+@media(max-height:520px){#panel #planMap{height:calc(100dvh - 195px)}}
+.simbar,.rank10,.podium,#filmControls{display:flex;align-items:center;justify-content:space-evenly;gap:6px}
+.simbar{font-size:13px;flex-wrap:wrap}.simbar input{min-width:60px;width:29%;height:22px;margin:0;padding:0}
+.simbar button,.rank10 button,#filmControls button{width:auto;min-height:28px;padding:2px 8px;margin:1px;font-size:14px}
+#filmControls{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);z-index:18}
+.gear{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.gear button{font-size:14px;padding:8px 2px}.gear button:disabled{opacity:.55}
+.club summary{cursor:pointer;padding:10px;color:#ffdc87}.club progress{width:100%;accent-color:#59efd5}
+.ribbon{font-weight:800;color:#ffdc87;letter-spacing:.04em;margin:4px}.podium{flex-wrap:wrap}.podium b{padding:7px;border-radius:6px;background:#374461}.podium b:first-child{background:#ffce67;color:#221940}
+.lesson{position:relative;width:96%;height:12px;background:linear-gradient(90deg,#3daaad 44%,#ffca49 44% 56%,#3daaad 56%);margin:24px auto;border-radius:8px}.lesson i{background:white;width:22px;height:22px;position:absolute;border-radius:50%;top:-5px;left:0;transform:translateX(-50%)}
+#chat10{position:fixed;pointer-events:auto;top:75px;right:12px;width:auto;padding:5px 10px;min-height:32px;font-size:14px}
+#phrases{position:fixed;z-index:26;right:10px;top:15%;width:180px;background:#172337;padding:8px;border-radius:14px;max-height:78vh;overflow:auto}
+#phrases button{min-height:31px;font-size:14px;margin:3px 0}
+@media(max-width:520px){#planner .planHead{font-size:12px}.simbar{font-size:11px}#planner .planFoot{gap:3px}#planner .planFoot button{min-width:32px;padding:6px}}
+@media(prefers-reduced-motion:no-preference){body:not(.calm) .podium b{animation:menuIn .45s ease-out}}
+#pc .gameSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;align-items:center}
+#pc .gameSettings h2,#pc .options10,#pc .gameSettings #x{grid-column:1/-1;margin:0}
+#pc .gameSettings label,#pc .gameSettings .soundRow{grid-area:auto;min-height:35px;margin:0;font-size:14px}
+#pc .gameSettings .soundRow{display:flex;gap:4px}
+#pc .gameSettings .soundRow input{width:50%;margin:0}
+#pc .gameSettings button{margin:0;padding:5px;min-height:34px}
+#pc .options10 button[aria-pressed=true]{background:#8df5db;color:#11302d}
+#pc .gameSettings select{font-size:13px;min-height:31px;max-width:58%;padding:4px}
+#pc:has(.gameSettings){width:min(720px,96vw);max-width:720px}
+@media(max-width:560px){#pc .gameSettings{grid-template-columns:1fr}#pc .gameSettings .options10 button{font-size:14px}}
+@media(max-height:340px){#pc .gameSettings h2{display:none}}

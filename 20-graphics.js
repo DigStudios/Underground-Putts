@@ -78,7 +78,7 @@ function felt(h){
   const a=geo.attributes.position, uv=geo.attributes.uv;
   for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
-  const ppm=Math.min(150,2048/Math.max(W,D));
+  const ppm=Math.min(150,(SET.quality==="low"?1024:2048)/Math.max(W,D));
   c.width=Math.ceil(W*ppm); c.height=Math.ceil(D*ppm);
   const ctx=c.getContext("2d"),rand=rng(8873);
   ctx.scale(c.width/W,c.height/D);ctx.translate(-X0,-h.zmin);
@@ -184,8 +184,9 @@ function felt(h){
   for(let i=0;i<a.count;i++) a.setZ(i,H0(a.getX(i),-a.getY(i)));
   const map=new THREE.CanvasTexture(c);
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const turf=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
-  turf.rotation.x=-Math.PI/2;world.add(turf);
+  geo.computeVertexNormals();
+  const turf=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map,color:0xa5a8b5,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
+  turf.receiveShadow=true;turf.rotation.x=-Math.PI/2;world.add(turf);
 }
 // The same local X axis and footprint are used by obstacles() and the map.
 let carts=[];
@@ -238,7 +239,7 @@ function build(h) {
   disposeTree(world);world=new THREE.Group();
   focus=orbit=0;resetControls();
   scene.add(world);felt(h);
-  const rand=rng(7071), cave=batch(), trim=batch(), lights=[];
+  const rand=rng(7071+H*71+COURSE*211), cave=batch(), trim=batch(), lights=[];
   const cube=new THREE.BoxGeometry(), rock=new THREE.DodecahedronGeometry(1,0),spike=new THREE.ConeGeometry(1,1,6);
   const box=(x,y,z,w,t,d,color,ry=0,rz=0,lit=true)=>cave.solid(cube,x,y,z,0,ry,rz,w,t,d,color,lit);
   function stone(x,y,z,w,t,d,color){
@@ -537,7 +538,7 @@ ball = function (col, sk) {
   b.geometry.dispose();
   b.geometry = new THREE.SphereGeometry(BALL, 32, 24);
   b.castShadow = true;
-  golfFinish(b);
+  golfFinish(b); if(col)b.material.color.set(col);
   g.userData.spin = new THREE.Quaternion();
   g.userData.last = null;
   return g;
@@ -571,8 +572,9 @@ function updateBall(q,active) {
   }
   const u=g.userData, move=u.last?g.position.clone().sub(u.last):V(0,0,0);
   const d=move.length(), axis=normal.cross(move);
-  if(d>.00001 && d<2.2 && axis.lengthSq()>1e-10 && air<.03)
-    u.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),d/BALL));
+  if(d>.00001 && d<2.2 && axis.lengthSq()>1e-10 && air<.03){
+    u.rollAxis=axis.normalize();u.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(u.rollAxis,d/BALL));
+  }else if(air>=.03&&d<1&&u.rollAxis)u.spin.premultiply(new THREE.Quaternion().setFromAxisAngle(u.rollAxis,d*.8/BALL));
   if(!u.last) u.last=g.position.clone(); else u.last.copy(g.position);
   g.children[0].quaternion.copy(g.quaternion).invert().multiply(u.spin);
 }

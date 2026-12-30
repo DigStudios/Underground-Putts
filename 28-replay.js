@@ -1,15 +1,16 @@
-// V7 solo play. Capture samples after fixed physics steps. Playback is
+// V10 solo play. Capture samples after fixed physics steps. Playback is
 // read-only and runs on its own clock, including the original cart phase.
 let daily=null, recording=[], comparison=null, ghostMesh=null, playback=null;
 function dailyList(date){
   const day=Math.floor(Date.parse(date+"T00:00:00Z")/86400000);
   return [0,1,2].map((j)=>[(day+j)%4,3*j+Math.floor(day/Math.pow(3,j))%3]);
 }
-function scoreKey(c,i){return "up7.best."+c+"."+i;}
+let golferSlot=ls("v10.active",0),recordPrefix="up10.layout1.physics2."+golferSlot+".";
+function scoreKey(c,i){return recordPrefix+"best."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
 function refreshHome(){
-  const day=new Date().toISOString().slice(0,10),recent=ls("up7.daily."+day,null);
-  $("dailyLabel").textContent=recent?"Best "+recent+" shots":"3 holes · Solo";
+  const day=new Date().toISOString().slice(0,10),recent=ls(recordPrefix+"daily."+day,null);
+  $("todayBest").textContent=$("dailyLabel").textContent=recent?"Best "+recent+" shots":"3 holes · Solo";
   $("progress").textContent=COURSES.reduce((n,c,k)=>n+c.holes.filter((h,i)=>ls(scoreKey(k,i),0)).length,0)+" / 36 cleared";
 }
 function startDay(day=new Date().toISOString().slice(0,10)){
@@ -25,7 +26,7 @@ function playDay(){
 $("daily").onclick=()=>startDay();
 function dailyPanel(){
   const d=daily, last=d.index===2, total=d.scores.reduce((s,n)=>s+n,0);
-  const best=ls("up7.daily."+d.day,Infinity);
+  const best=ls(recordPrefix+"daily."+d.day,Infinity);
   const rows=d.list.map(([c,i],j)=>{
     const h=COURSES[c].holes[i];
     return '<tr><th>'+h.name+'</th><td>Par '+h.par+'</td><td>'+(d.scores[j]??'—')+'</td></tr>';
@@ -35,7 +36,7 @@ function dailyPanel(){
   $("dayNext").onclick=()=>{if(last)startDay();else{d.index++;playDay();}};
   $("dayHome").onclick=()=>{$("panel").hidden=true;showSetup();};
 }
-function ghostKey(){return "up7.ghost."+COURSE+"."+H;}
+function ghostKey(){return recordPrefix+"ghost."+COURSE+"."+H;}
 function resetRecording(){
   recording=[];comparison=null;playback=null;
   $("stopFilm").hidden=true;
@@ -52,10 +53,10 @@ function captureFrame(p){
   if(!s)return;
   s.frames.push([Math.round(obsNow*1000),Math.round(p.x*1000),Math.round((H0(p.x,p.z)+BALL+p.y)*1000),Math.round(p.z*1000)]);
 }
-const fireV7=release;
+const fireBase=release;
 release=function(){
   const power=pw, heading=aim, was=state;
-  fireV7();
+  fireBase();
   if(was==="aim"&&state==="roll"&&!net.on&&P.length===1){
     recording.push({power,heading,frames:[]}); captureFrame(P[0]);
   }
@@ -67,7 +68,7 @@ function saveRun(){
   if(daily){
     daily.scores[daily.index]=p.sc[H];
     if(daily.index===2){
-      const key="up7.daily."+daily.day;
+      const key=recordPrefix+"daily."+daily.day;
       sv(key,Math.min(ls(key,Infinity),daily.scores.reduce((a,b)=>a+b,0)));
     }
   }
@@ -96,12 +97,13 @@ function startFilm(){
   if(!recording.length||net.on||state!=="between")return;
   playback={index:0,t:0,oldClock:obsNow,view:[camMode,camHead,aim,pitch,zoom],last:P[0].g.position.clone()};
   $("panel").hidden=$("hud").hidden=$("ctl").hidden=true;
-  $("stopFilm").hidden=false;state="replay";camMode=0;pitch=.68;zoom=3.15;intro=0;
+  $("stopFilm").hidden=false;filmControls();state="replay";camMode=0;pitch=.68;zoom=3.15;intro=0;
   $("toast").style.transition="none";$("toast").style.opacity=0;arrow.visible=false;if(powerBar)powerBar.visible=false;
   if(ghostMesh)ghostMesh.visible=false;
 }
 function stopFilm(){
   if(!playback)return;
+  $("filmControls")?.remove();
   [camMode,camHead,aim,pitch,zoom]=playback.view;
   obsNow=playback.oldClock;P[0].g.position.copy(playback.last);
   $("toast").style.transition="";playback=null;state="between";$("stopFilm").hidden=true;
@@ -123,7 +125,7 @@ function filmTick(dt){
   b.visible=true;updateBall(actor,false);followBall(actor,dt);
   animateCavern();renderer.render(scene,camera);
   $("stopFilm").textContent="Shot "+(f.index+1)+" / "+recording.length+" · "+Math.round(s.power*100)+"%   ×";
-  f.t+=dt;
+  f.t+=dt*(f.rate??1);
   if(f.t>(s.frames.at(-1)[0]-s.frames[0][0])/1000+.37){
     f.t=0;if(++f.index>=recording.length)stopFilm();
   }

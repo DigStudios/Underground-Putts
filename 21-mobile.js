@@ -28,7 +28,7 @@ canvas.addEventListener("pointermove",e=>{
   }else{
     const dx=pt.x-old.x;
     const sensitivity=(charging?.0024:.0058)*(Math.abs(dx)<3?.58:1);
-    if(state==="aim") aim+=dx*sensitivity;
+    if(state==="aim") aim+=dx*sensitivity*SET.sense*(SET.precision?.25:1);
     else orbit+=dx*.007;
     pitch=clamp(pitch+(pt.y-old.y)*.004,.12,1.24);
   }
@@ -159,7 +159,8 @@ function followBall(p,dt){
       camera.position.set(side,1.5+1.65*e+open*1.6,z+2.2+open*2);
       camera.lookAt(side,0,z-1.8);return;
     }
-    camera.position.set(q.x-fx*(2+e),1.45+1.12*e,q.z-fz*(2+e));
+    const sweep=Math.sin(e*Math.PI)*.83;
+    camera.position.set(q.x-fx*(2+e)-fz*sweep,H0(q.x,q.z)+1.45+1.12*e+sweep,q.z-fz*(2+e)+fx*sweep);
     camera.lookAt(q.x+fx*1.5,0,q.z+fz*1.5);
     return;
   }
@@ -243,10 +244,12 @@ function gPosition(p){
   return V(p.x,groundAt(p.x,p.z).floor+BALL,p.z);
 }
 
+let touchEpoch=0;
 // Phones sometimes drop the "finger lifted" event, leaving the power bar stuck.
 // A new first finger means nothing else is down, so clear any leftover hold.
 addEventListener("pointerdown",e=>{
   if(!e.isPrimary || e.pointerType!=="touch") return;
+  touchEpoch++;
   touches.clear();
   if(shotPointer!==null || charging) cancelShot();
 },true);
@@ -254,5 +257,7 @@ addEventListener("pointerdown",e=>{
 for(const type of ["touchend","touchcancel"])
   addEventListener(type,e=>{
     if(e.touches.length) return;
-    setTimeout(()=>{ if(shotPointer!==null){ cancelShot(); touches.clear(); } },60);
+    const epoch=touchEpoch, ended=shotPointer;
+    if(ended===null) return;
+    setTimeout(()=>{ if(touchEpoch===epoch && shotPointer===ended){ cancelShot(); touches.clear(); } },60);
   },{capture:true,passive:true});

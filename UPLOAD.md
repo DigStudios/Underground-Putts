@@ -6,4 +6,6 @@ For a fresh Node deployment, upload the flat game source and lockfile. Exclude n
 
 The original prepare.cjs is retained for compatibility with the previous flat upload workflow. Prefer the root commands above. When using the older prepare step, use a clean checkout to avoid generated files from earlier builds.
 
-Verify the V7 menu, open a room, join from another device, ready up and start. A service restart ends in-memory matches. Preserve V6 and the previous deployment for rollback.
+Verify the V10 menu, open a room, join from another device, ready up and start. A service restart ends in-memory matches. Preserve the previous deployment for rollback.
+
+Use HTTPS for installation and offline caching. Run a single Node 22.13–26 process. Set PUTT_DB on a persistent disk to retain results. Do not upload personal databases. A free ephemeral instance may lose standings on restart.

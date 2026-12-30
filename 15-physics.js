@@ -18,8 +18,10 @@ const barAt=o=>{const s=obstacleMotion(o,obsNow).offset;return [o.x+o.rx*s,o.z+o
 function featureContact(p,o,dt){
   const dx=p.x-o.x,dz=p.z-o.z;
   if(o.k==="ramp"){
-    if(p.air||p.y>.001||Math.abs(dx)>o.half||dz<0||dz>=-vz*dt||vz> -2.15)return;
-    vy=Math.min(4.4,-vz*.65);
+    const lateral=dx*o.rx+dz*o.rz, remaining=-(dx*o.fx+dz*o.fz);
+    const approach=vx*o.fx+vz*o.fz;
+    if(p.air||p.y>.001||Math.abs(lateral)>o.half||remaining<0||remaining>=approach*dt||approach<2.15)return;
+    vy=Math.min(4.4,approach*.65);
     p.air=true; p.y=.006;
     beep(205,.18,SET.sfx*.55,"sine",510);
     return;
@@ -57,14 +59,14 @@ function obstacles(p,dt){
     const u=dx*o.rx+dz*o.rz, f=dx*o.fx+dz*o.fz;
     if(o.k==="h"){if(Math.hypot(dx,dz)<.55){offCourse(p,"Hazard! Try again");return true;}}
     else if(o.k==="X"||o.k==="P"){
-      if(p.y<.03&&Math.abs(f)<.55&&Math.abs(u)<2){
-        if(o.k==="P"&&Math.abs(u-obstacleMotion(o,obsNow).offset)<.8)continue;
+      if(p.y<.03&&Math.abs(f)<GAP_DEPTH&&Math.abs(u)<2){
+        if(o.k==="P"&&Math.abs(u-obstacleMotion(o,obsNow).offset)<DECK_HALF)continue;
         offCourse(p,"Into the chasm!");return true;
       }
     }
     else if(o.k==="R"){
-      const t=obsNow*1.1+o.phase,ax=Math.cos(t),az=Math.sin(t);
-      const l=Math.max(-1,Math.min(1,dx*ax+dz*az)),ex=dx-ax*l,ez=dz-az*l,d=Math.hypot(ex,ez),reach=BALL+.09;
+      const t=rotorAngle(o,obsNow),ax=Math.cos(t),az=Math.sin(t);
+      const l=Math.max(-ARM_HALF,Math.min(ARM_HALF,dx*ax+dz*az)),ex=dx-ax*l,ez=dz-az*l,d=Math.hypot(ex,ez),reach=BALL+ARM_RADIUS;
       if(d<reach){
         const nx=d?ex/d:-az,nz=d?ez/d:ax;
         p.x+=nx*(reach-d);p.z+=nz*(reach-d);
@@ -83,7 +85,7 @@ function obstacles(p,dt){
         const push=BALL-(side?a:b); p.x+=nx*push; p.z+=nz*push;
         const relative=vx*nx+vz*nz-obstacleMotion(o,obsNow).speed*(nx*o.rx+nz*o.rz);
         if(relative<0){
-          const response=cart?1.51:1.62;
+          const response=1+(cart?.51:.62)*Math.min(1,.65-relative);
           vx-=response*relative*nx;
           vz-=response*relative*nz;
           if(relative<-.35 && p.time>=(p.soundAt||0)){
@@ -129,6 +131,7 @@ function rail(p) {
       const vn=vx*nx+vz*nz+vy*ny;
       if(vn>=0)continue;
       // Preserve speed on a thin skim. Firmer impacts compress the cushion.
+      if(!r.backstop&&vn<-.3)p.banks=(p.banks||0)+1;
       const e=cushionBounce(r,vn),slip=cushionSlip(vn);
       vx=(vx-vn*nx)*slip-e*vn*nx;
       vz=(vz-vn*nz)*slip-e*vn*nz;
@@ -176,7 +179,7 @@ function lip(p,dt,r) {
     p.x+=nx*(BALL-d); p.z+=nz*(BALL-d); p.y+=ny*(BALL-d);
     const hit=-(vx*nx+vy*ny+vz*nz);
     if(hit>0) {
-      const bounce=hit<.2 ? 0 : height>0 ? .59 : .38;
+      const bounce=hit<.2 ? 0 : height>0 ? .59*Math.min(1,.55+hit*.45) : .38;
       const grip=1-Math.min(.13,hit*.036);
       vx=(vx+hit*nx)*grip+hit*bounce*nx;
       vy=(vy+hit*ny)*grip+hit*bounce*ny;
@@ -277,6 +280,7 @@ function physics(dt) {
   p.y=vy=0;
   if(s>.1) p.h=Math.atan2(vx,-vz);
   const hold=(5/7)*GRAV*Math.hypot(to.dx,to.dz)<=MU[sf]+.001;
+  // On a slope too steep for rolling resistance, allow the ball to roll back.
   p.still=s<.018 && hold ? (p.still||0)+dt : 0;
   if(p.still>.11){
     // A ball cannot park on the live rails while the player aims.

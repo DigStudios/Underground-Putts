@@ -2,15 +2,16 @@
 const assert=require('node:assert/strict');
 const sim=require('./sim')();
 const routes=[
-  [.69,0,[[.536096,.48],[-.006062,.4],[-.534685,.48]]],
-  [.75,0,[[-.59204,.5],[.015949,.41],[.604674,.5]]],
-  [.69,1,[[.593477,.52],[-.010795,.43],[-.604283,.52]]],
-  [.72,0,[[-.517649,.5],[.009516,.42],[.525713,.5]]]
+ [.55,0,[[.5485494024505281,.30],[-.0008362441504622364,.23],[-.5394316767805077,.30]]],
+ [.65,0,[[-.6051535803241652,.32],[-.0017554002439466056,.25],[.6119448227914301,.32]]],
+ [.6,1,[[.6066051085945269,.34],[.025584569533522113,.27],[-.6078459838903987,.34]]],
+ [1,1.6,[[-.40890782895092537,.41],[-.020904584605504924,.47],[.40902949368902736,.41]]]
 ];
 function run(h,shots,time,wide){
   const p={x:0,y:0,z:0,vx:0,vy:0,vz:0,done:false,st:0};
   let crossed=false, bounced=false;
-  for(const [a,pw] of shots){
+  for(const [a,pw,at] of shots){
+    if(at!=null){assert(time<=at);time=at}
     sim.hit(p,a,pw);
     for(let t=0;t<1300&&p.moving;t++){
       sim.clock(time);sim.step(p);time+=1/60;
@@ -29,7 +30,7 @@ function run(h,shots,time,wide){
 for(const [c,[power,time,bypass]] of routes.entries()){
   const h=sim.course(c===1?1:4,0,c);
   for(const wide of [false,true]){
-    const result=run(h,wide?bypass:[[0,power]],wide?0:time,wide);
+    const result=run(h,wide?bypass:c===3?[[0,1],[.0005789341056508013,.7,24],[Math.atan2(-.5010256418168924,2.204253268132856),.14]]:[[0,power]],wide?0:time,wide);
     assert.ok(result.crossed,h.name);
     assert.equal(result.result,"holed",h.name);
   }
@@ -57,7 +58,7 @@ for(const steps of [12,1]){
   const outcomes=[];
   for(let n=0;n<32;n++){
     const p={x:0,z:0,y:0,vx:0,vy:0,vz:0,st:0,done:false};
-    sim.hit(p,0,.8);
+    sim.hit(p,0,.65);
     for(let t=0;t<15000&&p.moving;t+=steps){
       sim.clock(n*.12+t/720);sim.step(p,steps);
     }

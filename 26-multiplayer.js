@@ -26,6 +26,7 @@ function connect(first) {
   ws.onopen = () => {
     if (ws !== net.ws) return;
     net.seen = Date.now(); net.off = null; net.rtt=Infinity;
+    out({t:"identity",key:leagueKey()});
     out({t:"ping",sent:performance.now()});
     out(net.sess ? { t: "resume", ...net.sess } : net.pending || { t: "list" });
     net.pending = null;
@@ -45,7 +46,7 @@ function connect(first) {
       $("panel").hidden = true;
       netView('<h2>Reconnecting…</h2><button data-a="close">Leave</button>');
       net.retry = setTimeout(() => connect(), 1500);
-    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V7 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
+    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V10 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
   };
 }
 setInterval(() => {
@@ -58,10 +59,10 @@ setInterval(() => {
 }, 3000);
 
 function home() {
-  $("setup").hidden = true;
+  $("setup").hidden = true;$("toast").style.opacity=0;
   netView(`<h2>Play online</h2><button class="go" data-a="priv">Create private lobby</button><button data-a="pub">Create public lobby</button>
   <div class="row"><input id="jc" autocapitalize="characters" placeholder="Room code" maxlength="5"><button data-a="join">Join</button></div>
-  <h2>Public lobbies</h2><div id="rl"><p>Connecting…</p></div><button data-a="home">Refresh</button><button data-a="close">Back</button>`);
+  <button id="boards10" onclick="openBoard()">Leaderboards</button><h2>Public lobbies</h2><div id="rl"><p>Connecting…</p></div><button data-a="home">Refresh</button><button data-a="close">Back</button>`);
   connect({ t: "list" });
 }
 function readiness(room) {
@@ -92,7 +93,8 @@ function lobbyView() {
   <p>Pickup or timeout scores ${s.limit+1}.</p>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   </div></div><div class="row">${readiness(R)}<button data-a="leave">Leave</button></div>`);
-  $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
+  competitionOptions(s,host);
+  $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
 }
 box.onclick = (e) => {
   const a = e.target.dataset.a, code = e.target.dataset.code;
@@ -158,10 +160,11 @@ function syncClock(m){
   if(Number.isFinite(net.go)) net.goAt=net.go-net.off;
 }
 function onMsg(m) {
+  if(leagueMessage(m))return;
   if(m.t==="pong"){syncClock(m);return;}
   if (!net.sess && ["room", "hole", "result", "s"].includes(m.t)) return;
   if (m.t == "s") return onSnap(m);
-  if (m.t == "list" && $("rl")) $("rl").innerHTML = m.rooms.map((r) => `<button data-code="${r.code}">${esc(r.host)}’s game · ${r.n}/12</button>`).join("") || "<p>None open right now.</p>";
+  if (m.t == "list" && $("rl")) $("rl").innerHTML = m.rooms.map((r) => `<button data-code="${r.code}">${esc(r.host)} · ${{stroke:"Casual",ranked:"Ranked",cup:"Cup"}[r.mode]||"Casual"} · ${r.n}/12</button>`).join("") || "<p>None open right now.</p>";
   if (m.t == "joined") { net.id = m.id; net.sess = { code: m.code, token: m.token }; net.lastK = m.k || 0; keep(net.sess); }
   if (m.t == "error") {
     if (m.gone && net.sess) { quit(); home(); }
@@ -197,6 +200,7 @@ function results(last) {
     (!last ? "<p>Next hole starts shortly…</p>" : readiness(net.room)+(host ? '<button data-n="lobby">Return to lobby</button>' : "")) +
     (last ? '<button data-n="leave">Leave</button>' : "");
   $("panel").hidden = false;
+  standingsPanel(last);
   const readyButton=$("pc").querySelector("[data-a=ready]");
   if(readyButton) readyButton.onclick=toggleReady;
   $("pc").querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => (b.dataset.n == "leave" ? leave() : out({ t: b.dataset.n }))));
@@ -327,14 +331,14 @@ addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on && $("panel").
 $("playOnline").onclick = () => { takeName(); home(); };
 function keep(s) {
   try {
-    if (s) sessionStorage.setItem("golfRoom", JSON.stringify(s));
-    else sessionStorage.removeItem("golfRoom");
+    if (s) sessionStorage.setItem("up10.room", JSON.stringify(s));
+    else sessionStorage.removeItem("up10.room");
   } catch (e) {}
 }
 addEventListener("load", () => {
   if (!renderer) return;
   $("lb").style.pointerEvents = "auto";
-  try { net.sess = JSON.parse(sessionStorage.getItem("golfRoom")); } catch (e) {}
+  try { net.sess = JSON.parse(sessionStorage.getItem("up10.room")); } catch (e) {}
   if (inviteCode() && inviteCode() !== net.sess?.code) { net.sess = null; keep(null); }
   if (net.sess) {
     if (inviteCode()) history.replaceState(null, "", location.pathname + location.search);

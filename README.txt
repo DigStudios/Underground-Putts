@@ -1,18 +1,47 @@
-UNDERGROUND PUTT V7  |  4 courses, 36 holes, 1–12 online players
+UNDERGROUND PUTT V10 EXPERT  |  4 courses, 36 holes, 1–12 online players
 
 PLAY IMMEDIATELY
 Extract the entire ZIP. Open index.html in a modern browser with WebGL and
-choose Practice. Pick a course and hole, then Just this hole or Play from here.
-Use Add a friend for up to six people sharing a device.
+choose Play Solo. Pick a course and hole, then Just this hole or Play from here.
+Choose Pass & Play to add guests for 2–6 players on one device. Open the
+player count to add more. Play Solo clears the guest list.
+Daily Descent is available directly on the main menu.
+
+V10 FEATURES
+Learn introduces aim, charge and the map. In Settings use the three tabs to
+adjust controls, display and audio. Fine aim slows keyboard and touch aim
+and doubles the HOLD cycle. A standard gamepad uses left stick, A (hold),
+B (cancel) and Start (pause). Menus still use a pointer or keyboard.
+The assisted map previews a shot at your selected power. White or mint
+dots show the line. Gold points indicate landings or portal jumps.
+The estimate assumes an immediate release without other balls. Set aim
+does not set shot strength. Charge to match it. Pro mode hides predictions.
+Pinch or scroll over the map to zoom, then tap the multiplier to reset.
+
+Clubhouse has four device profiles. Your local scores, weekly goal, XP,
+gems, cosmetics, achievements and solo shots are saved on this browser.
+Every 200 XP earns a level. Complete a hole at par or better with a side
+rail rebound for a one-time 12 gem bank star. Equipment is cosmetic.
+Export your active golfer before moving devices. Import merges their
+records into the selected slot. It does not transfer an online identity.
+The weekly target changes on Monday UTC. Replays support pause and speed.
+
+For hosted offline play, visit once online via localhost or HTTPS and
+allow the service worker to finish caching. Install from the browser menu
+where supported. Online matches always need a running server.
 
 WHAT TO TRY FIRST
-Choose Practice > Crystal Caves > 8 > Just this hole. Tap the folded map or
+Choose Play Solo > Crystal Caves > 8 > Just this hole. Tap the folded map or
 press M and touch the blue ring. Use + and - for 0.1 degree adjustments, then
-Set aim. Try around 60% power to skip the bend. Replay and take the long route.
+Set aim. Try around 45% power to skip the bend. Replay and take the long route.
 The blue ring accepts a ball travelling toward the far end of the tee lane.
 Your entry position affects the exit direction.
 
-Each course has spring bumpers on 3, a launch strip on 6 and a portal on 8.
+The first three courses have spring bumpers on 3, a launch strip on 6
+and a portal on 8. In The Molten Core, try the portal on 7, three downhill
+steps on 8 and a two-jump finale on 9. Red gaps require jumps or timed
+cyan ferry crossings. Gold spinning arms can deflect your ball. The map
+freezes with local play and follows the clock online.
 Try Forgotten Mines 2 and the other courses' fifth holes for a fork. A gold
 arrow marks the shortcut and blue marks the bypass.
 
@@ -30,7 +59,7 @@ After finishing a solo hole, try again to see a translucent ghost repeat your
 own best run, synchronized at the start of each shot. Toggle the ghost in the
 pause menu. Choose Watch replay on a solo practice scorecard to watch your
 last attempt with its original obstacle timing. Tap the shot label to exit.
-Records are local to the browser. V6 saves remain separate. Medal colors are
+Records are local to the browser. Earlier records stay separate. Settings and your golfer name carry over. Medal colors are
 mint for an ace, gold for under par, silver for par and bronze for other
 successful finishes. Music, ambience and effects have separate controls.
 
@@ -59,11 +88,15 @@ Practice allows eight shots per hole. Restart from the pause menu, or replay
 the hole from the scorecard. A replay resets that hole for all local players.
 
 MULTIPLAYER
-Use Node.js 22–26 with the included ws dependency. Run node server.js in the
+Use Node.js 22.13–26 with the included ws dependency. Run node server.js in the
 extracted game folder. Open http://localhost:8080 on that computer, or
 http://COMPUTER-LAN-IP:8080 on phones sharing its network. Enter the name,
 choose Play Online, and create or join a room. Friends must reach the same
 server. Internet play needs a running host with WebSocket support.
+Choose Casual for custom rules, Ranked for a standard nine-hole round,
+or Cup for two consecutive courses. A completed Ranked or Cup round with
+all nine holes sunk can appear on that server's leaderboard, including
+when played in a private room. Use a nickname you are happy to share.
 See MULTIPLAYER.md for details and UPLOAD.md for optional hosting.
 
-Testing, category scores and development ideas are in V7-Review.html.
+For automated checks see DEVELOPMENT.md.

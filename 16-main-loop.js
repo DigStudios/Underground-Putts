@@ -8,7 +8,12 @@ function init() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x364c51, 0.82));
   const d = new THREE.DirectionalLight(0xfff6eb, 0.63);
   d.position.set(30, 50, 20);
-  scene.add(d);
+  scene.add(d);scene.add(d.target);
+  d.shadow.mapSize.set(1024,1024);
+  Object.assign(d.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:80});
+  d.shadow.bias=-.00045;d.shadow.normalBias=.012;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.userData10=d;
   arrow=makeAim();
   const rs = () => {
     renderer.setPixelRatio(SET.sharp?Math.min(devicePixelRatio,mobileGPU?1.5:2):1);
@@ -23,7 +28,9 @@ function init() {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (n - last) / 1000);
     last = n;
+    if(document.hidden)return;
     mixAudio();
+    v10Frame(dt);
     if(!net.on && !$("panel").hidden && state!=="menu") return;
     if(playback)filmTick(dt);
     else if(state==="menu")menuScene(dt);
@@ -39,8 +46,8 @@ function tick(dt) {
     p.th += dt;
   }
   if (state == "aim") {
-    if (keys.ArrowLeft || keys.a) aim -= 1.3 * dt;
-    if (keys.ArrowRight || keys.d) aim += 1.3 * dt;
+    if (keys.ArrowLeft || keys.a) aim -= 1.3 * dt * SET.sense * (SET.precision?.2:1);
+    if (keys.ArrowRight || keys.d) aim += 1.3 * dt * SET.sense * (SET.precision?.2:1);
     if(charging) updateCharge();
   }
   if(state==="roll" && !net.on) {

@@ -9,7 +9,7 @@ module.exports = function () {
   const base=fs.existsSync(path.join(__dirname,"01-helpers.js"))?__dirname:path.join(__dirname,"../js");
   const shared=sources.map(f=>fs.readFileSync(path.join(base,f+".js"),"utf8")).join("\n");
   // Keep the hot physics loop and its bindings within a single per-room closure.
-  return vm.runInContext(`(function(){
+  return vm.runInContext(`(function(Math){
   ${shared}
   var toast, beep, hud, nextTurn;
   var SET={sfx:0}, cur; toast=beep=hud=function(){}; nextTurn=function(){cur.moving=false};
@@ -32,5 +32,5 @@ module.exports = function () {
     keep(p);
   }
   return {score:strokeScore, surface:surf, constrain, course, clock, hit:hitBall, step:stepBall, height:H0, BALL};
-  })()`,c);
+  })(Math)`,c);
 };

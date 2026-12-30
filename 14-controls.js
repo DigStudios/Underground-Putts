@@ -11,7 +11,7 @@ function pullPower(delta){
 function updateCharge() {
   if(!charging || pullStart) return;
   ct=Math.max(0,(performance.now()-chargeStart)/1000);
-  pw=chargePower(ct);
+  pw=chargePower(ct/(SET.precision?2:1));
 }
 function press() {
   if(state!=="aim" || charging || !$("panel").hidden) return false;
@@ -43,7 +43,7 @@ function beginPull(e){
 }
 function movePull(e){
   if(!pullStart||e.pointerId!==shotPointer) return;
-  aim=pullStart.aim+(e.clientX-pullStart.x)*.004;
+  aim=pullStart.aim+(e.clientX-pullStart.x)*.004*(SET.sense||1)*(SET.precision?.25:1);
   pw=pullPower(e.clientY-pullStart.y);
   cancelPending=e.clientY<pullStart.y-18;
 }

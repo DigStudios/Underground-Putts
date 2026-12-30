@@ -17,10 +17,23 @@ for(const C of process.argv[2]?[+process.argv[2]]:[0,1,2,3]) for(let i=+process.
   for(let s=0;s<8&&!ball.done;s++){
     let best, bestShot;
     const target=Math.atan2(h.cup.x-ball.x,ball.z-h.cup.z);
-    const angles=[target,0];
+    const angles=[target,0,-.305,.37,-2.87,.1,-3.005,.235,-.25,.7,-.7,-.575,-.98,-.1];
     for(let a=-3.14;a<3.14;a+=.135)angles.push(a);
-    search: for(const a of angles)for(const pw of [.55,.6,.5,.45,.7,.35,.8,.9,1,.24,.14,.08]){const p=roll(ball,a,pw);if(!best||left(p)<left(best)){best=p; bestShot=[a,pw];} if(best.outcome==="holed")break search;}
+    search: for(const a of angles)for(const pw of [.55,.6,.5,.45,.7,.35,.8,.9,1,.85,.4,.24,.14,.08]){const p=roll(ball,a,pw);if(!best||left(p)<left(best)){best=p; bestShot=[a,pw];} if(best.outcome==="holed")break search;}
       
+    // Multiple jumps can strand the greedy line in front of a gap.
+    // Try a two-shot lookahead from the tee before accepting it.
+    if(!s && best.outcome!=="holed" && h.obs.filter(o=>o.k==="X").length>1){
+      searchPair: for(const a of angles){
+        const q=roll(ball,a,1);
+        if(q.lastHazard)continue;
+        const direction=Math.atan2(h.cup.x-q.x,q.z-h.cup.z);
+        for(const power of [1,.85,.7,.55,.4,.25]){
+          const r=roll(q,direction,power);
+          if(r.outcome==="holed"){solution.push([a,1]);bestShot=[direction,power];best=r;break searchPair;}
+        }
+      }
+    }
     ball=best;
     solution.push(bestShot);
   }

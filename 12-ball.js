@@ -1,4 +1,4 @@
-// 12-ball.js - Ball model: one white ball for everyone
+// 12-ball.js - Ball model: the renderer applies player colors after texturing
 function ball() {
   const k = BALL / 0.22, // eyes and shadow shrink with the ball
     g = new THREE.Group(),

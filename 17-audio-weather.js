@@ -1,5 +1,5 @@
 // Audio loops, world sound, club and cup effects, scene tint.
-const SET = Object.assign({ ghost:true, guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
+const SET = Object.assign({ quality:"auto",assist:"assist",sense:1,precision:false,left:false,size:1,offset:0,horizontal:0,palette:"normal",ui:.4,ghost:true, guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
 let AC=null, rollBus, rollFilter, noiseSource;
 const beds={};
 function installBed(key,pcm){
@@ -28,7 +28,7 @@ function mixAudio(){
   if(!AC || AC.state!=="running") return;
   const playing=state!=="menu" && $("panel").hidden && !document.hidden && (!net.on||$("netBox").hidden);
   const p=playing&&P[turn];
-  ramp(beds.drift?.bus?.gain,document.hidden?0:SET.music*(playing?.66:.47),.18);
+  ["drift","track1","track2","track3"].forEach((k,i)=>ramp(beds[k]?.bus?.gain,!document.hidden&&i===(state==="menu"?0:COURSE)?SET.music*[.7,.8,1.75,1.35][i]*(playing?1:.68):0,.38));
   ramp(beds.cavern?.bus?.gain,p?SET.ambience*.33:0,.22);
   const speed=p && state==="roll"&&!p.air&&!p.cup ? Math.hypot(net.on?p.vx:vx,net.on?p.vz:vz):0;
   const [freq,level]={green:[330,.12],slick:[1700,.047],rough:[570,.21],sand:[1100,.14]}[speed?surf(p):"green"];

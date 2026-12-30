@@ -53,8 +53,8 @@ function floorDetail(g,h,light,rand){
       for(const point of [o,o.exit])light(point.x,point.z,1.35,point===o?"#50ebff9a":"#ce69ff95");
     }
     if(o.k==="ramp"){
-      g.save();g.translate(o.x,o.z);g.fillStyle="#162433";g.fillRect(-.52,0,1.04,1.23);
-      for(const x of [-.49,.445]){g.fillStyle="#ffad38";g.fillRect(x,0,.045,1.22);}
+      g.save();g.translate(o.x,o.z);g.rotate(Math.atan2(o.rz,o.rx));g.fillStyle="#162433";g.fillRect(-o.half,0,o.half*2,1.23);
+      for(const x of [-o.half,o.half-.045]){g.fillStyle="#ffad38";g.fillRect(x,0,.045,1.22);}
       for(let j=0;j<3;j++){
         g.fillStyle=["#fff5a4","#ffd548","#ff922a"][j];g.translate(0,.36);
         g.beginPath();g.moveTo(-.38,-.095);g.lineTo(0,-.3);g.lineTo(.38,-.095);
@@ -72,13 +72,13 @@ function featureArt(h,cave,cube,lights){
     const slab=(w,t,d,col,up)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,t,d),new THREE.MeshBasicMaterial({color:col}));
       m.position.set(o.x,y+up,o.z);m.rotation.y=Math.atan2(-o.rz,o.rx);world.add(m);return m;};
     if(o.k==="X"||o.k==="P"){
-      slab(3.36,.012,1.1,0x140405,.012);
+      slab(HW*2,.012,GAP_DEPTH*2,0x140405,.012);
       for(const s of [-1,1]){const e=slab(3.36,.025,.07,0xff6a14,.02);e.position.x+=o.fx*s*.55;e.position.z+=o.fz*s*.55;}
-      if(o.k==="P"){const deck=slab(1.6,.03,1.14,0xb9a58a,.035);bars.push([o,deck]);}
+      if(o.k==="P"){const deck=slab(DECK_HALF*2,.03,GAP_DEPTH*2+.04,0xb9a58a,.035);bars.push([o,deck]);}
     }
     if(o.k==="R"){
-      const arm=slab(2,.17,.18,0xffc23d,.11);
-      arm.onBeforeRender=()=>{arm.rotation.y=-(obsNow*1.1+o.phase);};
+      const arm=slab(ARM_HALF*2,.17,ARM_RADIUS*2,0xffc23d,.11);
+      arm.onBeforeRender=()=>{arm.rotation.y=-rotorAngle(o,obsNow);};
       slab(.2,.3,.2,0x442336,.15);
     }
     if(o.k==="spring"){
@@ -90,9 +90,9 @@ function featureArt(h,cave,cube,lights){
     }
     if(o.k==="ramp"){
       for(const s of [-1,1]){
-        const x=o.x+s*.486;
-        cave.solid(cube,x,H0(x,o.z+.34)+.046,o.z+.34,.095,0,0,.048,.037,.75,0xffbe48);
-        lights.push([x,y+.09,o.z,0xff7c00]);
+        const width=s*(o.half-.024),x=o.x+o.rx*width-o.fx*.38,z=o.z+o.rz*width-o.fz*.38;
+        cave.solid(cube,x,H0(x,z)+.046,z,.095,-Math.atan2(o.rz,o.rx),0,.048,.037,.75,0xffbe48);
+        lights.push([x,H0(x,z)+.09,z,0xff7c00]);
       }
     }
     if(o.k==="rift")for(const p of [o,o.exit]){

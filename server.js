@@ -2,16 +2,17 @@
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { WebSocketServer } = require("ws");
 const sim = require("./sim");
+const league=require("./league.cjs");
 const ROOT = fs.existsSync(path.join(__dirname,"index.html")) ? __dirname : path.join(__dirname,"..");
 const MAX = 12, rooms = new Map();
 const HOLE_MS = +process.env.HOLE_MS || 120000, COUNT_MS = +process.env.COUNT_MS || 3000, BREAK_MS = +process.env.BREAK_MS || 6000;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest":"application/manifest+json",".png":"image/png" };
 
 const web = http.createServer((req, res) => {
   let u = req.url.split("?")[0];
   if (u == "/health") return res.end("ok");
   if (u == "/") u = "/index.html";
-  if (!/^\/(index\.html|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
+  if (!/^\/(index\.html|sw\.js|game\.webmanifest|icon(?:192|512)\.png|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
   res.setHeader("Cache-Control","no-cache");
   fs.readFile(path.join(ROOT, u), (e, d) => (e ? res.writeHead(404).end() : res.writeHead(200, { "Content-Type": TYPES[path.extname(u)] }).end(d)));
 });
@@ -22,7 +23,7 @@ function info(r) {
   // A room can survive a brief interval with everyone offline.
   if (!r.players.get(r.host)?.ws) r.host = [...r.players.values()].find(p => p.ws)?.id || r.host;
   all(r, { t: "room", code: r.code, public: r.public, host: r.host, set: r.set, phase: r.phase,
-  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
+  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
 }
 const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
 
@@ -45,7 +46,13 @@ function finishHole(r) {
   });
   snapshot(r);
   const last = r.H >= r.set.holes - 1;
-  if (last) r.phase = "end";
+  if(last){
+    r.phase="end";
+    if(r.set.mode==="cup"){
+      for(const p of r.players.values())p.series=(p.series||0)+p.sc.reduce((a,b)=>a+b,0);
+    }
+    league.record(r);
+  }
   r.next = Date.now() + BREAK_MS;
   info(r); all(r, { t: "result", H: r.H, last });
 }
@@ -126,14 +133,14 @@ function drop(r, p) {
 const wss = new WebSocketServer({ server: web, maxPayload: 1024 });
 let nextId = 1;
 wss.on("connection", (ws) => {
-  let r = null, p = null;
+  let r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
   ws.alive = true;
   ws.on("pong", () => (ws.alive = true));
   ws.on("error", () => {});
   const err = (text, gone) => ws.readyState == 1 && ws.send(JSON.stringify({ t: "error", text, gone }));
   const enter = (room, name) => {
     r = room;
-    p = { id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
+    p = { tag,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: true, moving: false, shot: { x: 0, z: 0 } });
     r.players.set(p.id, p);
     r.host = r.host || p.id;
@@ -144,9 +151,21 @@ wss.on("connection", (ws) => {
     let m;
     try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || (p && p.ws !== ws)) return;
+    if(m.t==="identity"&&!p&&typeof m.key==="string"&&/^[a-f0-9]{48}$/.test(m.key)){
+      tag=crypto.createHash("sha256").update(m.key).digest("hex").slice(0,12);return;
+    }
+    if(m.t==="standings"){
+      if(!Number.isInteger(m.course)||m.course<0||m.course>3||!["ranked","cup"].includes(m.mode))return;
+      const tags=Array.isArray(m.friends)?m.friends.slice(0,35):null;
+      const rows=league.board(m.course,m.mode).filter(x=>!tags||x.player===tag||tags.includes(x.player)).slice(0,50);
+      return ws.send(JSON.stringify({t:"standings",rows,tag}))
+    }
+    if(p&&m.t==="emote"&&Number.isInteger(m.index)&&m.index>=0&&m.index<6&&Date.now()-(p.lastEmote||0)>2200){
+      p.lastEmote=Date.now();all(r,{t:"emote",name:p.name,index:m.index});return;
+    }
     if (m.t == "ping") return ws.send(JSON.stringify({t:"pong",now:Date.now(),sent:m.sent}));
     if (m.t == "list") return ws.send(JSON.stringify({ t: "list", rooms: [...rooms.values()].filter((q) => q.public && q.phase == "lobby" && q.players.size < MAX)
-      .map((q) => ({ code: q.code, n: q.players.size, host: q.players.get(q.host).name })) }));
+      .map((q) => ({ code: q.code, n: q.players.size, mode:q.set.mode,host: q.players.get(q.host).name })) }));
     if (!r && m.t == "create") {
       if (rooms.size >= 200) return err("Server is full");
       let code;
@@ -188,19 +207,25 @@ wss.on("connection", (ws) => {
     } else if (m.t === "set" && host && r.phase === "lobby") {
       const allowed=(choices,value,previous)=>choices.includes(value)?value:previous;
       r.set = {...r.set, collide:typeof m.collide==="boolean"?m.collide:r.set.collide,
-        course:allowed([0,1,2,3],m.course,r.set.course),
+        mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),course:allowed([0,1,2,3],m.course,r.set.course),
         limit:allowed([6,8,10,12],m.limit,r.set.limit),
         seconds:allowed([60,90,120,180],m.seconds,r.set.seconds)};
+      if(r.set.mode!=="stroke")Object.assign(r.set,{collide:false,limit:8,seconds:120});
       r.players.forEach(q=>q.ready=false);
       info(r);
     } else if (m.t == "start" && host && (r.phase == "lobby" || r.phase == "end")) {
       if([...r.players.values()].some(q=>q.ws && q!==p && !q.ready)) return err("Waiting for players to ready up");
+      if(r.set.mode==="cup"){
+        if(r.phase==="lobby"||r.leg===2){r.leg=1;r.players.forEach(p=>p.series=0)}
+        else {r.leg=2;r.set.course=(r.set.course+1)%4}
+        r.set.leg=r.leg;
+      }else r.set.leg=0;
       r.round = (r.round || 0) + 1;
       r.seed = 0;
       r.players.forEach((x) => { x.sc = []; x.outcomes=[]; x.ready=false; });
       loadHole(r, 0);
     } else if (m.t == "lobby" && host && r.phase == "end") {
-      r.phase = "lobby"; r.players.forEach(x=>{x.sc=[];x.outcomes=[];x.ready=false;}); info(r);
+      r.phase = "lobby";r.leg=0;r.set.leg=0; r.players.forEach(x=>{x.sc=[];x.outcomes=[];x.ready=false;}); info(r);
     } else if (m.t == "leave") { drop(r, p); r = p = null; }
   });
   ws.on("close", () => {

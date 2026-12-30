@@ -1,0 +1,18 @@
+{
+  "name": "underground-putt",
+  "version": "10.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node route-test.js && node alternate-test.js && node v6-test.js && node v7-test.js && node rules-test.js && node mp-test.js && node load-test.js && node round-test.js && node expert-test.js && node cup-test.js && node v10-test.js",
+    "test:search": "node caves-test.js",
+    "test:browser": "node browser-test.cjs",
+    "test:all": "npm test && npm run test:search && npm run test:browser"
+  },
+  "engines": {
+    "node": ">=22.13 <27"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  }
+}
