@@ -29,6 +29,7 @@ function padMenu11(pad){
  if(playback&&pad.buttons[1]?.pressed&&!filmPad.last?.[1]){stopFilm();filmPad.last=pad.buttons.map(b=>b.pressed);return true}
  const down=i=>pad.buttons[i]?.pressed,prev=filmPad.last||[],edge=i=>down(i)&&!prev[i];
  filmPad.last=pad.buttons.map(b=>b.pressed);
+ if(area===$("setup")&&!$("careerTours").hidden){tours12.pad(edge);return true}
  const list=[...area.querySelectorAll("button,summary,input,select")].filter(b=>!b.disabled&&b.getClientRects().length);
  if(!list.length)return true;
  const at=list.indexOf(document.activeElement),b=list[Math.max(0,at)],dx=+edge(15)-edge(14),dy=+edge(13)-edge(12);
