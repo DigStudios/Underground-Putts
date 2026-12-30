@@ -6,7 +6,7 @@ function begin(first = 0, single = false) {
   strokeLimit=DEFAULT_LIMIT;
   began = true;
   P.forEach(p=>disposeTree(p.g));
-  P = setupList.map((p,i) => ({...p, col: i?COL[i]:gear[club.ball][1], sc: [], outcomes:[], th: 0, g: ball(i?COL[i]:gear[club.ball][1]), h: 0, x: 0, z: 0, st: 0, done: false}));
+  P = setupList.map((p,i) => ({...p, col: COL[i], sc: [], outcomes:[], th: 0, g: ball(COL[i]), h: 0, x: 0, z: 0, st: 0, done: false}));
   H = first;
   $("setup").hidden = true;
   $("hud").hidden = $("ctl").hidden = false;
@@ -18,7 +18,7 @@ function load() {
   hole = mkHole(H);
   build(hole);
   P.forEach((p) => {
-    p.x = p.z = p.y = 0;
+    p.x=hole.tee.x;p.z=hole.tee.z;p.y=0;p.spin=p.brake=0;
     p.g.userData.last=null; p.cup=p.air=false; p.still=p.rest=p.time=0;
     p.banks=p.th = p.st = p.h = 0;
     p.done = false; p.outcome=null; p.lastHazard=null; p.out=0;
@@ -117,10 +117,11 @@ function endHole() {
     p.sc[H]=strokeScore(p);
     p.outcomes[H]=p.outcome;
   });
-  saveRun();awardHole();
-  recordBest(P[0]);
+  saveRun();recordBest(P[0]);
+
   hud();
   const ace = P.find((p) => p.outcome==="holed" && p.st===1);
+  if (ace) victory11();
   if (ace) toast("HOLE IN ONE — " + ace.name + "!", 2500);
   setTimeout(() => state==="between" && scores(true), ace ? 1800 : 700);
 }

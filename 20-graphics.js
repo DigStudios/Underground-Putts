@@ -26,7 +26,7 @@ function add(geo, m, x, y, z, parent = world, shadow = true) {
 // and lights. The scenery never changes the playable surface.
 let flag,pole,clock=0,sparks,halos,water,falls,bars=[];
 function batch(){
-  const pos=[], rgb=[];
+  const pos=[], rgb=[],A=V(),B=V(),C=V(),D=V(),N=V();
   function tri(a,b,c,ca,cb=ca,cc=ca){
     pos.push(...a,...b,...c);
     for(const k of [ca,cb,cc])rgb.push(k.r,k.g,k.b);
@@ -34,13 +34,14 @@ function batch(){
   function solid(g,x,y,z,rx,ry,rz,sx,sy,sz,color,lit=true){
     const m=new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(sx,sy,sz));
     const v=g.attributes.position,ix=g.index;
-    const point=i=>V().fromBufferAttribute(v,ix?ix.getX(i):i).applyMatrix4(m);
+    const point=(i,tmp)=>tmp.fromBufferAttribute(v,ix?ix.getX(i):i).applyMatrix4(m);
     const base=new THREE.Color(color);
     for(let i=0;i<(ix?ix.count:v.count);i+=3){
-      const a=point(i),b=point(i+1),c=point(i+2);
-      const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-      const tint=base.clone().multiplyScalar(lit?.8+.29*n.y+.12*n.z-.13*n.x:1);
-      tri(a.toArray(),b.toArray(),c.toArray(),tint);
+      const a=point(i,A),b=point(i+1,B),c=point(i+2,C);
+      const n=N.subVectors(b,a).cross(D.subVectors(c,a)).normalize();
+      const t=lit?.8+.29*n.y+.12*n.z-.13*n.x:1;
+      pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+      for(let j=0;j<3;j++)rgb.push(base.r*t,base.g*t,base.b*t);
     }
   }
   function mesh(parent=world){
@@ -57,7 +58,7 @@ function fine(g){
   const flatGeo=g.index?g.toNonIndexed():g, v=flatGeo.attributes.position, out=[];
   const split=(a,b,c,n)=>{
     const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]), e=[d(a,b),d(b,c),d(c,a)], m=Math.max(...e);
-    if(m<.35||n>14){out.push(...a,0,...b,0,...c,0);return;}
+    if(m<(SET.quality==="low"?.58:.35)||n>14){out.push(...a,0,...b,0,...c,0);return;}
     const k=e.indexOf(m), [p,q,r]=k===0?[a,b,c]:k===1?[b,c,a]:[c,a,b], mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
     split(p,mid,r,n+1);split(mid,q,r,n+1);
   };
@@ -78,7 +79,7 @@ function felt(h){
   const a=geo.attributes.position, uv=geo.attributes.uv;
   for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
-  const ppm=Math.min(150,(SET.quality==="low"?1024:2048)/Math.max(W,D));
+  const ppm=Math.min(125,(SET.quality==="low"?768:SET.quality==="auto"||SET.quality==="medium"?1280:2048)/Math.max(W,D));
   c.width=Math.ceil(W*ppm); c.height=Math.ceil(D*ppm);
   const ctx=c.getContext("2d"),rand=rng(8873);
   ctx.scale(c.width/W,c.height/D);ctx.translate(-X0,-h.zmin);
@@ -87,7 +88,7 @@ function felt(h){
     ctx.fillStyle=(i+j)&1?T.turf[1]:T.turf[2];
     ctx.fillRect(i*.83,j*.83,.84,.84);
   }
-  for(let i=0;i<46000;i++){
+  for(let i=0;i<(SET.quality==="low"?4500:SET.quality==="ultra"?36000:12500);i++){
     ctx.fillStyle=i%2?"#09312012":"#fffdbc18";
     ctx.fillRect(rand()*W+X0,rand()*D+h.zmin,.009,.019);
   }
@@ -425,7 +426,7 @@ function build(h) {
   for(const side of COURSE===1?[]:[-1,1])
     add(new THREE.PlaneGeometry(1.7,8),new THREE.MeshBasicMaterial({map:falls,transparent:true,opacity:.8}),cx+side*W*.27,3.2,cz-D/2+2);
   // A tunnel behind the flag provides a clear dark silhouette.
-  const end={x:h.line.at(-1)[0],z:h.line.at(-1)[1],a:h.way.at(-1).a};
+  const end={x:h.cup.x,z:h.cup.z,a:h.way.at(-1).a};
   landmark(end,at,cave,cube,lights);
   const arch=(u,y,f,w,t,d,color,rz=0)=>{const [x,z]=at(end,u,f);box(x,y,z,w,t,d,color,-end.a,rz);};
   arch(0,1.54,2.35,4.4,4.25,.35,0x0e102d);

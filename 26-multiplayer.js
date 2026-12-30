@@ -45,8 +45,8 @@ function connect(first) {
       if (net.on) state = "watch";
       $("panel").hidden = true;
       netView('<h2>Reconnecting…</h2><button data-a="close">Leave</button>');
-      net.retry = setTimeout(() => connect(), 1500);
-    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V10 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
+      net.retry = setTimeout(() => connect(), Math.min(8000,750*2**Math.min(4,net.failed=(net.failed||0)+1)));
+    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V12 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
   };
 }
 setInterval(() => {
@@ -62,7 +62,7 @@ function home() {
   $("setup").hidden = true;$("toast").style.opacity=0;
   netView(`<h2>Play online</h2><button class="go" data-a="priv">Create private lobby</button><button data-a="pub">Create public lobby</button>
   <div class="row"><input id="jc" autocapitalize="characters" placeholder="Room code" maxlength="5"><button data-a="join">Join</button></div>
-  <button id="boards10" onclick="openBoard()">Leaderboards</button><h2>Public lobbies</h2><div id="rl"><p>Connecting…</p></div><button data-a="home">Refresh</button><button data-a="close">Back</button>`);
+  <div class="row"><button onclick="connect({t:'match11',name:onlineName()})">Match by division</button><button onclick="profile11()">Sync golfer</button></div><button id="boards10" onclick="openBoard()">Leaderboards</button><h2>Public lobbies</h2><div id="rl"><p>Connecting…</p></div><button data-a="home">Refresh</button><button data-a="close">Back</button>`);
   connect({ t: "list" });
 }
 function readiness(room) {
@@ -93,7 +93,7 @@ function lobbyView() {
   <p>Pickup or timeout scores ${s.limit+1}.</p>
   <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
   </div></div><div class="row">${readiness(R)}<button data-a="leave">Leave</button></div>`);
-  competitionOptions(s,host);
+  competitionOptions(s,host&&!R.matched);if(R.matched){$("cs").disabled=true;box.querySelector("h2").textContent="Division match · "+R.code}
   $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
 }
 box.onclick = (e) => {
@@ -165,7 +165,7 @@ function onMsg(m) {
   if (!net.sess && ["room", "hole", "result", "s"].includes(m.t)) return;
   if (m.t == "s") return onSnap(m);
   if (m.t == "list" && $("rl")) $("rl").innerHTML = m.rooms.map((r) => `<button data-code="${r.code}">${esc(r.host)} · ${{stroke:"Casual",ranked:"Ranked",cup:"Cup"}[r.mode]||"Casual"} · ${r.n}/12</button>`).join("") || "<p>None open right now.</p>";
-  if (m.t == "joined") { net.id = m.id; net.sess = { code: m.code, token: m.token }; net.lastK = m.k || 0; keep(net.sess); }
+  if (m.t == "joined") { net.failed=0; net.id = m.id; net.sess = { code: m.code, token: m.token }; net.lastK = m.k || 0; keep(net.sess); }
   if (m.t == "error") {
     if (m.gone && net.sess) { quit(); home(); }
     toast(m.text, 3500);
@@ -294,7 +294,7 @@ function updateBoard(watching) {
   const key = [seconds, watching, ...P.map(p => (p.serverSt ?? p.st) * 2 + +(p.serverDone ?? p.done))].join();
   if (key === net.board) return;
   net.board = key;
-  liveBoard(P.map(q=>({name:q.name+(q.connected?"":" (offline)"),sc:q.sc,st:q.serverSt??q.st,done:q.serverDone??q.done,outcome:q.outcome,me:q===net.me})),` · ⏱ ${seconds}s${watching?" · tap to switch":""}`);
+  liveBoard(P.map(q=>({name:q.name+(q.connected?"":" (offline)"),sc:q.sc,st:q.serverSt??q.st,done:q.serverDone??q.done,outcome:q.outcome,me:q===net.me})),` · ⏱ ${seconds}s${watching?" · tap a player":""}`);
 }
 tick = function (dt) {
   if (!net.on || !net.me) return netTick(dt);
@@ -326,7 +326,7 @@ tick = function (dt) {
   netTick(dt);
   p.x = x; p.z = z;
 };
-$("lb").onclick = () => net.spec++;
+$("lb").onclick = e => {const row=e.target.closest(".lbRow");const idx=[...$("lb").querySelectorAll(".lbRow")].indexOf(row),list=P.filter(p=>p!==net.me&&!p.done&&p.connected),k=list.indexOf(P[idx]);net.spec=k>=0?k:net.spec+1};
 addEventListener("keydown", (e) => { if (e.key == "Tab" && net.on && $("panel").hidden) { e.preventDefault(); net.spec++; } });
 $("playOnline").onclick = () => { takeName(); home(); };
 function keep(s) {

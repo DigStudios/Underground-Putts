@@ -1,4 +1,4 @@
-let autoRatio=1,frames10=0,elapsed10=0,sceneFx,reflection;
+let autoRatio=mobileGPU?.85:1,frames10=0,elapsed10=0,sceneFx,reflection;
 function resolution(){
  const r={low:.75,medium:1,high:Math.min(1.5,devicePixelRatio),ultra:Math.min(2,devicePixelRatio),auto:autoRatio}[SET.quality]||1;
  if(renderer&&renderer.getPixelRatio()!==r)renderer.setPixelRatio(r);
@@ -8,7 +8,7 @@ function resolution(){
  }
 }
 function applyV10(){
- const b=document.body;b.dataset.palette=SET.palette;b.classList.toggle("southpaw",SET.left);
+ const b=document.body;hit.style.opacity=SET.opacity;b.dataset.palette=SET.palette;b.classList.toggle("southpaw",SET.left);
  b.style.setProperty("--inset",(SET.left?1:-1)*Math.min(innerWidth-150,SET.horizontal*innerWidth/100)+"px");b.style.setProperty("--hitSize",SET.size);b.style.setProperty("--lift",SET.offset+"dvh");
  resolution()
 }
@@ -50,20 +50,32 @@ build=function(h){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.027,5,3+H),new THREE.MeshBasicMaterial({color:0xffcf78}));
   ring.position.copy(beacon.position);ring.rotation.y=-k.a;decor.add(ring);
  }
- const count=96,pos=new Float32Array(count*3),speeds=[];
+ const count=SET.quality==="low"?20:96,pos=new Float32Array(count*3),speeds=[];
  for(let i=0;i<count;i++){
   const q=h.way[Math.floor(h.way.length*rand())],r=(i%2?1:-1)*(1.9+rand()*1.4);
   pos[i*3]=q.x+r*Math.cos(q.a);pos[i*3+1]=rand()*4;pos[i*3+2]=q.z+r*Math.sin(q.a);speeds.push(.15+rand()*.5);
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
  const dust=new THREE.Points(geo,new THREE.PointsMaterial({size:.042,transparent:true,opacity:.6,color,depthWrite:false}));decor.add(dust);
+ // Spray and rising steam share a particle buffer. Gravel falls on the mine course.
+ const steam=new Float32Array(72*3),sg=new THREE.BufferGeometry();
+ sg.setAttribute("position",new THREE.BufferAttribute(steam,3));
+ const haze=new THREE.Points(sg,new THREE.PointsMaterial({color:COURSE===3?0xff9761:COURSE===1?0xc5a17c:0x94dfff,transparent:true,depthWrite:false,opacity:COURSE===1?.8:.16,size:COURSE===1?.069:.52,map:COURSE===1?null:paint("vapor11",64,g=>{const a=g.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,"white");a.addColorStop(1,"transparent");g.fillStyle=a;g.fillRect(0,0,64,64)})}));
+ haze.frustumCulled=false;decor.add(haze);
  const shadowPairs=bars.map(([o,m])=>[m,add(new THREE.PlaneGeometry(o.k==="P"?1.6:1.1,.48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x102034,transparent:true,opacity:.33,depthWrite:false}),0,0,0,decor,false)]);
- const trail=new THREE.BufferGeometry(),trailPos=new Float32Array(45);trail.setAttribute("position",new THREE.BufferAttribute(trailPos,3));
- const sparks10=new THREE.Points(trail,new THREE.PointsMaterial({size:.051,color:0xffde6e,transparent:true,opacity:.75}));sparks10.frustumCulled=false;decor.add(sparks10);
- let prev=null;
  sceneFx={world,step(dt){
   const low=SET.quality==="low"||SET.quality==="auto"&&autoRatio<.85;
+  haze.visible=!low&&!SET.calm;
+  if(haze.visible){
+    for(let j=0;j<72;j++){
+      const q=h.way[Math.floor(j*h.way.length/72)],side=(j%2?-1:1)*(2.12+.32*Math.sin(j*31+clock*.55));
+      const life=(j*.381966+clock*(COURSE===1?.51:.29))%1;
+      steam[3*j]=q.x+side*Math.cos(q.a);steam[3*j+1]=H0(q.x,q.z)+(COURSE===1?4-5*life*life:life*2-.48);steam[3*j+2]=q.z+side*Math.sin(q.a);
+    }
+    sg.attributes.position.needsUpdate=true
+  }
   dust.visible=!low&&!SET.calm;
+  if(low){sparks.visible=halos.visible=false}else sparks.visible=halos.visible=true;
   lamps.forEach((l,i)=>l.intensity=low?0:1.12+(SET.calm?0:.36*Math.sin(clock*2+i*4)));
   if(dust.visible){for(let i=0;i<count;i++)pos[i*3+1]=(4+pos[i*3+1]+dt*speeds[i]*(COURSE===1?-1:1))%4;geo.attributes.position.needsUpdate=true}
   for(const [m,s] of shadowPairs){s.visible=!low;s.position.set(m.position.x+.06,H0(m.position.x,m.position.z)+.009,m.position.z+.1);s.rotation.y=m.rotation.y}
@@ -72,13 +84,16 @@ build=function(h){
     const light=renderer.userData10;
     light.target.position.copy(v);light.position.set(v.x+15,v.y+25,v.z+10)
   }
-  sparks10.visible=!!(club.trail&&v&&state==="roll"&&!SET.calm&&!net.on&&turn===0);
-  if(sparks10.visible){
-   if(!prev||prev.distanceTo(v)>1)for(let j=0;j<45;j+=3)v.toArray(trailPos,j);
-   trailPos.copyWithin(3,0,42);v.toArray(trailPos);trail.attributes.position.needsUpdate=true;prev=v.clone()
-  }else prev=null
  }};
 };
-addEventListener("load",()=>{$("loading10").remove();applyV10()});
-addEventListener("resize",()=>setTimeout(applyV10,520));
+addEventListener("load",()=>{
+ const loader=$("loading10");
+ if(!renderer||!$("holes").children.length){loader.querySelector(".loadCopy").textContent="Unable to start. Check WebGL and reload.";return}
+ applyV10();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  loader.classList.add("fade12");setTimeout(()=>loader.remove(),250);
+ }));
+});
+let resizeTimer12;
+addEventListener("resize",()=>{clearTimeout(resizeTimer12);resizeTimer12=setTimeout(applyV10,520)});
 if(location.protocol.startsWith("http")&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});

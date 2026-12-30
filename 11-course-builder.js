@@ -199,6 +199,7 @@ function addFeatures(h,i){
   }
   return h;
 }
+let rules11="classic";
 function mkHole(i=0) {
   const d=HOLES[i]||HOLES[0], line=centreLine(d.path), L=[], R=[];
   line.forEach((p,k)=>{
@@ -249,7 +250,21 @@ function mkHole(i=0) {
     points,islands,rails,railHeight:.31,
     xmin:Math.min(...xs),xmax:Math.max(...xs),zmin:Math.min(...zs),zmax:Math.max(...zs),
     hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0,drops:[]};
-  return fork?decorateFork(result,fork):addFeatures(result,i);
+  const h=fork?decorateFork(result,fork):addFeatures(result,i);
+  h.tee={x:0,z:0};
+  if(rules11==="reverse"){
+    h.tee=h.cup;h.cup={x:0,z:0};h.way.reverse().forEach(q=>q.a+=Math.PI);
+    h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
+    h.tip="Return to the old tee. Read the slope in reverse.";
+    if(h.fork)h.fork={...h.fork,tip:h.tip};
+  }
+  if(rules11==="champion"){
+    // Synchronise the two gates on a shared phase. Leave a playable outside lane.
+    const z=[-4,-4.6,-3.2,-3.15,-2.7,-3.1,-3.8,-4,-3.5][i];
+    h.obs.push(trackObject(i%2||!i?"b":"R",0,z,0),trackObject("h",i%2?.96:-.96,z-1.55));
+    h.tip="Gold circuit · Time the opening gate and avoid the red pit.";
+  }
+  return h;
 }
 function overIsland(points,x,z){
   let inside=false;

@@ -29,8 +29,8 @@ canvas.addEventListener("pointermove",e=>{
     const dx=pt.x-old.x;
     const sensitivity=(charging?.0024:.0058)*(Math.abs(dx)<3?.58:1);
     if(state==="aim") aim+=dx*sensitivity*SET.sense*(SET.precision?.25:1);
-    else orbit+=dx*.007;
-    pitch=clamp(pitch+(pt.y-old.y)*.004,.12,1.24);
+    else orbit+=dx*.007*SET.camera;
+    pitch=clamp(pitch+(pt.y-old.y)*.004*SET.camera,.12,1.24);
   }
   touches.set(e.pointerId,pt);
 });
@@ -147,12 +147,12 @@ const introBuild=build;
 build=function(h){introBuild(h);intro=SET.calm?0:1;};
 function followBall(p,dt){
   if(intro>0 && !charging && state==="aim"){
-    intro-=dt/2.2;
+    intro-=dt/(rules11==="champion"?3.4:2.2);
     const last=hole.way.length-1, e=Math.max(0,intro)**1.3, i=Math.round(e*last);
     const j=Math.floor(e*last),r=hole.way[j],s=hole.way[Math.min(j+1,last)],t=e*last-j;
     const q={x:r.x+(s.x-r.x)*t,z:r.z+(s.z-r.z)*t,a:r.a+Math.atan2(Math.sin(s.a-r.a),Math.cos(s.a-r.a))*t};
     const fx=Math.sin(q.a), fz=-Math.cos(q.a);
-    if(hole.fork){
+    if(hole.fork&&rules11!=="reverse"){
       // Pan toward the branch and show where it rejoins the direct lane.
       const open=Math.sin(e*Math.PI), side=hole.fork.side*open*2;
       const z=-hole.fork.length*e;

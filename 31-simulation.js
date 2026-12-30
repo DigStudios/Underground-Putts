@@ -292,6 +292,7 @@ function addFeatures(h,i){
   }
   return h;
 }
+let rules11="classic";
 function mkHole(i=0) {
   const d=HOLES[i]||HOLES[0], line=centreLine(d.path), L=[], R=[];
   line.forEach((p,k)=>{
@@ -342,7 +343,21 @@ function mkHole(i=0) {
     points,islands,rails,railHeight:.31,
     xmin:Math.min(...xs),xmax:Math.max(...xs),zmin:Math.min(...zs),zmax:Math.max(...zs),
     hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0,drops:[]};
-  return fork?decorateFork(result,fork):addFeatures(result,i);
+  const h=fork?decorateFork(result,fork):addFeatures(result,i);
+  h.tee={x:0,z:0};
+  if(rules11==="reverse"){
+    h.tee=h.cup;h.cup={x:0,z:0};h.way.reverse().forEach(q=>q.a+=Math.PI);
+    h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
+    h.tip="Return to the old tee. Read the slope in reverse.";
+    if(h.fork)h.fork={...h.fork,tip:h.tip};
+  }
+  if(rules11==="champion"){
+    // Synchronise the two gates on a shared phase. Leave a playable outside lane.
+    const z=[-4,-4.6,-3.2,-3.15,-2.7,-3.1,-3.8,-4,-3.5][i];
+    h.obs.push(trackObject(i%2||!i?"b":"R",0,z,0),trackObject("h",i%2?.96:-.96,z-1.55));
+    h.tip="Gold circuit · Time the opening gate and avoid the red pit.";
+  }
+  return h;
 }
 function overIsland(points,x,z){
   let inside=false;
@@ -370,7 +385,7 @@ function flat(geometry,color,y){
 // finger must never fire a shot, even during a pinch or a lost capture.
 let shotPointer=null, chargeStart=0, pullStart=null, cancelPending=false;
 function haptic(ms){
-  if(typeof navigator!=="undefined" && SET.haptics && navigator.vibrate) navigator.vibrate(ms);
+  if(typeof navigator!=="undefined" && SET.haptics && navigator.vibrate) navigator.vibrate(Array.isArray(ms)?ms.map(n=>Math.round(n*(SET.vibration||1))):Math.round(ms*(SET.vibration||1)));
 }
 function pullPower(delta){
   const range=Math.max(64,Math.min(164,innerHeight*.32));
@@ -601,6 +616,7 @@ function rail(p) {
       // Preserve speed on a thin skim. Firmer impacts compress the cushion.
       if(!r.backstop&&vn<-.3)p.banks=(p.banks||0)+1;
       const e=cushionBounce(r,vn),slip=cushionSlip(vn);
+      if(p.spin)p.spin*=-.48;
       vx=(vx-vn*nx)*slip-e*vn*nx;
       vz=(vz-vn*nz)*slip-e*vn*nz;
       vy=(vy-vn*ny)*slip-e*vn*ny;
@@ -727,7 +743,13 @@ function physics(dt) {
   const accel=-(5/7)*GRAV/(from.s*from.s);
   vx+=accel*from.dx*dt; vz+=accel*from.dz*dt;
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
-  const loss=MU[sf]/from.s+.006*speed*speed;
+  // A short contact impulse decays as the ball transitions to pure rolling.
+  const grip=Math.exp(-2.5*p.time)*(sf==="slick"?.42:sf==="sand"?1.4:1);
+  const loss=MU[sf]/from.s+.006*speed*speed+(p.brake||0)*grip*5;
+  if(p.spin&&p.time<3){
+    const a=p.spin*.46*dt*grip,c=Math.cos(a),s=Math.sin(a),old=vx;
+    vx=c*old-s*vz;vz=s*old+c*vz;
+  }
   const s=Math.max(0,speed-loss*dt), k=speed?s/speed:0;
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;
@@ -798,8 +820,8 @@ var toast, beep, hud, nextTurn;
   function keep(p){p.vx=vx;p.vy=vy;p.vz=vz}
   function constrain(p){use(p);rail(p);keep(p)}
   function clock(t){obsNow=t}
-  function course(i,seed,c=0,limit=DEFAULT_LIMIT){strokeLimit=limit;obsNow=0;setCourse(c);H=i;hole=mkHole(i);return hole}
-  function hitBall(p,a,power){use(p);aim=a;pw=power;state="aim";charging=true;release();p.shot=shot;p.moving=true;keep(p)}
+  function course(i,seed,c=0,limit=DEFAULT_LIMIT,variant="classic"){rules11=variant;strokeLimit=limit;obsNow=0;setCourse(c);H=i;hole=mkHole(i);return hole}
+  function hitBall(p,a,power,spin=0,brake=0){p.spin=spin;p.brake=brake;use(p);aim=a;pw=power;state="aim";charging=true;release();p.shot=shot;p.moving=true;keep(p)}
   function stepBall(p,steps=12){
     // Each player gets the same interval. Sample moving geometry on every
     // substep and restore the start for the next player in this server tick.

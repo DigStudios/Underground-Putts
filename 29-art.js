@@ -129,6 +129,11 @@ function landmark(end,at,cave,cube,lights){
       b.solid(cube,u*1.46,v*1.46,.08,0,0,-a,.072,.072,.065,0xffefbd,false);
     }
   }
+  // A distinct crown silhouette for each hole, using the course material.
+  for(let j=0;j<H+3;j++){
+    const a=j*Math.PI*2/(H+3),r=1.67+.12*(j%2);
+    b.solid(COURSE%2?cube:poly,r*Math.sin(a),r*Math.cos(a),0,0,.4,-a,.11,.19+.024*H,.14,col,false)
+  }
   poly.dispose();b.mesh(dial);spinning.push({group:dial,axis:"z",speed:COURSE===1?.28:.085});
   for(const s of [-1,1]){
     const [u,v]=at(end,s*1.21,1.42);

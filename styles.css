@@ -570,8 +570,6 @@ body.calm #setup::after,body.calm #mainMenu,body.calm #practiceView,body.calm #p
 @media(max-height:400px){#setup #mainMenu .cap small{font-size:11px}}
 /* Keep aim coordinates stable from the very first frame. */
 #panel:not([hidden])>#pc:has(#planner){animation:none}
-#loading10{position:fixed;inset:0;z-index:999;display:grid;place-content:center;text-align:center;background:radial-gradient(#213956,#080f1c);color:#ffdf83;font:32px Menu,system-ui;letter-spacing:2px}
-#loading10 small,.club small{display:block;font:14px system-ui;letter-spacing:0}
 #setup #mainMenu .dock button{flex:1;min-width:0;font-size:clamp(14px,3.3vw,19px);padding:6px 1px;gap:3px}
 #setup #mainMenu .dock{gap:5px}
 @media(max-width:480px){.dock svg{display:none}}
@@ -584,8 +582,6 @@ body[data-palette=blue] #c{filter:hue-rotate(30deg) saturate(135%)}body[data-pal
 .simbar{font-size:13px;flex-wrap:wrap}.simbar input{min-width:60px;width:29%;height:22px;margin:0;padding:0}
 .simbar button,.rank10 button,#filmControls button{width:auto;min-height:28px;padding:2px 8px;margin:1px;font-size:14px}
 #filmControls{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);z-index:18}
-.gear{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.gear button{font-size:14px;padding:8px 2px}.gear button:disabled{opacity:.55}
-.club summary{cursor:pointer;padding:10px;color:#ffdc87}.club progress{width:100%;accent-color:#59efd5}
 .ribbon{font-weight:800;color:#ffdc87;letter-spacing:.04em;margin:4px}.podium{flex-wrap:wrap}.podium b{padding:7px;border-radius:6px;background:#374461}.podium b:first-child{background:#ffce67;color:#221940}
 .lesson{position:relative;width:96%;height:12px;background:linear-gradient(90deg,#3daaad 44%,#ffca49 44% 56%,#3daaad 56%);margin:24px auto;border-radius:8px}.lesson i{background:white;width:22px;height:22px;position:absolute;border-radius:50%;top:-5px;left:0;transform:translateX(-50%)}
 #chat10{position:fixed;pointer-events:auto;top:75px;right:12px;width:auto;padding:5px 10px;min-height:32px;font-size:14px}
@@ -604,3 +600,42 @@ body[data-palette=blue] #c{filter:hue-rotate(30deg) saturate(135%)}body[data-pal
 #pc:has(.gameSettings){width:min(720px,96vw);max-width:720px}
 @media(max-width:560px){#pc .gameSettings{grid-template-columns:1fr}#pc .gameSettings .options10 button{font-size:14px}}
 @media(max-height:340px){#pc .gameSettings h2{display:none}}
+
+#setup #mainMenu .dock #quitGame{display:none}
+#ver{font-size:11px;letter-spacing:.06em}
+.shot11{display:flex;gap:6px;align-items:center}
+.shot11 label,.shot11 button{flex:1;min-width:0;font-size:13px}
+.shot11 input{width:100%;accent-color:gold}
+#wheel11{position:absolute;right:14px;bottom:clamp(125px,28dvh,180px);width:min(135px,35vw);pointer-events:auto;accent-color:gold;height:32px;touch-action:none}
+.southpaw #wheel11{left:14px;right:auto}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #ffdb6b!important;outline-offset:-3px}
+@media(max-width:550px){#setup #mainMenu .dock button{font-size:13px}#ver{font-size:9px}}
+
+#setup #mainMenu .dock #tournaments{flex:1.55}
+#setup #mainMenu .dock [data-locked]{color:#ffe5a7;background:linear-gradient(#433551,#211c39);border-color:#bd9251}
+#setup #mainMenu .lock12{display:inline-block;width:1em;height:1em;flex-shrink:0;color:#ffda7d;vertical-align:-.04em}
+#setup #mainMenu #career .cap{background:linear-gradient(#544166f5,#29203f);border-top-color:#eec26f;text-shadow:0 2px #160f26}
+#setup #mainMenu #career .lock12{margin-right:.17em;width:.8em;height:.8em}
+#setup #mainMenu #career small{color:#ffe6ac}
+#panel #pc:has(.soon12){width:min(345px,88vw);padding:24px;border:1px solid #cb9c5a;background:radial-gradient(ellipse at top,#443360,#17152e 85%)}
+.soon12{text-align:center}
+.soon12 p{color:#f8d68d;text-transform:uppercase;font:bold 13px system-ui;letter-spacing:.14em}
+.soon12 .lock12{width:44px;height:44px;color:#ffdc86}
+.soon12 h2{font-size:32px;margin:12px 0 20px;outline:none}
+@media(max-width:450px){#setup #mainMenu .dock #tournaments{flex:1.75}}
+#loading10{position:fixed;inset:0;z-index:9999;overflow:hidden;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse at 50% 75%,#103b64,#0b0928 58%,#030519);transition:opacity .23s}
+#loading10.fade12{opacity:0;pointer-events:none}
+#loading10 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#loading10 .glow12{z-index:-1;object-fit:cover;opacity:.45;filter:blur(22px);transform:scale(1.1)}
+#loading10 .loadCopy{position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);text-align:center;width:min(40vw,60vh,390px);color:#f9f6ff;font:800 clamp(12px,2.2vmin,19px)/1.4 system-ui;text-transform:uppercase;letter-spacing:.19em;text-shadow:0 0 13px #83d9ff}
+.loadCopy i{display:block;position:relative;overflow:hidden;margin-top:1em;border-radius:30px;height:6px;background:#26184e;box-shadow:0 0 0 1px #80eaff66,0 0 19px #643cffab}
+.loadCopy i::after{content:"";display:block;height:100%;width:55%;border-radius:inherit;background:linear-gradient(90deg,#8461ef,#f996ff,#37edff);animation:shimmer12 1.35s ease-in-out infinite alternate}
+@keyframes shimmer12{to{transform:translateX(82%)}}
+@media(max-aspect-ratio:5/4){
+ #loading10 .loadCopy{width:min(67vw,360px);top:min(85%,calc(50% + 29vw + 24px))}
+ #loading10 .art12{transform:translateY(-4vh);mask-image:linear-gradient(to bottom,transparent calc(50% - 28.2vw),black calc(50% - 26.8vw),black calc(50% + 24vw),transparent calc(50% + 28.2vw))}
+}
+@media(prefers-reduced-motion:reduce){.loadCopy i::after{animation:none;width:100%}#loading10{transition:none}}
+
+#loading10 picture{display:contents}
+@media(min-aspect-ratio:17/10) and (max-aspect-ratio:19/10){#loading10 .glow12{display:none}}

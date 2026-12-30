@@ -2,10 +2,10 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const client=vm.runInNewContext(fs.readFileSync('31-simulation.js','utf8')+';previewSim',{Math}),server=require('./sim')();
 let shots=0,par=[0,0,0,0];
 for(let c=0;c<4;c++)for(let i=0;i<9;i++){
- for(const [a,b,t] of [[0,.04,0],[0,.12,.3],[-.12,.5,.7],[.18,.8,1.5],[0,1,2.4]]){
+ for(const [a,b,t,spin,brake] of [[0,.04,0],[0,.12,.3],[-.12,.5,.7],[.18,.8,1.5],[0,1,2.4],[.2,.72,.5,.8,.5],[-.4,.85,1,-1,1]]){
   const results=[client,server].map(s=>{
    const h=s.course(i,0,c);if(b===1&&s===server)par[c]+=h.par;
-   const p={x:0,y:0,z:0,st:0};s.hit(p,a,b);
+   const p={x:0,y:0,z:0,st:0};s.hit(p,a,b,spin,brake);
    for(let j=0;j<1500&&p.moving;j++){s.clock(t+j/60);s.step(p)}
    assert.ok(!p.moving&&Number.isFinite(p.x+p.y+p.z));return [p.x,p.z,p.st,p.outcome,p.lastHazard]
   });

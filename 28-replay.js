@@ -5,13 +5,12 @@ function dailyList(date){
   const day=Math.floor(Date.parse(date+"T00:00:00Z")/86400000);
   return [0,1,2].map((j)=>[(day+j)%4,3*j+Math.floor(day/Math.pow(3,j))%3]);
 }
-let golferSlot=ls("v10.active",0),recordPrefix="up10.layout1.physics2."+golferSlot+".";
+let golferSlot=0,recordPrefix="up12.practice.";
 function scoreKey(c,i){return recordPrefix+"best."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
 function refreshHome(){
   const day=new Date().toISOString().slice(0,10),recent=ls(recordPrefix+"daily."+day,null);
   $("todayBest").textContent=$("dailyLabel").textContent=recent?"Best "+recent+" shots":"3 holes · Solo";
-  $("progress").textContent=COURSES.reduce((n,c,k)=>n+c.holes.filter((h,i)=>ls(scoreKey(k,i),0)).length,0)+" / 36 cleared";
 }
 function startDay(day=new Date().toISOString().slice(0,10)){
   takeName();

@@ -7,7 +7,7 @@ function chooseMode(local){
   $("gn").value="";
   showSetup();practiceView(true);
 }
-$("solo").onclick=$("soloOnly").onclick=()=>chooseMode(false);
+$("soloOnly").onclick=()=>chooseMode(false);
 $("local").onclick=()=>chooseMode(true);
 $("today").onclick=()=>startDay();
 $("quitGame").onclick = () => {

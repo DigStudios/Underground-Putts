@@ -133,6 +133,7 @@ function rail(p) {
       // Preserve speed on a thin skim. Firmer impacts compress the cushion.
       if(!r.backstop&&vn<-.3)p.banks=(p.banks||0)+1;
       const e=cushionBounce(r,vn),slip=cushionSlip(vn);
+      if(p.spin)p.spin*=-.48;
       vx=(vx-vn*nx)*slip-e*vn*nx;
       vz=(vz-vn*nz)*slip-e*vn*nz;
       vy=(vy-vn*ny)*slip-e*vn*ny;
@@ -259,7 +260,13 @@ function physics(dt) {
   const accel=-(5/7)*GRAV/(from.s*from.s);
   vx+=accel*from.dx*dt; vz+=accel*from.dz*dt;
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
-  const loss=MU[sf]/from.s+.006*speed*speed;
+  // A short contact impulse decays as the ball transitions to pure rolling.
+  const grip=Math.exp(-2.5*p.time)*(sf==="slick"?.42:sf==="sand"?1.4:1);
+  const loss=MU[sf]/from.s+.006*speed*speed+(p.brake||0)*grip*5;
+  if(p.spin&&p.time<3){
+    const a=p.spin*.46*dt*grip,c=Math.cos(a),s=Math.sin(a),old=vx;
+    vx=c*old-s*vz;vz=s*old+c*vz;
+  }
   const s=Math.max(0,speed-loss*dt), k=speed?s/speed:0;
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;

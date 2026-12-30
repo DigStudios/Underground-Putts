@@ -2,7 +2,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),assert=require('ass
 const {spawn}=require('child_process');
 const folder=process.cwd();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground10-'));
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground12-'));
 console.log('Screenshots in',profile);
 const edge=spawn(process.env.BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
   '--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-port=0',
@@ -33,7 +33,7 @@ const check=async expression=>{try{await until(()=>evaluate(expression))}catch(e
 const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
 async function shot(name){
  const r=await cmd('Page.captureScreenshot',{format:'png'});
- fs.writeFileSync(path.resolve(profile,'v10-'+name+'.png'),Buffer.from(r.data,'base64'));
+ fs.writeFileSync(path.resolve(profile,'v12-'+name+'.png'),Buffer.from(r.data,'base64'));
 }
 async function touch(type,points){
  await cmd('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
@@ -56,13 +56,14 @@ async function touch(type,points){
  await cmd('Page.navigate',{url:require('url').pathToFileURL(path.join(folder,'index.html')).href});
  await check('document.querySelectorAll("#holes button").length===9');
  await check('!!titleWorld');
- await click("#player10");await sleep(400);await shot("club");await click("#x");
+ for(const k of ["career","tournaments","shop"]){await click("#"+k);await sleep(400);assert.ok(await evaluate('state==="menu"&&!$("panel").hidden&&$("pc").querySelector("h2").textContent==="Opening Soon"'));if(k==="shop")await shot("locked");await click("#x")}
+ console.log("All three locked tabs passed");
  await click("#guide10");await evaluate('$("demo").value=50;$("demo").dispatchEvent(new Event("input"));true');await click("#learnNext");await click("#x");await sleep(500);await shot("menu");
  for(const [width,height] of [[667,375],[740,360],[844,390]]){
    await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(220);
    assert.ok(await evaluate('document.querySelector("#set").getBoundingClientRect().bottom<innerHeight'));
-   await click('#solo');await sleep(450);
+   await click('#local');await click('#soloOnly');await sleep(450);
    assert.ok(await evaluate('document.querySelector("#single").getBoundingClientRect().bottom<innerHeight'));
    if(width===844)await shot('practice');
    await click('#back');
@@ -73,7 +74,7 @@ async function touch(type,points){
  assert.ok(await evaluate('P.length===2&&P[0].g.children[0].material.color.getHex()!==P[1].g.children[0].material.color.getHex()'));
  await click('#mn');await click('#exitMatch');
  await evaluate('sv("up7.best.0.0",1);sv("up7.ghost.0.0",[{frames:[[0,0,0,0],[1,0,0,0]]}]);true');
- await click('#solo');await click('#single');
+ await click('#local');await click('#soloOnly');await click('#single');
  assert.ok(await evaluate('P.length===1&&!comparison&&!ls(scoreKey(0,0),null)&&ls("up7.best.0.0",null)===1'));
  console.log("Shared round, solo reset and old save isolation passed");
  await evaluate('intro=0');
@@ -130,7 +131,8 @@ async function touch(type,points){
    assert.equal(await evaluate('P[0].st'),0);
    console.log('Completed hole and replay passed');
  }
- await check('AC?.state==="running"&&Object.values(beds).length===5&&Object.values(beds).every(x=>!!x.bus)');
+ await evaluate('[0,1,2,3,4,5,6].forEach(loadTrack11);true');
+ await check('AC?.state==="running"&&Object.values(beds).length===7&&Object.values(beds).every(x=>!!x.bus||!!x.clip)');
  for(const [c,name] of ['prism','mines','sun','lava'].entries()){
    const h=c===1?1:4;
    await evaluate('chosen='+c+';picked='+h+';showSetup();takeName();N=9;begin(picked,true);intro=0;pitch=.46;zoom=2.65;true');
@@ -150,7 +152,7 @@ async function touch(type,points){
    await shot(name);
    await evaluate('pitch=.86;zoom=4.5;true');await sleep(550);await shot(name+'wide');
  }
- console.log('All five audio loops decoded, four course forks and cart position passed');
+ console.log('All seven audio assets decoded, four course forks and cart position passed');
  await click('#mn');await click('#gameSettings');
  await click(".options10 button:nth-child(2)");await sleep(450);
  await evaluate('for(const k of ["music","sfx","ambience"]){const slider=document.querySelector("[data-k="+k+"]");slider.value=0;slider.dispatchEvent(new Event("input"))}');
@@ -159,7 +161,7 @@ async function touch(type,points){
  assert.equal(await evaluate('getComputedStyle($("toast")).visibility'),"hidden");
  assert.equal(await evaluate('ls("bg_set",{}).ambience'),0);
  await click('#x');await click('#resume');
- await check('Object.values(beds).every(b=>b.bus.gain.value<.001)&&beds.cavern.bus.gain.value<.001&&rollBus.gain.value<.001');
+ await check('Object.values(beds).every(b=>b.clip||b.bus.gain.value<.001)&&beds.cavern.bus.gain.value<.001&&rollBus.gain.value<.001');
  console.log('Mixer mute passed');
  await evaluate('chosen=1;picked=1;showSetup();takeName();N=9;begin(picked,true);intro=0;obsNow=.6;charging=true;pw=.75;release();true');
  await check('state==="aim"&&P[0].st===1');
@@ -249,21 +251,7 @@ async function touch(type,points){
  assert.equal(await evaluate('ls(recordPrefix+"daily.'+key+'",null)'),total);
  await sleep(500);await shot('daily');await click('#dayHome');
  await check('state==="menu"&&!daily');
- assert.ok(await evaluate('club.xp>0&&club.coins>=30&&club.aces>0&&club.history.length>0'));
- await click("#player10");await click('[data-buy="1"]');assert.equal(await evaluate("club.ball"),1);
- const oldXp=await evaluate("club.xp");
- const backupWorks=await evaluate(`(async()=>{
-   let data={};for(let k of Object.keys(localStorage))if(portable(portableKey(k)))data[portableKey(k)]=ls(k,null);
-   $("golferSlots").value="1";$("golferSlots").dispatchEvent(new Event("change"));
-   if(club.xp||ls(scoreKey(0,0),null))return false;
-   const previous=window.confirm;window.confirm=()=>true;
-   const payload=JSON.stringify({version:10,data});await restore(new File([payload],"save.json"));
-   window.confirm=previous;
-   if(club.ball!==1||club.xp!==data["v10.club"].xp)return false;
-   $("golferSlots").value="0";$("golferSlots").dispatchEvent(new Event("change"));return true;
- })()`);
- assert.ok(backupWorks);assert.equal(await evaluate("club.xp"),oldXp);
- console.log("Separate profiles, rewards, cosmetics and imported backup passed");
+ assert.ok(await evaluate('!document.querySelector("#player10,.club,.gear,[data-tour]")&&!/clubhouse|gems|mastery|achievements|recent rounds/i.test(document.body.innerText)'));
  await evaluate('window.beforeReload=true');await cmd('Page.reload');await sleep(800);
  await check('!window.beforeReload&&document.querySelectorAll("#holes button").length===9');
  assert.equal(await evaluate('ls(recordPrefix+"daily.'+key+'",null)'),total);
@@ -272,7 +260,7 @@ async function touch(type,points){
  for(const [width,height] of [[568,320],[390,844],[1280,720],[844,390]]){
    await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(450);
-   assert.ok(await evaluate('["solo","local","playOnline","today","set","quitGame"].every(id=>{const r=$(id).getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight})'));
+   assert.ok(await evaluate('["career","local","playOnline","today","set","tournaments","shop"].every(id=>{const r=$(id).getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight})'));
    await shot("screen"+width);
  }
  console.log("Map staging, live touch, full daily run, reload, legacy save retention and viewports passed");
@@ -283,14 +271,14 @@ async function touch(type,points){
  assert.ok(cached>=40);console.log("Offline app cached",cached,"assets");
  await cmd("Network.enable");await cmd("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  await evaluate('window.loaded10=true');await cmd("Page.reload");await sleep(1000);await check("!window.loaded10&&document.querySelectorAll('#holes button').length===9");
- await click('#solo');await click('#single');await check('state==="aim"');await click('#mn');await click('#exitMatch');
+ await click('#local');await click('#soloOnly');await click('#single');await check('state==="aim"');await click('#mn');await click('#exitMatch');
  await cmd("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  console.log("Offline reload and course launch passed");
- await click('#playOnline');await click('#boards10');await check('$("scores10").textContent.includes("No qualifying")');await click('[data-a=home]');await click('[data-a=priv]');await check('!!document.getElementById("cs")');await check('!!$("ruleMode")');
+ await click('#playOnline');await evaluate("profile11();true");await click('#send11');await check('$("syncState").textContent.includes("saved")');await click('[data-a=home]');await click('#boards10');await check('$("scores10").textContent.includes("No qualifying")');await click('[data-a=home]');await click('[data-a=priv]');await check('!!document.getElementById("cs")');await check('!!$("ruleMode")');
  await evaluate('(()=>{const s=document.getElementById("cs");s.value="1";s.dispatchEvent(new Event("change"));})()');
  await check('net.room.set.course===1');
  await evaluate('$("ruleMode").value="cup";$("ruleMode").dispatchEvent(new Event("change"));true');await check('net.room.set.mode==="cup"&&$("timer").disabled');
- await shot("cup");await evaluate('$("ruleMode").value="stroke";$("ruleMode").dispatchEvent(new Event("change"));true');await check('net.room.set.mode==="stroke"');
+ await evaluate('$("cupLeg11").value=3;$("cupLeg11").dispatchEvent(new Event("change"));true');await check("net.room.set.second===3");await shot('cup');await evaluate('$("ruleMode").value="stroke";$("ruleMode").dispatchEvent(new Event("change"));true');await check('net.room.set.mode==="stroke"');
  console.log("Competition selector and leaderboard UI passed");
  await shot('lobby');await click('[data-a=start]');await check('net.on&&state==="aim"');
  await check('net.buf.length>2&&!!beds.drift&&!!beds.cavern&&carts.length===1');

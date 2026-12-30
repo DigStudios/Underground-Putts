@@ -54,7 +54,7 @@ function pick(i){
   const h=HOLES[i];
   const best=ls(scoreKey(COURSE,i),null);
   const {patch,fork,obs,tip}=mkHole(i);
-  const detail=[best?medal(best,h.par)+" · Best "+best:"",fork?fork.tip:tip|| (obs.some(o=>o.k==="m")?"Minecart crossing":patch?patch.kind+" turf":"")].filter(Boolean).concat(ls(scoreKey(COURSE,i)+".bank",false)?"★ Bank star":"Bank at par · +12 gems").join(" · ");
+  const detail=[best?medal(best,h.par)+" · Best "+best:"",fork?fork.tip:tip|| (obs.some(o=>o.k==="m")?"Minecart crossing":patch?patch.kind+" turf":"")].filter(Boolean).join(" · ");
   $("preview").innerHTML=holeMap(i)+`<div><b>${i+1}. ${h.name}</b><span>Par ${h.par}</span></div><small>${detail}</small>`;
   [...$("holes").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
 }
@@ -64,7 +64,7 @@ function practiceView(on) {
 
 $("back").onclick = () => practiceView(false);
 function showSetup() {
-  daily=null;refreshHome();$("toast").style.opacity=0;
+  rules11="classic";daily=null;refreshHome();$("toast").style.opacity=0;
   practiceView(false);
   state = "menu"; began = false;
   setCourse(chosen);

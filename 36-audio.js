@@ -1,9 +1,22 @@
-// Keep large PCM scripts out of the initial page load. Local files work offline.
-addEventListener("load",()=>setTimeout(()=>{
-  for(const file of ["18-cavern.js","18-drift.js"]){
-   const script=document.createElement("script");script.src=file;document.head.append(script);
-  }
-},30));
+let echo11,duck11=0;
+const requested11=new Set(),tracks11=["18-drift","18-mine","18-temple","18-molten","18-tour","18-win","18-cavern"];
+function loadTrack11(i){
+ if(requested11.has(i))return;
+ requested11.add(i);
+ const s=document.createElement("script");s.src=tracks11[i]+".js";s.onerror=()=>requested11.delete(i);document.head.append(s)
+}
+addEventListener("load",()=>setTimeout(()=>[0,5,6].forEach(loadTrack11),100));
+function victory11(){
+ if(!AC||!beds.win?.clip||!SET.music)return;
+ const src=AC.createBufferSource(),g=AC.createGain();
+ src.buffer=beds.win.clip;g.gain.value=SET.music*.78;src.connect(g).connect(AC.destination);src.start();duck11=AC.currentTime+4;
+ if(net.on){
+  const cheer=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain(),t=AC.currentTime;
+  cheer.buffer=noiseSource.buffer;f.type="bandpass";f.frequency.value=980;
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.32*SET.sfx,t+.24);v.gain.exponentialRampToValueAtTime(.0001,t+1.9);
+  cheer.connect(f).connect(v).connect(AC.destination);cheer.start()
+ }
+}
 document.addEventListener("click",e=>{
  if(e.target.closest("button"))beep(630,.055,.28*SET.ui,"sine",410)
 },true);

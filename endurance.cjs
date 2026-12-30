@@ -2,7 +2,7 @@ const fs=require('fs'),os=require('os'),path=require('path'),assert=require('ass
 const {spawn}=require('child_process');
 const folder=process.cwd();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground10-'));
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'underground12-'));
 console.log('Screenshots in',profile);
 const edge=spawn(process.env.BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
   '--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-port=0',
@@ -33,7 +33,7 @@ const check=async expression=>{try{await until(()=>evaluate(expression))}catch(e
 const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
 async function shot(name){
  const r=await cmd('Page.captureScreenshot',{format:'png'});
- fs.writeFileSync(path.resolve(profile,'v10-'+name+'.png'),Buffer.from(r.data,'base64'));
+ fs.writeFileSync(path.resolve(profile,'v12-'+name+'.png'),Buffer.from(r.data,'base64'));
 }
 async function touch(type,points){
  await cmd('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
@@ -58,14 +58,14 @@ async function touch(type,points){
  await check('!!titleWorld');
 
  console.log("Load event ms",await evaluate('performance.getEntriesByType("navigation")[0].loadEventEnd'));
- await click("#solo");await click("#single");
+ await click('#local');await click('#soloOnly');await click("#single");
  await evaluate("intro=0;true");
  for(const quality of ["low","medium","high","ultra","auto"]){
    console.log(quality,await evaluate(`(async()=>{
     SET.quality="${quality}";applySettings();
     await new Promise(r=>requestAnimationFrame(r));const t=performance.now();
-    for(let j=0;j<15;j++)await new Promise(r=>requestAnimationFrame(r));
-    return [Math.round(15000/(performance.now()-t)),renderer.info.memory.geometries,renderer.info.memory.textures,renderer.shadowMap.enabled];
+    for(let j=0;j<120;j++)await new Promise(r=>requestAnimationFrame(r));
+    return [Math.round(120000/(performance.now()-t)),renderer.info.memory.geometries,renderer.info.memory.textures,renderer.shadowMap.enabled];
    })()`));
    if(quality==="high")await shot("high");
  }
@@ -76,20 +76,20 @@ async function touch(type,points){
  assert.ok(await evaluate('$("planMap").viewBox.baseVal.width<14'));await click("#x");
  await evaluate('showSetup();$("local").click();for(let i=0;i<5;i++){$("gn").value="Guest"+i;$("ga").click()}$("single").click();true');
  assert.ok(await evaluate('P.length===6&&new Set(P.map(p=>p.col)).size===6'));console.log("Pro map, left controls, pinch zoom and six players passed");
- await evaluate('showSetup();$("solo").click();$("single").click();true');
+ await evaluate('showSetup();$("local").click();$("soloOnly").click();$("single").click();true');
  const memory=await evaluate(`(async()=>{
    let m=[],times=[];
-   for(let r=0;r<3;r++)for(let i=0;i<36;i++){
+   for(let r=0;r<28;r++)for(let i=0;i<36;i++){
     const t=performance.now();setCourse(Math.floor(i/9));H=i%9;load();intro=0;
     await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));
     times.push(performance.now()-t);
     if(renderer.getContext().isContextLost())throw Error("context loss");
     if(i===35)m.push([renderer.info.memory.geometries,renderer.info.memory.textures])
    }
-   return [m,Math.round(times.sort((a,b)=>a-b)[54]),Math.round(Math.max(...times))]
+   return [m,Math.round(times.sort((a,b)=>a-b)[504]),Math.round(Math.max(...times))]
  })()`);
- console.log("108 transitions, memory per pass, median and max ms",JSON.stringify(memory));
- assert.ok(memory[0][2][0]<=memory[0][1][0]+5 && memory[0][2][1]<=memory[0][1][1]+5);
+ console.log("1008 transitions, memory per pass, median and max ms",JSON.stringify(memory));
+ assert.ok(memory[0][27][0]<=memory[0][1][0]+5 && memory[0][27][1]<=memory[0][1][1]+5);
  assert.deepEqual(errors,[]);
 })().catch(e=>{console.error(e,errors);process.exitCode=1;}).finally(async()=>{
  if(socket?.readyState===1){socket.send(JSON.stringify({method:'Browser.close',id:++id}));await sleep(250);socket.close();}

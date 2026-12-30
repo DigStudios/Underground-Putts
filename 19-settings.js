@@ -3,10 +3,6 @@ function applySettings() {
   document.body.classList.toggle("calm",SET.calm);
   document.body.classList.toggle("contrast", SET.contrast);
   document.body.classList.toggle("big", SET.big);
-  if (renderer) {
-    renderer.setPixelRatio(SET.sharp ? Math.min(devicePixelRatio, mobileGPU?1.5:2) : 1);
-    renderer.setSize(innerWidth, innerHeight, false);
-  }
   applyV10();sv("bg_set", SET);
 }
 function settings(back) {
@@ -21,7 +17,7 @@ function settings(back) {
     ${check("big","Large text")}${check("calm","Reduce motion")}
     <button class="go" id="x">${inGame?"Back to menu":"Done"}</button></div>`,inGame?back:null);
   const container=$("pc").querySelector(".gameSettings");
-  const tabs={Controls:["control","precision","sense","left","size","offset","horizontal","guide","haptics"],Sound:["sfx","music","ambience","ui"],Display:["assist","palette","quality","contrast","big","calm"]};
+  const tabs={Controls:["wheel","camera","opacity","vibration","control","precision","sense","left","size","offset","horizontal","guide","haptics"],Sound:["echo","sfx","music","ambience","ui"],Display:["assist","palette","quality","contrast","big","calm"]};
   container.querySelector("h2").insertAdjacentHTML("afterend",'<div class="row options10">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join("")+'</div>');
   const buttons=[...container.querySelectorAll(".options10 button")];
   for(const btn of buttons)btn.onclick=()=>{
@@ -50,6 +46,7 @@ function matchMenu(){
   </div>`);
   $("resume").insertAdjacentHTML("afterend",`<button id="quickFine">Fine aim · ${SET.precision?"On":"Off"}</button>`);
   $("quickFine").onclick=()=>{SET.precision=!SET.precision;applySettings();matchMenu()};
+  if(!net.on&&state==="aim")spinMenu11();
   $("resume").onclick=()=>{$("panel").hidden=true; resetControls();};
   if($("survey"))$("survey").onclick=()=>{
     $("resume").click();intro=1;toast(hole.fork.tip,2100);

@@ -2,7 +2,7 @@
 // finger must never fire a shot, even during a pinch or a lost capture.
 let shotPointer=null, chargeStart=0, pullStart=null, cancelPending=false;
 function haptic(ms){
-  if(typeof navigator!=="undefined" && SET.haptics && navigator.vibrate) navigator.vibrate(ms);
+  if(typeof navigator!=="undefined" && SET.haptics && navigator.vibrate) navigator.vibrate(Array.isArray(ms)?ms.map(n=>Math.round(n*(SET.vibration||1))):Math.round(ms*(SET.vibration||1)));
 }
 function pullPower(delta){
   const range=Math.max(64,Math.min(164,innerHeight*.32));

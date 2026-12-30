@@ -2,7 +2,7 @@
 // This exercises the room protocol, not a simulation of mobile radio conditions.
 const assert = require("node:assert/strict");
 const {spawn}=require("node:child_process");
-const WebSocket=require("ws");
+const WebSocket=require("./ws-index.cjs");
 const path=require("node:path");
 const server=spawn(process.execPath,[path.join(__dirname,"server.js")],{
   env:{...process.env,HOST:"127.0.0.1",PORT:"8138",COUNT_MS:"300",HOLE_MS:"30000"}

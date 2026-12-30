@@ -1,6 +1,6 @@
 // One real client and the packaged server. Every score must come from play.
 const fs=require("node:fs"),assert=require("node:assert/strict"),{spawn}=require("node:child_process");
-const WebSocket=require("ws");
+const WebSocket=require("./ws-index.cjs");
 const rounds=JSON.parse(fs.readFileSync("route-test.js","utf8").split("const routes=")[1].split(";")[0]).slice(0,9).map(r=>r[2]);
 const server=spawn(process.execPath,["server.js"],{env:{...process.env,HOST:"127.0.0.1",PORT:"8139",COUNT_MS:"105",BREAK_MS:"160",HOLE_MS:"35000"}});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));

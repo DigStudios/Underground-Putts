@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: underground-putt-v10
+    name: underground-putt-v12
     runtime: node
     plan: free
     buildCommand: node prepare.cjs

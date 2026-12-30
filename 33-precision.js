@@ -3,10 +3,10 @@ function extraSettings(){
  const select=(k,label,items)=>'<label>'+label+'<select style="width:auto" data-k="'+k+'">'+items.map(([value,n])=>'<option value="'+value+'" '+(value===SET[k]?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
  const slider=(k,label,min,max,step)=>'<label class="soundRow">'+label+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-k="'+k+'" value="'+SET[k]+'"></label>';
  const check=(k,label)=>'<label class="optRow">'+label+'<input type="checkbox" data-k="'+k+'" '+(SET[k]?'checked':'')+'></label>';
- return select("assist","Shot planner",[["assist","Assisted"],["pro","Pro"]])+check("precision","Fine aim & slow charge")+slider("sense","Aim speed",.25,2,.05)+check("left","Left-handed")+slider("size","Button size",.8,1.35,.05)+slider("offset","Button lift",0,28,1)+slider("horizontal","Button inset",0,65,1)+select("palette","Color support",[["normal","Standard"],["blue","Blue / gold"],["mono","High visibility"]])+select("quality","Graphics",[["auto","Automatic"],["low","Low"],["medium","Medium"],["high","High"],["ultra","Ultra"]]);
+ return check("wheel","One-hand aim wheel")+slider("opacity","Button opacity",.35,1,.05)+slider("camera","Camera speed",.25,2,.05)+slider("echo","Cave echo",0,.6,.05)+slider("vibration","Vibration strength",.1,1,.1)+select("assist","Shot planner",[["assist","Assisted"],["pro","Pro"]])+check("precision","Fine aim & slow charge")+slider("sense","Aim speed",.25,2,.05)+check("left","Left-handed")+slider("size","Button size",.8,1.35,.05)+slider("offset","Button lift",0,28,1)+slider("horizontal","Button inset",0,65,1)+select("palette","Color support",[["normal","Standard"],["blue","Blue / gold"],["mono","High visibility"]])+select("quality","Graphics",[["auto","Automatic"],["low","Low"],["medium","Medium"],["high","High"],["ultra","Ultra"]]);
 }
 function attachPlan(map,bounds){
- const pro=SET.assist==="pro"||net.on&&net.room.set.mode!=="stroke";
+ const pro=rules11==="champion"||SET.assist==="pro"||net.on&&net.room.set.mode!=="stroke";
  map.insertAdjacentHTML("afterend",'<div class="simbar"><button id="resetZoom">1×</button><input aria-label="Preview power" type="range" min="4" max="100" value="'+planPower+'" id="simPower"><b id="simLabel"></b><span id="forecast"></span></div>');
  const g=$("planWorld");g.insertAdjacentHTML("beforeend",'<g id="predicted"></g>');
  for(const o of hole.obs)if(["P","b","m"].includes(o.k)){
@@ -50,8 +50,8 @@ function updatePrediction(){
  const dh=H0(hole.cup.x,hole.cup.z)-H0(p.x,p.z);
  $("simLabel").textContent=map.pro?"Pro":planPower+"%";
  if(map.pro){$("forecast").textContent="Elevation "+dh.toFixed(1)+" m";return}
- const sim=previewSim;if(!map.simReady){sim.course(H,0,COURSE);map.simReady=true}
- const q={x:p.x,z:p.z,y:0,st:0,done:false};sim.hit(q,planAngle,planPower/100);
+ const sim=previewSim;if(!map.simReady){sim.course(H,0,COURSE,8,rules11);map.simReady=true}
+ const q={x:p.x,z:p.z,y:0,st:0,done:false};sim.hit(q,planAngle,planPower/100,...spin11());
  let path="M"+p.x+" "+p.z,marks="",air=false;
  for(let i=0;i<1500&&q.moving;i++){
   const x=q.x,z=q.z;sim.clock(obsNow+i/60);sim.step(q);
@@ -66,6 +66,7 @@ function updatePrediction(){
 }
 function filmPad(){
  const pad=navigator.getGamepads?.()?.[0];if(!pad)return;
+ if(padMenu11(pad))return;
  const down=i=>pad.buttons[i]?.pressed,prev=filmPad.last||[];
  if(down(9)&&!prev[9]){if($("panel").hidden)matchMenu();else $("resume")?.click()}
  if(state==="aim"&&$("panel").hidden){
