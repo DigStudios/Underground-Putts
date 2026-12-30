@@ -614,9 +614,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 #setup #mainMenu .dock #tournaments{flex:1.55}
 #setup #mainMenu .dock [data-locked]{color:#ffe5a7;background:linear-gradient(#433551,#211c39);border-color:#bd9251}
 #setup #mainMenu .lock12{display:inline-block;width:1em;height:1em;flex-shrink:0;color:#ffda7d;vertical-align:-.04em}
-#setup #mainMenu #career .cap{background:linear-gradient(#544166f5,#29203f);border-top-color:#eec26f;text-shadow:0 2px #160f26}
-#setup #mainMenu #career .lock12{margin-right:.17em;width:.8em;height:.8em}
-#setup #mainMenu #career small{color:#ffe6ac}
+
+
+
 #panel #pc:has(.soon12){width:min(345px,88vw);padding:24px;border:1px solid #cb9c5a;background:radial-gradient(ellipse at top,#443360,#17152e 85%)}
 .soon12{text-align:center}
 .soon12 p{color:#f8d68d;text-transform:uppercase;font:bold 13px system-ui;letter-spacing:.14em}
@@ -639,3 +639,5 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 
 #loading10 picture{display:contents}
 @media(min-aspect-ratio:17/10) and (max-aspect-ratio:19/10){#loading10 .glow12{display:none}}
+
+#setup[inert]{visibility:hidden;pointer-events:none}

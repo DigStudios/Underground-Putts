@@ -1,6 +1,8 @@
-# Underground Putt V12
+# Underground Putt V12 for GitHub
 
-Extract all files together and open index.html. Choose Play Online, Pass & Play or Daily Descent. Practice alone is available inside Pass & Play. Career, Tournaments and Shop display Opening Soon. For hosting, run node server.js and open http://localhost:8080.
+Extract the ZIP and upload all 45 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
+
+Extract all files together and open index.html. Choose Play Online, Pass & Play or Daily Descent. Practice alone is available inside Pass & Play. Career opens Career Tours. Swipe or use the arrows to browse Rookie, Amateur, Professional, Elite and Championship. All five tours, Tournaments and Shop display Opening Soon. Back returns to the previous screen. For hosting, run node server.js and open http://localhost:8080.
 
 ## Controls
 
@@ -16,7 +18,7 @@ Monthly divisions use the last 12 qualifying rounds relative to par. Follow play
 
 ## GitHub and Render
 
-Upload all of these extracted files together at the repository root. Keep index.html, server.js, league.cjs, prepare.cjs and the ws-*.cjs files side by side. Do not commit a ZIP or private SQLite files.
+Do not commit a ZIP or private SQLite files.
 
 Use a Render **Web Service** with the Node runtime. Select the branch containing these files. Leave Root Directory blank if they are at the repository root. Set NODE_VERSION to 26.15.1.
 
@@ -26,6 +28,6 @@ Use a Render **Web Service** with the Node runtime. Select the branch containing
 
 Replace the existing commands in Settings if you already have a service. Clear build cache and deploy. Open /health for an ok response, then open / and test a private room with a second browser. The process uses Render's PORT automatically.
 
-All required ws 8.18.3 sources ship under flat names with local imports. The MIT license is in WS-LICENSE.txt. No npm download is needed. The build validates the game, WebSockets and SQLite in memory. Use npm test for 13 suites. Additional commands include npm run test:stress, npm run test:endurance, npm run test:search and npm run test:browser. Browser tests use Windows Edge by default. Override BROWSER for Chrome. After physics edits rebuild with node build-preview.cjs and then node build-offline.cjs. Rebuild offline files after any client changes.
+All required ws 8.18.3 sources ship under flat names with local imports. License notices are in ASSETS.md. No npm download is needed. Run `node prepare.cjs` to check the upload. The game scripts are embedded in index.html in their original order. The server reads the same physics from those scripts. Keep the data-source attributes intact. Run `node build-offline.cjs` after editing the game and upload the updated sw.js too. Use the full source archive for development and regression testing.
 
 Use one instance. Its rooms end on restart. Free ephemeral storage can lose standings on deploy or restart. For durable standings attach persistent storage and set PUTT_DB to a file on that disk.
