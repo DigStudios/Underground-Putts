@@ -836,3 +836,319 @@ body.big #netBox.onlineHome .sub{font-size:min(5cqw,23cqh)}
  #netBox.onlineHome .roomCode label span{margin-bottom:.16em;font-size:min(4.5cqw,20cqh)}
  #netBox.onlineHome .roomCode button{height:72%}
 }
+
+/* Gold balance shares the name bar, including in phone landscape. */
+#hub .profile{width:min(17.4em,90cqw);gap:.47em;padding-right:.52em}
+#hub .profile .wallet12{display:flex;align-items:center;gap:.35em;color:#ffde79;border-left:1px solid #ffd7885c;padding-left:.56em;line-height:1;min-width:3em;text-shadow:0 1px 2px #140414}
+#hub .profile .wallet12 svg{margin:0;width:1.34em;height:1.34em;filter:drop-shadow(0 2px 1px #11071c)}
+#hub .profile .ball,#hub .profile svg{flex:none}
+@container(max-height:500px) and (min-aspect-ratio:11/10){#hub .profile{width:min(17.4em,42cqw)}}
+#netBox .prizes12{font-size:14px;color:#ffdc86;line-height:1.4}
+#pc .podium .prize12{display:block;margin-top:3px;text-align:center;color:#ffdf78}
+#pc .podium b:first-child .prize12{color:#522509}
+#pc .earned12{text-align:center;color:#ffde87;margin:9px 0;font-weight:800}
+
+
+/* V12 • shared menus, independent of the home, tour and shop screens */
+:root{
+ --vBrass:linear-gradient(126deg,#ab5825,#fff4b1 13%,#b47030 25%,#ffd57b 51%,#af6125 74%,#ffe293 93%,#bf7224);
+ --vStone:linear-gradient(124deg,#473461,#271a40 55%,#19142e);
+ --vKey:linear-gradient(173deg,#fff5b0,#ffcd46 54%,#ffac29);
+ --vGold:#ffdc86;
+ --vFace:Menu,Impact,sans-serif
+}
+#netBox:not(.onlineHome),#panel,#setup:has(#practiceCard:not([hidden])){
+ padding:max(6px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+ background:linear-gradient(#09051d95,#10062680 48%,#09031de6);overflow:hidden
+}
+#panel{background:linear-gradient(#0905229c,#0b0624d9)}
+#setup:has(#practiceCard:not([hidden])):after{display:none}
+#pc.v12ui,#practiceCard.v12ui,#netBox>.v12ui{
+ --gap:clamp(8px,1.9dvh,22px);--pad:clamp(10px,1em,24px);
+ display:block;position:relative;flex:none;width:min(100%,1150px,170dvh);max-height:100%;max-width:100%;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b890c7 transparent;
+ color:white;padding:7px clamp(8px,2vw,24px) 12px;font:400 clamp(16px,min(2vw,3.1dvh),24px)/1.16 var(--vFace);
+ text-align:left;-webkit-overflow-scrolling:touch;touch-action:pan-y
+}
+#pc.v12ui:has(.vSoon){width:min(96%,430px)}
+#pc.v12ui:has(.vCompact:not(.vSoon)),#netBox>.v12ui:has(.vCompact){width:min(100%,900px)}
+.v12ui :is(div,header,label){min-width:0}
+.v12ui :is(p,h2,strong,b,small){margin:0;font-weight:400}
+.v12ui p,.v12ui .vChoose small,.v12ui .vFrame>small{color:#e5def4;font:600 max(13px,.77em)/1.4 system-ui,sans-serif}
+.v12ui :is(strong,h2){font:400 1.35em/1.1 var(--vFace);text-transform:uppercase;color:var(--vGold);text-shadow:0 2px #140923;letter-spacing:.01em}
+.v12ui .vHead,.v12ui .vGrid,.v12ui .vCompact,.v12ui .vBar,.v12ui .gameSettings,.v12ui #planner,.v12ui .vScores{margin-top:var(--gap)}
+.v12ui .vHead:first-child,.v12ui .vCompact:first-child,.v12ui .options10{margin-top:0}
+.vHead{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:.25em;min-height:3.1em}
+.vHead i:last-child{justify-self:end;width:min(12vw,24dvh,148px);height:100%;background:var(--puttLogo) center right/contain no-repeat}
+#netBox .v12ui .vHead h2,.v12ui .vHead h2{display:flex;margin:0;align-items:center;justify-content:center;gap:.2em;transform:skew(-8deg);white-space:nowrap;outline:none;
+ font-size:clamp(24px,min(5vw,8dvh),68px);filter:drop-shadow(0 .055em #5c2c20) drop-shadow(0 .07em 1px #10081c);text-shadow:none}
+.vHead h2 span{background:linear-gradient(#fff 45%,#d3caee 53%,#fff 95%);background-clip:text;color:transparent}
+.vHead h2 span+span{background-image:linear-gradient(#fffada 4%,#ffe290 44%,#ffb532 54%,#ffda72 86%)}
+.vHead h2:before,.vHead h2:after{content:"";width:1.05em;height:.31em;background:linear-gradient(120deg,#bc672300,#ffdc69);clip-path:polygon(0 0,100% 0,100% 29%,0 8%,0 45%,100% 42%,100% 70%,0 50%,0 85%,100% 82%,100% 100%,0 82%)}
+.vHead h2:after{transform:scaleX(-1)}
+.v12ui:has(.vBoard,.vScores) .vHead h2{gap:.05em}
+.vGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.07fr);gap:var(--gap);align-items:stretch}
+.v12ui .vFrame,.v12ui .vChoose button,#phrases,#filmControls{
+ border:clamp(2px,.15em,4px) solid transparent;border-radius:.72em;background:var(--vStone) padding-box,var(--vBrass) border-box;
+ box-shadow:inset 0 2px #ffffff38,0 0 0 2px #120c21,0 4px #0a0817ba,0 8px 14px #05041266;
+ padding:var(--pad,.6em)
+}
+.v12ui .vFrame,.v12ui .vChoose button{display:flex;flex-direction:column;gap:.56em;justify-content:center}
+.v12ui .vBar,.v12ui .vLine,.v12ui .vLimits,.v12ui label{display:flex;align-items:center;justify-content:space-between;gap:.55em}
+.v12ui .vBar{justify-content:center;flex-wrap:wrap;gap:.75em}
+.v12ui .vBar button{flex:none;width:auto}
+.v12ui .vCompact,.v12ui .vSync .vFrame{align-items:center;text-align:center;gap:.94em;padding:1.3em}
+.v12ui .vCompact{width:min(100%,29em);margin-inline:auto}
+.v12ui .vCompact .vBar{margin-top:0}
+.v12ui .vCompact>button{width:min(100%,14em)}
+.v12ui .vBadge{width:7em;height:4.9em;filter:drop-shadow(0 3px 3px #0c0219);align-self:center}
+.v12ui .vChip,.v12ui .vRibbon{border:1px solid #795682;background:#1a102f;color:#ffdf91;border-radius:.37em;padding:.25em .55em;font-size:.91em}
+.v12ui .vRibbon{border-color:#c98f4e;background:linear-gradient(110deg,#7e4324,#42213c);text-align:center;padding:.48em;align-self:stretch}
+.v12ui .vArt{padding:.6em .72em;min-height:4.65em;border:1px solid #ba916a;border-radius:.46em;background-position:50% 42%;background-size:cover;display:flex;flex-direction:column;gap:.25em;justify-content:center;align-items:start;text-shadow:0 2px #140820}
+.v12ui .vArt small{color:#fff7dc}
+.v12ui .vArt select{width:auto;max-width:100%;background:#180f2cdf;border-color:#d8ac70}
+.v12ui .vArt select option{background:#211532}
+body .v12ui button,#phrases button,#filmControls button,#stopFilm{
+ min-width:0;min-height:42px;width:100%;margin:0;padding:.45em .83em .51em;
+ background:linear-gradient(#54416f,#261a40);border:1.5px solid #d69f58;border-radius:.41em;color:#fff7df;
+ box-shadow:inset 0 1px #ffffff45,0 2px #0c0718,0 0 0 1px #130a23;text-shadow:0 2px #140723;
+ font:400 1em/1.16 var(--vFace);text-align:center;touch-action:manipulation
+}
+body .v12ui .vBar button,body .v12ui .vHead button,#stopFilm,#filmControls button{width:auto;max-width:100%}
+body .v12ui .vHead button{justify-self:start;color:var(--vGold)}
+body .v12ui button.go,body #setup .v12ui #start,body .v12ui button[aria-pressed=true],#pc .gameSettings .options10 button[aria-pressed=true],#filmControls button[aria-pressed=true]{
+ background:var(--vKey);border-color:#fff5ae;box-shadow:inset 0 -3px #bd6018,0 2px #120622,0 0 0 1.5px #37142a;
+ text-shadow:0 1px #fff3ad;color:#311128
+}
+body .v12ui .go{font-size:1.16em;text-transform:uppercase;padding:.48em 1.25em .55em;transform:skew(-4deg)}
+body .v12ui .vBlue{background:linear-gradient(145deg,#228fcb,#12428f 68%,#0b2559)}
+body .v12ui button:disabled{opacity:.76;filter:saturate(.3);cursor:default}
+body .v12ui :is(input,select){margin:0;min-width:0;width:100%;min-height:38px;border-radius:.38em;padding:.3em .48em;box-shadow:none;font:400 max(16px,1em)/1.2 var(--vFace);color:#fff;background:#1e1431;border:1px solid #90719f}
+body .v12ui label select{width:auto;max-width:65%}
+body .v12ui input[type=range]{padding:0;accent-color:#ffcd4a;touch-action:none;background:transparent;border:0;min-height:30px}
+body .v12ui input[type=checkbox],#netBox .v12ui #sc{appearance:none;position:relative;background:#180e2c;width:2.25em!important;height:1.29em;padding:0;min-height:0;border:1px solid #9b83ad;border-radius:2em;flex:none;cursor:pointer}
+body .v12ui input[type=checkbox]:before{content:"";position:absolute;left:.12em;top:50%;translate:0 -50%;width:.91em;height:.91em;background:linear-gradient(white,#bfafe2);border-radius:50%;box-shadow:0 2px #0005}
+body .v12ui input[type=checkbox]:checked,#netBox .v12ui #sc:checked{background:#128a74;border-color:#65f8c4}
+body .v12ui input[type=checkbox]:checked:before{left:1.04em;background:var(--vKey)}
+.v12ui :disabled{opacity:.78}
+.v12ui label{min-height:36px}
+@media(hover:hover){body .v12ui button:enabled:hover,#phrases button:hover,#filmControls button:hover{filter:brightness(1.14)}}
+
+/* Lobbies and golfer services */
+body .v12ui .vChoose button{align-items:center;gap:.9em;padding:1.5em .8em;background:linear-gradient(150deg,#1067ad,#181749 77%) padding-box,var(--vBrass) border-box}
+body .v12ui .vChoose button:first-child{background:linear-gradient(150deg,#0b9c92,#0b355a 77%) padding-box,var(--vBrass) border-box}
+.v12ui .vChoose strong{font-size:1.75em;transform:skew(-5deg);color:#fff}
+.vChoose button span{background:linear-gradient(#49426d,#29184a);color:var(--vGold);border:1px solid #eeb572;border-radius:.4em;align-self:stretch;padding:.46em}
+.vChoose button:first-child span{background:var(--vKey);color:#301627;text-shadow:0 1px #fff3ad}
+.v12ui .vRoster{justify-content:space-between}
+.v12ui .roomPlayers,#scores10{display:grid;gap:.42em;max-height:min(31dvh,15em);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px;line-height:1.1}
+.v12ui .roomPlayers{flex:1 0 auto;grid-auto-rows:minmax(2.4em,1fr)}
+.vPerson{display:flex;gap:.58em;align-items:center;background:linear-gradient(110deg,#604b80,#36264f);border:1px solid #8c6ba9;box-shadow:0 2px #110921;border-radius:.42em;padding:.38em .58em}
+.vPerson.vMine{background:linear-gradient(105deg,#12546a,#1e3759);border-color:#50dbd6}
+.vPerson small{color:#ffdf91}
+.vPerson .vReady{color:#78fadd}
+.vPerson span{flex:1;min-width:0;overflow-wrap:anywhere}
+.vOrb{position:relative;overflow:hidden;border-radius:50%;width:1.4em;height:1.4em;flex:none;background:radial-gradient(ellipse at 30% 21%,white,transparent 35%),radial-gradient(circle at 36% 28%,var(--orb),var(--orb) 26%,#0009 90%),var(--orb);box-shadow:0 2px 3px #09011e,inset 0 0 0 1px #fff7}
+.vOrb:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#26144657 22%,#fff6 31%,transparent 55%) 0 0/16% 16%;opacity:.7}
+.vInvite strong{letter-spacing:.1em;margin-right:auto}
+body #netBox .vInvite button,body .v12ui .vPerson button{width:auto;padding:.4em .62em;background:linear-gradient(#54416f,#261a40);font-size:.9em;min-height:36px}
+#netBox .vLimits label{gap:.38em}
+#netBox .vLimits select{max-width:none;min-width:3.6em;padding-inline:.22em}
+.v12ui details.vDetails:not([open]),.v12ui .vDetails summary{display:none}
+.v12ui .vDetails{margin-top:var(--gap)}
+#syncState:not(:empty){text-align:center;background:#1d1335;border-radius:8px;padding:.7em;margin-top:.6em;color:var(--vGold)}
+#netBox .v12ui #secret11{font:16px system-ui;min-height:44px}
+#secret11::placeholder{color:#c9c0dd}
+.v12ui #demo{width:96%}
+.v12ui .lesson{margin:9px auto}
+.v12ui #demoText{color:#8effe0}
+
+/* Practice, settings, and in-game menus */
+#practiceCard #preview{border:0;background:radial-gradient(#224755,#16132e);border-radius:.45em;padding:.6em}
+#practiceCard #preview svg{height:clamp(95px,21dvh,225px)}
+#preview div b{color:var(--vGold);text-transform:uppercase}
+#practiceCard #holes{gap:.5em;margin:0}
+#practiceCard #holes button{padding:.32em;min-height:52px;border-color:#c99763}
+#practiceCard #holes button:not([aria-pressed=true]){background:linear-gradient(#54416f,#261a40)}
+#practiceCard #holes svg{height:clamp(34px,7.5dvh,76px)}
+#practiceCard #holes span{position:static;color:inherit;font-weight:400}
+#pc.v12ui .gameSettings{display:block}
+#pc.v12ui .gameSettings label{font:inherit;gap:.4em;grid-area:auto;margin:0;min-height:1.95em}
+#pc.v12ui .gameSettings .vFrame{gap:.25em}
+#pc.v12ui .gameSettings .soundRow input{width:46%;margin:0}
+#pc.v12ui .gameSettings button{font-size:1em;padding:.4em .84em}
+#pc.v12ui .gameSettings select{font-size:max(16px,.95em);margin:0}
+.v12ui .pauseMenu{text-align:left}
+.v12ui .shot11{display:grid;gap:.46em}
+.v12ui .shot11 label,.v12ui .shot11 button{font:inherit}
+.v12ui .shot11 input{width:50%}
+#pc.v12ui #exitMatch{background:linear-gradient(#5c304e,#371e3e);color:#ffe1de}
+#pc.v12ui #planner{gap:.4em}
+#panel .v12ui #planMap{height:clamp(110px,49dvh,560px);margin:0}
+#planner .planHead span{font-size:max(12px,.82em);text-align:right}
+#planner .planFoot button,#planner .simbar button{width:auto;min-width:40px}
+#planner .simbar{font-size:.9em;justify-content:center;gap:.7em}
+#planner .simbar input{width:32%}
+#planner .planFoot b{flex:1}
+.v12ui .vScores{text-align:center}
+.vScores .cardScroll{margin:.16em 0;max-height:40dvh;overflow:auto;scrollbar-width:thin}
+.vScores .cardScroll,.vScores .cardScroll *{touch-action:pan-x pan-y}
+.vScores .score{font:inherit;border-collapse:separate;border-spacing:2px}
+.vScores .score :is(th,td){font:inherit;padding:.28em .15em;border:0;background:#ffffff0e;border-radius:.2em;min-width:1.7em}
+.vScores .score th:first-child{background:#302243;z-index:1;color:var(--vGold);padding-inline:.5em}
+.vScores .score .par{opacity:.82}
+.vScores .score .cur{background:#ffe49038}
+.vScores .score .ace{background:#ffd23f;color:#251831}
+.vScores .score .under{background:#166948}
+.vScores .score .over{background:#a33648}
+.vScores .vBadge{height:3.2em}
+.vScores .resultBanner,.vScores .ribbon{font:inherit;color:var(--vGold);margin:0}
+#pc .vScores .earned12{margin:0;font-weight:400}
+.vScores .row:empty{display:none}
+#phrases,#filmControls,#stopFilm{font:400 clamp(16px,2vw,21px)/1.15 var(--vFace);color:var(--vGold)}
+#phrases{right:max(10px,env(safe-area-inset-right));width:min(83vw,13em);top:max(12dvh,env(safe-area-inset-top));max-height:calc(86dvh - env(safe-area-inset-bottom));display:grid;gap:.4em;text-align:center;overflow:auto;touch-action:pan-y}
+#phrases strong{text-transform:uppercase;font-weight:400}
+#phrases button{touch-action:pan-y}
+#filmControls{bottom:max(12px,env(safe-area-inset-bottom));max-width:95vw;gap:.35em;flex-wrap:wrap;width:max-content}
+#filmControls button{padding:.35em .58em}
+#stopFilm{width:auto;max-width:94vw}
+
+/* Compact landscape keeps the two columns. Portrait stacks them in a scrollable layer. */
+@media(max-width:680px) and (min-height:481px),(orientation:portrait){
+ #pc.v12ui,#practiceCard.v12ui,#netBox>.v12ui{width:min(100%,620px);font-size:clamp(16px,4vw,21px);--gap:12px;padding-inline:5px}
+ .v12ui .vGrid{grid-template-columns:minmax(0,1fr)}
+ .v12ui .vHead{display:flex;justify-content:center;min-height:2.6em}
+ .vHead i:last-child{display:none}
+ #netBox .v12ui .vHead h2,.v12ui .vHead h2{font-size:clamp(21px,6.15vw,46px);flex:1}
+ .v12ui .vHead h2:before,.v12ui .vHead h2:after{width:.66em}
+ body .v12ui .vHead button{padding:.45em .56em}
+ .v12ui .vFrame,body .v12ui .vChoose button{padding:.76em;gap:.52em}
+ .v12ui .vChoose .vBadge{height:3.8em}
+ .v12ui .vChoose strong{font-size:1.48em}
+ .v12ui .vArt{min-height:4em}
+ #practiceCard #preview svg{height:min(14dvh,145px)}
+ #practiceCard #holes svg{height:min(5.4dvh,52px)}
+ #practiceCard #holes button{padding:.18em}
+ .v12ui .vBar{gap:.52em}
+ body .v12ui .vBar button,#pc.v12ui .gameSettings button{padding:.45em .62em}
+ #pc.v12ui .gameSettings label{min-height:40px}
+ #planner .planHead strong{font-size:1em}
+ #planner .planFoot{gap:4px}
+ #planner .planFoot button,#planner .simbar button{font-size:15px;min-width:33px;padding:.32em .46em}
+ #planner .planFoot b{width:auto;min-width:28px}
+ .vScores .score{font-size:clamp(13px,3vw,17px)}
+ .vScores .score :is(td,th){min-width:1.35em;padding:.44em .05em}
+ .vScores .score i{min-width:1.26em}
+ .vScores .score th:first-child{padding-inline:.25em}
+ #filmControls{font-size:15px;padding:.42em;gap:.25em}
+ #filmControls button{padding:.36em .48em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #pc.v12ui,#practiceCard.v12ui,#netBox>.v12ui{width:min(100%,200dvh);font-size:clamp(14px,3.7dvh,17px);--gap:clamp(6px,1.9dvh,10px);--pad:.58em;padding:3px 6px 7px}
+ .v12ui .vHead{min-height:2.1em}
+ #netBox .v12ui .vHead h2,.v12ui .vHead h2{font-size:min(5.3vw,8.2dvh)}
+ .v12ui .vFrame,.v12ui .vCompact{gap:.34em;padding:.62em}
+ body .v12ui button,body #netBox .vInvite button,body .v12ui .vPerson button,#pc.v12ui .gameSettings button,#phrases button,#filmControls button,#stopFilm{min-height:32px;padding:.27em .7em}
+ body .v12ui .go,body #setup .v12ui #start{padding:.32em .9em;font-size:1.12em}
+ .v12ui .vArt{min-height:0;padding:.28em .55em;gap:.1em}
+ .v12ui .vArt small{font-size:.85em}
+ .v12ui label,#pc.v12ui .gameSettings label{min-height:28px}
+ body .v12ui select,#pc.v12ui .gameSettings select{font-size:14px;min-height:30px;padding:.14em .4em}
+ body .v12ui input[type=range]{min-height:26px}
+ #pc.v12ui .gameSettings .vFrame{gap:.12em}
+ .v12ui .vBadge{height:3.6em}
+ .v12ui .vChoose .vBadge{height:4.6em}
+ body .v12ui .vChoose button{padding:1em .5em;gap:.6em}
+ .v12ui .vRoster{gap:.3em}
+ .v12ui .roomPlayers,#scores10{max-height:35dvh;gap:.24em;grid-auto-rows:minmax(1.95em,1fr)}
+ .vPerson{padding:.13em .39em}
+ .v12ui .vRibbon{padding:.32em}
+ .v12ui .vChip{font-size:.86em}
+ #netBox .v12ui label{gap:.28em}
+ .v12ui p,.v12ui .vChoose small,.v12ui .vFrame>small{font-size:12px;line-height:1.28}
+ #practiceCard #holes button{padding:2px;min-height:36px}
+ #practiceCard #holes{gap:.26em}
+ #practiceCard #preview{padding:4px}
+ #practiceCard #preview svg{height:min(25dvh,130px)}
+ #practiceCard #holes svg{height:clamp(23px,9dvh,48px)}
+ #panel .v12ui #planMap{height:calc(100dvh - 201px);min-height:96px}
+ #planner .planHead strong,.v12ui .vScores h2{font-size:1.12em}
+ #pc.v12ui #planner{gap:.22em}
+ .v12ui .vScores{gap:.22em}
+ .vScores .vBadge{height:2em}
+ .vScores .score{font-size:14px}
+ .vScores .score :is(td,th){padding:.12em}
+ .vScores .podium b{padding:3px 6px}
+ #phrases{top:max(7px,env(safe-area-inset-top));max-height:calc(100dvh - 18px - env(safe-area-inset-bottom));font-size:15px;gap:.26em}
+}
+@media(max-width:545px) and (orientation:landscape){
+ .v12ui .vGrid{grid-template-columns:minmax(0,1fr)}
+ .v12ui .vHead i:last-child{display:none}
+ .v12ui .vHead{grid-template-columns:auto 1fr}
+}
+@media(max-width:370px){
+ .v12ui .vFrame{padding:.57em}
+ .v12ui .vHead h2:before,.v12ui .vHead h2:after{width:.42em}
+ .v12ui .vInvite{gap:.23em}
+ .vInvite strong{font-size:1.13em}
+ .v12ui .vLimits{gap:.23em}
+ #netBox .vLimits label{font-size:14px;gap:.13em}
+ .vPerson{gap:.33em}
+ .vPerson .vOrb{width:1.1em;height:1.1em}
+ body .v12ui .vBar button,#pc.v12ui .gameSettings button{padding:.5em .48em;font-size:15px}
+ #filmControls button{padding:.36em .38em}
+}
+body.big :is(#pc.v12ui,#practiceCard.v12ui,#netBox>.v12ui){font-size:clamp(18px,2.35vw,28px)}
+body.contrast .v12ui :is(.vFrame,.vPerson,.vArt,.vChip,.vRibbon,button,select,input),body.contrast #phrases,body.contrast #filmControls{background:#000!important;color:white!important;border:2px solid white!important;text-shadow:none!important}
+body.contrast .v12ui .vHead span{background:none;color:white}
+body.contrast .v12ui button[aria-pressed=true],body.contrast .v12ui button.go,body.contrast .v12ui input:checked{outline:3px solid #ffd43a;outline-offset:-4px}
+
+body:has(#panel:not([hidden])) :is(#hud,#ctl,#lb,#hub){visibility:hidden}
+body:has(#panel:not([hidden])) #setup:not([hidden]){background:transparent}
+#setup:has(#hub:not([hidden])):has(~ #panel:not([hidden])){visibility:hidden}
+body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:has(.vSoon)){
+ background:linear-gradient(#110625a8,#100522d9),url(art-0.jpg) center 43%/cover
+}
+#practiceView #holes button[aria-pressed=true]{background:var(--vKey);color:#2b1530;text-shadow:0 1px #ffffa1}
+#pc.v12ui .vScores{gap:.36em}
+.vScores .vBadge{height:2.6em}
+.vScores .score :is(th,td){padding:.21em .12em}
+@media(orientation:landscape){
+ .vScores .cardScroll{max-height:32dvh}
+ .vScores:has(.podium) .vBadge{position:absolute;align-self:start}
+ .vScores:has(.podium) .podium{padding-inline:6em}
+ .vScores:has(.podium) .vBadge{height:2.7em;width:5em;top:var(--pad)}
+ .vScores:has(.podium){position:relative}
+ #pc.v12ui .vScores:has(.podium){font-size:max(14px,.92em)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .vScores:has(.podium) .podium{padding-inline:2em}
+ .vScores:has(.podium) .vBadge{width:3em;height:2em}
+ #pc.v12ui .vScores{gap:.17em}
+ .vScores .score :is(th,td){padding:.08em}
+ .v12ui .lobbyGrid:has(#cupLeg11) .vFrame{gap:.22em}
+ .v12ui .lobbyGrid:has(#cupLeg11) .vFrame>small{font-size:11px}
+ .v12ui .lobbyGrid:has(#cupLeg11) .vArt{flex-direction:row;align-items:center;justify-content:space-between}
+ .v12ui .lobbyGrid:has(#cupLeg11) .vArt select{max-width:61%}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #netBox .v12ui .lobbyGrid:has(#cupLeg11) .roomPlayers{max-height:21dvh}
+ #netBox .v12ui .lobbyGrid:has(#cupLeg11) .vFrame{gap:.38em}
+}
+@media(max-width:600px) and (orientation:landscape){
+ .v12ui .lobbyGrid:has(#cupLeg11) .vArt small{font-size:11px}
+ .v12ui .vLimits{gap:.2em}
+ #netBox .vLimits label{gap:.1em}
+}
+
+@media(min-height:541px) and (orientation:landscape){
+ .v12ui .roomPlayers{max-height:min(39dvh,15em);grid-auto-rows:minmax(2.26em,1fr)}
+ .v12ui .roomPlayers:not(:has(.vPerson:nth-child(3))){flex-grow:0;grid-auto-rows:minmax(2.8em,auto)}
+ .lobbyGrid:has(#cupLeg11) .vFrame{gap:.48em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .lobbyGrid:has(#cupLeg11) .vArt{min-width:0}
+ .lobbyGrid .vRoster .roomPlayers{overscroll-behavior-y:auto}
+}
+.v12ui .roomPlayers,#scores10{overscroll-behavior-y:auto}
+.vScores .podium b{overflow-wrap:anywhere}

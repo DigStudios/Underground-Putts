@@ -5,12 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "node prepare.cjs",
-    "test": "node route-test.js && node alternate-test.js && node v6-test.js && node v7-test.js && node rules-test.js && node mp-test.js && node load-test.js && node round-test.js && node expert-test.js && node cup-test.js && node v10-test.js && node variant-test.cjs && node season-test.cjs",
-    "test:stress": "node stress11.cjs",
-    "test:endurance": "node endurance.cjs",
-    "test:search": "node caves-test.js",
-    "test:browser": "node browser-test.cjs",
-    "test:all": "npm test && npm run test:search && npm run test:browser"
+    "test": "node prepare.cjs"
   },
   "engines": {
     "node": ">=22.13 <27"

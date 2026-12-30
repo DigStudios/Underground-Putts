@@ -4,7 +4,11 @@ Extract the ZIP and upload all 47 files together at the repository root. Keep th
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
-Open index.html after extraction. Career opens five locked tours. Online supports up to 12 players. Tournaments and Shop show Opening Soon. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+Open index.html after extraction. Career opens five locked tours. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+
+## V12 menu update
+
+The new Career and Online styling now extends to creating and joining lobbies, division matches, leaderboards, golfer sync, connection prompts, Learn, Practice, Settings, in-game menus, scores, replays and quick chat. On small screens, scroll vertically for additional controls and swipe across wide scorecards. In a lobby, open Match details for the scoring and prize rules. Public and private rooms support 12 players. Division rooms support four.
 
 ## Controls
 
@@ -16,7 +20,7 @@ Use the pause menu for side spin and backspin. Spin resets each hole and is off 
 
 Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play pay nothing. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
 
-The name bar shows the last balance confirmed by the server. Opening Online refreshes it. Each credit belongs to the server account associated with your golfer key. Uploading a profile cannot change it. Save your private golfer key using Online → Sync golfer → Show my key. The key can restore a wallet even when you have never uploaded scores. Store it privately. The Shop remains locked.
+The name bar shows the last balance confirmed by the server. Opening Online refreshes it. Each credit belongs to the server account associated with your golfer key. Uploading a profile cannot change it. Save your private golfer key using Online → Sync golfer → Show my key. The key can restore a wallet even when you have never uploaded scores. Store it privately.
 
 ## Online and backups
 

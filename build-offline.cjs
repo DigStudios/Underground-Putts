@@ -7,6 +7,8 @@ self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise
 self.addEventListener("fetch",e=>{
  const url=new URL(e.request.url);
  if(e.request.method!=="GET"||url.origin!==location.origin)return;
- const name=url.pathname==="/"?"index.html":url.pathname.slice(1);
+ const scope=new URL(self.registration.scope).pathname;
+ if(!url.pathname.startsWith(scope))return;
+ const name=url.pathname.slice(scope.length)||"index.html";
  if(files.includes(name))e.respondWith(caches.open(cacheId).then(c=>c.match(name)).then(hit=>hit||fetch(e.request)));
 });`);console.log(files.length,"cached game assets");

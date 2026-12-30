@@ -1,13 +1,21 @@
 // Runs the game's own course + physics files on the server, so there is one set of rules.
 const vm = require("vm"), fs = require("fs"), path = require("path");
+// Read only the shared game scripts, once per process.
+const html = fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+function sharedBlock(name) {
+  const tag = '<script data-source="' + name + '">';
+  const start = html.indexOf(tag);
+  const end = html.indexOf('</script>',start);
+  if (start < 0 || end < 0) throw Error("Missing shared script " + name);
+  return html.slice(start + tag.length,end);
+}
+const sharedSource = ["01-helpers", "03-state", "10-rules", "11-course-builder", "14-controls", "15-physics", "23-pro-physics", "24-course-life"].map(sharedBlock).join("\n");
 module.exports = function () {
   const stub = new Proxy(function () {}, {
     get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub), set: () => true, apply: () => stub, construct: () => stub,
   });
   const c = vm.createContext({ Math, document: stub, window: stub, THREE: stub, localStorage: stub, addEventListener() {}, setTimeout() {}, clearTimeout() {} });
-  const sources=["01-helpers", "03-state", "10-rules", "11-course-builder", "14-controls", "15-physics", "23-pro-physics", "24-course-life"];
-  const base=fs.existsSync(path.join(__dirname,"01-helpers.js"))?__dirname:path.join(__dirname,"../js");
-  const shared=sources.map(f=>fs.readFileSync(path.join(base,f+".js"),"utf8")).join("\n");
+  const shared=sharedSource;
   // Keep the hot physics loop and its bindings within a single per-room closure.
   return vm.runInContext(`(function(Math){
   ${shared}

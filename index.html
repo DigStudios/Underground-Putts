@@ -77,16 +77,15 @@
 <button id="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M2 6h4m5 0h11M2 18h11m5 0h4"/><circle cx="8" cy="6" r="3.1"/><circle cx="16" cy="18" r="3.1"/></svg>Settings</button>
 </footer>
 </main></div>
-<div class="card menu" id="practiceCard" hidden>
+<div class="v12ui" id="practiceCard" hidden>
 <div id="practiceView" hidden>
-        <h2>Practice</h2><div class="practiceGrid"><div>
-        <select id="course" aria-label="Course"></select>
-        <div id="preview"></div>
-        </div><div><h2>Choose a hole</h2><div id="holes"></div></div></div>
-        
-        <div class="row"><button class="go" id="start">Play from here</button><button id="single">Just this hole</button></div>
-        <div class="row"><button id="back">Back</button></div>
-      </div>
+<header class="vHead"><button id="back">‹　Back</button><h2><span>Choose</span><span>a hole</span></h2><i></i></header>
+<div class="vGrid">
+ <div class="vFrame"><div class="vArt" id="practiceArt"><select id="course" aria-label="Course"></select></div><div id="preview"></div></div>
+ <div class="vFrame"><div class="vLine"><strong>Practice</strong><small id="skill12"></small></div><div id="holes"></div></div>
+</div>
+<div class="vBar"><button id="single">Just this hole</button><button class="go" id="start">Play from here　›</button></div>
+</div></div></div>
     </div></div>
 
 <div id="hud" hidden>
@@ -206,7 +205,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
 </section><nav id="dots" aria-label="Tour positions"></nav>
 </main>
 </template>
-    <div class="ov" id="panel" role="dialog" aria-modal="true" aria-label="Game options" hidden><div class="card" id="pc"></div></div>
+<div class="ov" id="panel" role="dialog" aria-modal="true" aria-label="Game options" hidden><div class="v12ui" id="pc"></div></div>
 
     <script src="three.min.js"></script>
     <!-- Game files: keep this order -->
@@ -333,6 +332,11 @@ function pick(i){
 }
 function practiceView(on) {
   $("hub").hidden = on; $("practiceCard").hidden=!on; $("practiceView").hidden = !on;
+  if(on) {
+    $("practiceArt").style.backgroundImage=art12(chosen);
+    $("skill12").textContent=["Beginner","Intermediate","Advanced","Expert"][chosen];
+    $("practiceCard").scrollTop=0;
+  }
 }
 
 $("back").onclick = () => practiceView(false);
@@ -360,8 +364,38 @@ $("start").onclick = () => { takeName(); N = HOLES.length; begin(picked); };
 </script>
 
     <script data-source="05-ui-panels">
+// Shared V12 chrome. Keep the existing button IDs and event bindings on each screen.
+document.documentElement.style.setProperty("--puttLogo",'url("'+document.querySelector("#hub .logo").src+'")');
+function art12(i){return 'linear-gradient(90deg,#0f0822eb,#130a2926),url("art-'+i+'.jpg")'}
+function head12(first,second,back=""){
+  return `<header class="vHead">${back||"<i></i>"}<h2 tabindex="-1"><span>${first}</span><span>${second}</span></h2><i></i></header>`;
+}
+function badge12(id){
+ if(id==="lock")return '<svg class="vBadge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#321955" stroke="url(#gold)" stroke-width="5"/><use href="#lock" x="24" y="19" width="52" height="56" color="#ffdb7c"/></svg>';
+ const icon=$(id).querySelector(".crest").cloneNode(true);
+ icon.setAttribute("class","vBadge");
+ // Keep the local gradient usable when the main menu is hidden.
+ icon.querySelectorAll("[id]").forEach(el=>{
+   const old=el.id;
+   el.id="vBadge-"+old;
+   icon.querySelectorAll('[fill="url(#'+old+')"]').forEach(part=>part.setAttribute("fill","url(#"+el.id+")"));
+ });
+ return icon.outerHTML;
+}
+function scoreSkin12(end,online,final=false){
+ const pc=$("pc"),last=online?final:end&&(singleHole||H===N-1);
+ const title=online&&last?[net.room.set.mode==="cup"?"Cup":"Round",net.room.set.mode==="cup"&&net.room.set.leg===1?"halfway":"podium"]:end?[last?"Round":"Hole","complete"]:["Score","card"];
+ const frame=document.createElement("div");frame.className="vFrame vScores";
+ frame.append(...pc.childNodes);pc.append(frame);
+ pc.insertAdjacentHTML("afterbegin",head12(...title));
+ const actions=document.createElement("div");actions.className="vBar";
+ frame.querySelectorAll("button").forEach(b=>actions.append(b));
+ if(actions.children.length)pc.append(actions);
+ if(last&&online){frame.querySelector(".ribbon")?.remove();frame.insertAdjacentHTML("afterbegin",badge12("career"))}
+}
 function panel(h, cb) {
   $("pc").innerHTML = h;
+  if($("pc").querySelector(".cardScroll"))scoreSkin12(!!$("retry"),false);
   $("panel").hidden = false;
   $("x") &&
     ($("x").onclick = () => {
@@ -894,8 +928,8 @@ function scores(auto) {
     finishSummary(last);
     if(P.length===1&&recording.length){
       const award=medal(P[0].outcome==="holed"?P[0].st:0,hole.par);
-      if(award)$("pc").querySelector("h2").textContent=hole.name+" · "+award;
-      $("pc").insertAdjacentHTML("beforeend",'<button id="watchShot">Watch replay</button>');
+      if(award)$("pc").querySelector(".vScores h2").textContent=hole.name+" · "+award;
+      $("pc").querySelector(".vBar").insertAdjacentHTML("afterbegin",'<button id="watchShot">Watch replay</button>');
       $("watchShot").onclick=startFilm;
     }
   }
@@ -1570,20 +1604,26 @@ function settings(back) {
   const inGame=typeof back==="function";
   const slider=(k,label)=>`<label class="soundRow">${label}<input type="range" min="0" max="1" step="0.1" data-k="${k}" value="${SET[k]}"></label>`;
   const check=(k,label)=>`<label class="optRow">${label}<input type="checkbox" data-k="${k}" ${SET[k]?"checked":""}></label>`;
-  panel(`<div class="gameSettings"><h2>Settings</h2>
+ panel(`${head12("Game","Settings")}<div class="gameSettings"><div class="vGrid"><div class="vFrame">
     <label>Shot control<select data-k="control" style="width:auto"><option value="hold" ${SET.control==="pull"?"":"selected"}>Hold & release</option><option value="pull" ${SET.control==="pull"?"selected":""}>Pull back</option></select></label>
     ${check("guide","Aim dots")}${check("haptics","Vibration")}
     ${slider("sfx","Sound effects")}${slider("music","Music")}${slider("ambience","Cave ambience")}
     ${extraSettings()}${slider("ui","Menu sounds")}${check("contrast","High contrast")}
     ${check("big","Large text")}${check("calm","Reduce motion")}
-    <button class="go" id="x">${inGame?"Back to menu":"Done"}</button></div>`,inGame?back:null);
+ </div><div class="vFrame"></div></div><div class="vBar"><button class="go" id="x">${inGame?"Back to menu":"Done"}</button></div></div>`,inGame?back:null);
   const container=$("pc").querySelector(".gameSettings");
   const tabs={Controls:["wheel","camera","opacity","vibration","control","precision","sense","left","size","offset","horizontal","guide","haptics"],Sound:["echo","sfx","music","ambience","ui"],Display:["assist","palette","quality","contrast","big","calm"]};
-  container.querySelector("h2").insertAdjacentHTML("afterend",'<div class="row options10">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join("")+'</div>');
+ container.insertAdjacentHTML("afterbegin",'<div class="vBar options10">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join("")+'</div>');
+ const labels=[...container.querySelectorAll("label")],columns=container.querySelectorAll(".vFrame");
   const buttons=[...container.querySelectorAll(".options10 button")];
   for(const btn of buttons)btn.onclick=()=>{
     buttons.forEach(b=>b.setAttribute("aria-pressed",b===btn));
-    for(const label of container.querySelectorAll("label"))label.hidden=!tabs[btn.textContent].includes(label.querySelector("[data-k]").dataset.k);
+   const fields=tabs[btn.textContent];
+   labels.forEach(label=>{
+     const i=fields.indexOf(label.querySelector("[data-k]").dataset.k);
+     label.hidden=i<0;
+     if(i>=0)columns[+(i>=Math.ceil(fields.length/2))].append(label);
+   });
   };
   buttons[0].click();
   $("pc").querySelectorAll("[data-k]").forEach(e=>e.oninput=()=>{
@@ -1594,18 +1634,17 @@ function settings(back) {
 function matchMenu(){
   if(state==="menu" || state==="between" || (net.on && net.room.phase!=="play"))return;
   resetControls();
-  panel(`<div class="pauseMenu">
-    <div class="menuKicker"><i></i> ${net.on?"ONLINE MATCH":"LOCAL PLAY"}</div>
-    <h2>${hole.name}</h2>
-    <p>${net.on?"The match timer keeps running.":"Game paused"}</p>
-    <button id="resume" class="go">Resume</button>
-    ${hole.fork && state==="aim"?'<button id="survey">Review both routes</button>':""}
-    ${net.on?"":'<button id="restartHole">Restart hole</button>'}
-    ${!net.on&&P.length===1?'<button id="ghostToggle">Best ghost · '+(SET.ghost?'On':'Off')+(comparison?' ('+comparison.length+' shots)':'')+'</button>':""}
-    <button id="gameSettings">Settings</button>
-    <button id="exitMatch">Leave to main menu</button>
-  </div>`);
-  $("resume").insertAdjacentHTML("afterend",`<button id="quickFine">Fine aim · ${SET.precision?"On":"Off"}</button>`);
+  panel(`${head12(net.on?"Match":"Game",net.on?"menu":"paused")}
+  <div class="vGrid pauseMenu"><div class="vFrame">
+  <div class="vArt" style='background-image:${art12(COURSE)}'><strong>${COURSES[COURSE].name}</strong><span>${H+1} · ${hole.name}　·　Par ${hole.par}</span></div>
+  <div class="vChip">${net.on?"Live match · Timer keeps running":"Local play"}</div>
+  ${hole.fork && state==="aim"?'<button id="survey">Review both routes</button>':""}
+  ${net.on?"":'<button id="restartHole" class="vBlue">Restart hole</button>'}
+  <button id="gameSettings">Settings</button>
+  </div><div class="vFrame"><strong>Shot setup</strong>
+  <button id="quickFine" aria-pressed="${!!SET.precision}">Fine aim · ${SET.precision?"On":"Off"}</button>
+  ${!net.on&&P.length===1?'<button id="ghostToggle" aria-pressed="'+!!SET.ghost+'">Best ghost · '+(SET.ghost?'On':'Off')+(comparison?' ('+comparison.length+' shots)':'')+'</button>':""}
+  </div></div><div class="vBar"><button id="exitMatch">Leave to main menu</button><button id="resume" class="go">Resume　›</button></div>`);
   $("quickFine").onclick=()=>{SET.precision=!SET.precision;applySettings();matchMenu()};
   if(!net.on&&state==="aim")spinMenu11();
   $("resume").onclick=()=>{$("panel").hidden=true; resetControls();};
@@ -1625,7 +1664,13 @@ function matchMenu(){
   };
 }
 addEventListener("keydown",e=>{
-  if(e.key!=="Escape" || state==="menu")return;
+ if(e.key!=="Escape"||e.defaultPrevented)return;
+ if(state==="menu"){
+   if(!$("panel").hidden&&!$("pc").querySelector(".vSoon"))$("x")?.click();
+   else if(!$("practiceCard").hidden)$("back").click();
+   return;
+ }
+ if(!messages.hidden){messages.hidden=true;return}
   if($("panel").hidden)matchMenu();
   else if($("resume"))$("resume").click();
   else if($("x"))$("x").click();
@@ -2674,8 +2719,8 @@ countdown.style.cssText = "position:fixed;top:30%;left:0;right:0;text-align:cent
 document.body.append(box, countdown);
 function netView(h,isHome=false){
   box.classList.toggle("onlineHome",isHome);
-  box.firstChild.className=isHome?"onlineScreen":"card";
-  box.firstChild.innerHTML=h;
+  box.firstChild.className=isHome?"onlineScreen":"v12ui";
+  box.firstChild.innerHTML=h.startsWith("<h2>")?head12("Play","online")+'<div class="vFrame vCompact">'+badge12("playOnline")+h+'</div>':h;
   box.firstChild.scrollTop=0;
   box.hidden=false;
 }
@@ -2804,10 +2849,11 @@ function publicRooms12(rooms){
   if(active)([...list.children].find(b=>b.dataset.code===active)||box.querySelector(".refresh")).focus({preventScroll:true});
 }
 function chooseLobby12(){
-  netView(`<div class="visibility12"><h2>Create lobby</h2>
-    <button class="go" data-a="pub">Create public lobby<small>Anyone can find your room</small></button>
-    <button data-a="priv">Create private lobby<small>Invite friends by link or room code</small></button>
-    <button data-a="home">Back</button></div>`);
+ netView(head12("Create","lobby",'<button data-a="home">‹　Back</button>')+`
+ <div class="vGrid vChoose">
+ <button data-a="pub">${badge12("playOnline")}<strong>Public lobby</strong><small>Anyone can find and join your room.</small><span>Play for coins　›</span></button>
+ <button data-a="priv">${badge12("lock")}<strong>Private lobby</strong><small>Invite friends with a link or code.</small><span>Invite only · No coins　›</span></button>
+ </div><div class="vBar"><span class="vChip">Up to 12 golfers per lobby</span></div>`);
   box.querySelector("[data-a=pub]").focus({preventScroll:true});
 }
 box.addEventListener("keydown",e=>{
@@ -2837,19 +2883,37 @@ function matchOption(id,label,values,value,disabled) {
 }
 function lobbyView() {
   const R = net.room, s = R.set, host = R.host == net.id, dis = host ? "" : "disabled";
-  netView(`<div class="lobbyGrid"><div><h2>Room ${R.code}</h2><p>${R.public ? "Public" : "Private"} · ${R.players.length}/12</p>
-  <div class="roomPlayers">${R.players.map((p) => `<div>${esc(p.name)}${p.id == R.host ? " (host)" : ""}${!p.on ? " · reconnecting" : p.ready && p.id!==R.host ? " · Ready ✓" : ""}</div>`).join("")}
-  </div><div class="row"><button data-a="copy">Copy invite</button>${navigator.share ? '<button data-a="share">Share</button>' : ""}</div>
-  </div><div><div class="courseName"><select id="cs" ${dis}>${COURSES.map((c,i)=>`<option value="${i}" ${i===(s.course||0)?"selected":""}>${c.name}</option>`).join("")}</select><span>9 holes · Par ${coursePar(s.course)}</span></div>
-  <div class="row">${matchOption("limit","Strokes",[6,8,10,12],s.limit,dis)}${matchOption("timer","Seconds",[60,90,120,180],s.seconds,dis)}</div>
-  <p>Pickup or timeout scores ${s.limit+1}.</p>
-  <label><input type="checkbox" id="sc" style="width:auto" ${s.collide ? "checked" : ""} ${dis}> Ball collisions</label>
-  </div></div><div class="row">${readiness(R)}<button data-a="leave">Leave</button></div>`);
-  const prizes=R.public||R.matched;
-  box.querySelector(".roomPlayers").insertAdjacentHTML("beforebegin",prizes?
-    '<p class="prizes12">1st +25 · 2nd +15 · 3rd +10<br>2 finishers pay first, 3 pay the top two, 4+ pay all three. Finish without timeouts. Ties split coins.'+(s.mode==="cup"?" Paid after 18 holes.":"")+'</p>':
-    '<p class="prizes12">Private match · No coins</p>');
-  competitionOptions(s,host&&!R.matched);if(R.matched){$("cs").disabled=true;box.querySelector("h2").textContent="Division match · "+R.code}
+ const prizes=R.public||R.matched;
+ const old=box.hidden?null:box.querySelector(".lobbyGrid"),scroll=old?box.firstChild.scrollTop:0;
+ const listScroll=old?.querySelector(".roomPlayers").scrollTop||0;
+ const active=old&&box.contains(document.activeElement)?document.activeElement:null;
+ const opened=old?.querySelector("details")?.open;
+ const title=R.matched?["Division","match"]:[R.public?"Public":"Private","lobby"];
+ netView(head12(...title,'<button data-a="leave">‹　Leave</button>')+`
+ <div class="vGrid lobbyGrid">
+  <div class="vFrame vRoster">
+   <div class="vLine"><strong>Golfers</strong><small class="vChip">${R.players.length} / ${R.matched?4:12}</small></div>
+   <div class="roomPlayers">${R.players.map((p,i)=>`<div class="vPerson ${p.id===net.id?"vMine":""}"><i class="vOrb" style="--orb:${["#68f6ce","#ffd571","#c48aff","#75cdff"][i%4]}"></i><span dir="auto">${esc(p.name)}${p.id===net.id?" · You":""}</span><small class="${p.id!==R.host&&p.ready&&p.on?"vReady":""}">${!p.on?"Reconnecting":p.id===R.host?"★ Host":p.ready?"✓ Ready":"Waiting"}</small></div>`).join("")}</div>
+   <div class="vLine vInvite"><strong aria-label="Room ${R.code}">${R.code}</strong><button data-a="copy">Copy invite</button>${navigator.share?'<button data-a="share">Share</button>':""}</div>
+  </div>
+  <div class="vFrame">
+   <div class="vLine"><strong>Match rules</strong><small class="vChip">${R.matched?"Division":host?"Host":"Host controls"}</small></div>
+   <div class="vArt" style='background-image:${art12(s.course||0)}'><select id="cs" aria-label="Course" ${dis}>${COURSES.map((c,i)=>`<option value="${i}" ${i===(s.course||0)?"selected":""}>${c.name}</option>`).join("")}</select><small>9 holes · Par ${coursePar(s.course||0)}</small></div>
+   <div class="vLimits">${matchOption("limit","Strokes",[6,8,10,12],s.limit,dis)}${matchOption("timer","Seconds",[60,90,120,180],s.seconds,dis)}</div>
+   <label>Ball collisions<input type="checkbox" id="sc" ${s.collide?"checked":""} ${dis}></label>
+   <div class="vRibbon">${prizes?"1st +25　·　2nd +15　·　3rd +10 coins":"Private match · No coins"}</div>
+  </div>
+ </div>
+ <div class="vBar">${readiness(R)}<button data-a="details" aria-expanded="${!!opened}">Match details</button></div>
+ <details class="vFrame vDetails" ${opened?"open":""}><summary>Match details</summary>
+ <p>Pickup or timeout scores ${s.limit+1}.${prizes?" With two finishers, first place earns coins. With three, the top two earn coins. Four or more pay all three places. Finish without timeouts. Ties split coins.":""}${s.mode==="cup"&&prizes?" Prizes are awarded after 18 holes.":""}</p></details>`);
+ competitionOptions(s,host&&!R.matched);
+ if(R.matched)$("cs").disabled=true;
+ const details=box.querySelector("details"),more=box.querySelector("[data-a=details]");
+ more.onclick=()=>{details.open=!details.open;more.setAttribute("aria-expanded",String(details.open));if(details.open)details.scrollIntoView({block:"nearest"})};
+ box.firstChild.scrollTop=scroll;
+ box.querySelector(".roomPlayers").scrollTop=listScroll;
+ if(active)(active.id?$(active.id):box.querySelector('[data-a="'+active.dataset.a+'"]'))?.focus({preventScroll:true});
   $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
 }
 box.onclick = (e) => {
@@ -2966,6 +3030,8 @@ function results(last) {
     (last ? '<button data-n="leave">Leave</button>' : "");
   $("panel").hidden = false;
   standingsPanel(last);
+  scoreSkin12(true,true,last);
+  $("pc").scrollTop=0;
   const readyButton=$("pc").querySelector("[data-a=ready]");
   if(readyButton) readyButton.onclick=toggleReady;
   $("pc").querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => (b.dataset.n == "leave" ? leave() : out({ t: b.dataset.n }))));
@@ -3169,7 +3235,7 @@ function openPlan(){
   resetControls();intro=0;planAngle=aim;
   const h=hole, rotate=h.zmax-h.zmin>h.xmax-h.xmin;
   const bounds=rotate?[-h.zmax-1,h.xmin-1,h.zmax-h.zmin+2,h.xmax-h.xmin+2]:[h.xmin-1,h.zmin-1,h.xmax-h.xmin+2,h.zmax-h.zmin+2];
-  panel(`<div id="planner"><div class="planHead"><strong>${H+1} · ${h.name}</strong><span>${net.on?"Live · timer running":COURSE===3?"Red gap · Cyan ferry · Gold rotor":"Tap to aim · Pinch to zoom"}</span></div>
+  panel(head12("Map","&amp; aim")+`<div id="planner" class="vFrame"><div class="planHead"><strong>${H+1} · ${h.name}</strong><span>${net.on?"Live · timer running":COURSE===3?"Red gap · Cyan ferry · Gold rotor":"Tap to aim · Pinch to zoom"}</span></div>
     <svg id="planMap" viewBox="${bounds.join(" ")}"><g id="planWorld" transform="rotate(${rotate?90:0})">
     <polygon points="${h.points.join(" ")}" fill="${THEMES[COURSE].turf[2]}" stroke="#f9b563" stroke-width=".22" stroke-linejoin="round"/>
     ${mapFeatures(h,obsNow)}
@@ -3442,7 +3508,7 @@ function landmark(end,at,cave,cube,lights){
   }
 }
 function menuScene(dt){
-  const onlineMenu=!box.hidden&&box.classList.contains("onlineHome");
+ const onlineMenu=!box.hidden;
   if(!renderer||!$("setup")||($("setup").hidden&&!onlineMenu)||!$("panel").hidden)return;
   if(titleWorld!==world||!titleWorld){
     for(const p of P)if(p.g)p.g.visible=false;
@@ -4338,17 +4404,22 @@ function finishSummary(last){
  const delta=comparison&&p.outcome==="holed"?" · "+(p.st===comparison.length?"Tied ghost":(p.st>comparison.length?"+":"")+(p.st-comparison.length)+" vs ghost"):"";
  const info=last&&!singleHole?' · '+tally(p.sc).tot+' strokes · '+p.sc.filter(x=>x===1).length+' aces':'';
  const summary=(info+delta).replace(/^ · /,"");
- $("pc").insertAdjacentHTML("afterbegin",title+(summary?'<div class="ribbon">'+summary+'</div>':""));
+ $("pc").querySelector(".vScores").insertAdjacentHTML("afterbegin",title+(summary?'<div class="ribbon">'+summary+'</div>':""));
 }
 function filmControls(){
  const bar=document.createElement("div");bar.id="filmControls";
  bar.innerHTML='<button>½×</button><button>Play</button><button>2×</button><button>Pause</button><button>Restart</button>';
- document.body.append(bar);[...bar.children].forEach((b,i)=>b.onclick=()=>{if(i===4){playback.index=playback.t=0;playback.rate=1}else playback.rate=[.5,1,2,0][i]});
+ document.body.append(bar);
+ function activeRate(index){[...bar.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)))}
+ activeRate(1);
+ [...bar.children].forEach((b,i)=>b.onclick=()=>{if(!playback)return;if(i===4){playback.index=playback.t=0;playback.rate=1}else playback.rate=[.5,1,2,0][i];activeRate(i===4?1:i)});
 }
 function lesson(i=0){
  const stages=[["Find the line","Drag sideways to turn. Try pointing straight at the first flag.","aim"],["Choose power","Hold the yellow button and release near 50%. Slide up to cancel. In Pull mode drag down instead.","50%"],["Read the map","Open the folded map or press M. Tap a target, change power and inspect the predicted bounce. Fine aim gives smaller adjustments.","map"]];
  const [title,copy,type]=stages[i];
- panel('<h2>'+title+'</h2><p>'+copy+'</p><div class="lesson" data-stage="'+i+'"><i></i></div><input aria-label="Practice '+type+'" id="demo" type="range" min="0" max="100" value="0"><p id="demoText">Move to the gold center to continue</p><button id="learnNext" class="go" disabled>'+(i===2?"Play the first hole":"Next")+'</button><button id="practice12">Practice a hole</button><button id="x">Close</button>');
+ panel(head12("Learn","to putt",'<button id="x">‹　Back</button>')+`<div class="vFrame vCompact"><span class="vChip">Lesson ${i+1} / 3</span><strong>${title}</strong><p>${copy}</p>
+ <div class="lesson" data-stage="${i}"><i></i></div><input aria-label="Practice ${type}" id="demo" type="range" min="0" max="100" value="0">
+ <p id="demoText">Move to the gold center to continue</p><div class="vBar"><button id="practice12">Practice a hole</button><button id="learnNext" class="go" disabled>${i===2?"Play the first hole":"Next　›"}</button></div></div>`);
  $("practice12").onclick=()=>{$("panel").hidden=true;openPractice()};
  $("demo").oninput=e=>{const n=+e.target.value;document.querySelector(".lesson i").style.left=n+"%";$("learnNext").disabled=Math.abs(n-50)>6;$("demoText").textContent=i===1?n+"% power":(n-50)+"°"};
  $("learnNext").onclick=()=>{if(i<2)return lesson(i+1);$("panel").hidden=true;chosen=picked=0;openPractice();$("single").click()};
@@ -4551,7 +4622,7 @@ function leagueKey(){
 }
 const chats=["👏 Great shot!","Good luck!","So close!","⛳ Nice ace!","Ready?","Good game!"];
 function competitionOptions(s,host){
- $("cs").parentNode.insertAdjacentHTML("beforebegin",'<label>Competition<select id="ruleMode" '+(host?"":"disabled")+'><option value="stroke">Casual</option><option value="ranked">Ranked · 9 holes</option><option value="cup">Cup · 2 × 9 holes</option></select></label>');
+ $("cs").parentNode.insertAdjacentHTML("afterend",'<label>Competition<select id="ruleMode" '+(host?"":"disabled")+'><option value="stroke">Casual</option><option value="ranked">Ranked · 9 holes</option><option value="cup">Cup · 2 × 9 holes</option></select></label>');
  const m=$("ruleMode");m.value=s.mode;m.onchange=()=>out({t:"set",mode:m.value});
  if(s.mode==="cup"){
   m.parentNode.insertAdjacentHTML("afterend",'<label>Second course<select id="cupLeg11" '+(host?'':'disabled')+'>'+COURSES.map((c,i)=>'<option value="'+i+'">'+c.name+'</option>').join("")+'</select></label>');
@@ -4565,17 +4636,26 @@ function competitionOptions(s,host){
 let friends10=[];
 function openBoard(){
  friends10=ls("putt.friends."+golferSlot,[]);
- netView('<h2>Server leaderboard</h2><select id="boardCourse">'+COURSES.map((c,j)=>'<option value="'+j+'">'+c.name+'</option>').join("")+'</select><div class="row"><select id="boardMode"><option value="ranked">Ranked</option><option value="cup">Cup rounds</option></select><select id="boardScope"><option value="all">Everyone</option><option value="friends">Friends & me</option></select></div><select id="period11"><option value="season">Monthly season</option><option value="all">All time</option></select><p id="tier11"></p><div id="scores10"></div><button data-a="home">Back</button>');
+ netView(head12("Leader","boards",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vBoard">
+ <div class="vFrame"><div class="vArt"><select id="boardCourse" aria-label="Course">${COURSES.map((c,j)=>'<option value="'+j+'">'+c.name+'</option>').join("")}</select><small id="boardPar"></small></div>
+ <label>Competition<select id="boardMode"><option value="ranked">Ranked</option><option value="cup">Cup rounds</option></select></label>
+ <label>Golfers<select id="boardScope"><option value="all">Everyone</option><option value="friends">Friends & me</option></select></label>
+ <label>Period<select id="period11"><option value="season">Monthly season</option><option value="all">All time</option></select></label>
+ <p id="tier11"></p></div><div class="vFrame"><div class="vLine"><strong>Standings</strong><small class="vChip">Strokes</small></div><div id="scores10" aria-live="polite">Loading…</div></div></div>`);
  for(const k of ["boardCourse","boardMode","boardScope","period11"])$(k).onchange=requestBoard;
  requestBoard();
 }
-function requestBoard(){connect({t:"standings",season:$("period11").value==="season",course:+$("boardCourse").value,mode:$("boardMode").value,friends:$("boardScope").value==="friends"?friends10:null})}
+function requestBoard(){
+ const c=+$("boardCourse").value;
+ $("boardCourse").parentNode.style.backgroundImage=art12(c);$("boardPar").textContent="9 holes · Par "+coursePar(c);
+ connect({t:"standings",season:$("period11").value==="season",course:c,mode:$("boardMode").value,friends:$("boardScope").value==="friends"?friends10:null});
+}
 function leagueMessage(m){
  if(m.t==="emote"){toast(m.name+" · "+chats[m.index],1800);return true}
  if(m.t!=="standings")return false;
  if(!$("scores10"))return true;
  showTier11(m.division);
- $("scores10").innerHTML=m.rows.map((r,i)=>'<div class="rank10"><span>#'+(m.rows.findIndex(q=>q.strokes===r.strokes)+1)+' '+esc(r.name)+' · '+r.strokes+' shots</span>'+(m.tag===r.player?"You":'<button data-friend="'+r.player+'">'+(friends10.includes(r.player)?"Unfollow":"Follow")+'</button>')+'</div>').join("")||"<p>No qualifying rounds yet.</p>";
+ $("scores10").innerHTML=m.rows.map((r,i)=>`<div class="vPerson ${m.tag===r.player?"vMine":""}"><small>#${m.rows.findIndex(q=>q.strokes===r.strokes)+1}</small><i class="vOrb" style="--orb:${["#ffd571","#c48aff","#68f6ce","#75cdff"][i%4]}"></i><span dir="auto">${esc(r.name)}</span>${r.strokes}${m.tag===r.player?'<small>You</small>':'<button data-friend="'+esc(r.player)+'">'+(friends10.includes(r.player)?"Unfollow":"Follow")+'</button>'}</div>`).join("")||"<p>No qualifying rounds yet.</p>";
  $("scores10").querySelectorAll("button").forEach(b=>b.onclick=()=>{let tag=b.dataset.friend;friends10=friends10.includes(tag)?friends10.filter(x=>x!==tag):[tag,...friends10].slice(0,35);sv("putt.friends."+golferSlot,friends10);requestBoard()});
  return true;
 }
@@ -4606,8 +4686,8 @@ function standingsPanel(last){
 
 const chat10=document.createElement("button");chat10.id="chat10";chat10.textContent="Chat";chat10.hidden=true;$("hud").append(chat10);
 const messages=document.createElement("div");messages.id="phrases";messages.hidden=true;document.body.append(messages);
-messages.innerHTML=chats.map(t=>'<button>'+t+'</button>').join("")+'<button>Close</button>';
-[...messages.children].forEach((b,i)=>b.onclick=()=>{if(i<6)out({t:"emote",index:i});messages.hidden=true});
+messages.innerHTML='<strong>Quick chat</strong>'+chats.map(t=>'<button>'+t+'</button>').join("")+'<button>Close</button>';
+[...messages.querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>{if(i<6)out({t:"emote",index:i});messages.hidden=true});
 chat10.onclick=()=>messages.hidden=!messages.hidden;
 const priorFrame=v10Frame;v10Frame=function(dt){priorFrame(dt);chat10.hidden=!net.on||!$("panel").hidden;if(chat10.hidden)messages.hidden=true};
 
@@ -4665,7 +4745,7 @@ function openingSoon12(button){
  const locks=document.querySelector("#tournaments .lock12").outerHTML;
  const onTour=!$("careerTours").hidden;
  if(onTour)$("careerTours").inert=true;
- panel('<div class="soon12">'+locks+'<p>'+esc(name)+'</p><h2>Opening Soon</h2><button class="go" id="x">Back</button></div>',()=>{
+ panel('<div class="vFrame vCompact vSoon">'+badge12("lock")+'<strong>'+esc(name)+'</strong><h2 class="vRibbon">Opening Soon</h2><button class="go" id="x">Back</button></div>',()=>{
    if(onTour)$("careerTours").inert=false;
    button.focus({preventScroll:true});
  });
@@ -4786,7 +4866,7 @@ function go(num,initial=false){
  window.addEventListener("keydown",e=>{
    const panel=document.getElementById("panel");
    if(!panel.hidden){
-     if(e.key==="Escape"&&panel.querySelector(".soon12")){e.preventDefault();document.getElementById("x").click()}
+    if(e.key==="Escape"&&panel.querySelector(".vSoon")){e.preventDefault();document.getElementById("x").click()}
      return;
    }
    if(host.hidden)return;
@@ -4822,7 +4902,7 @@ release=function(){
 };
 function spinMenu11(){
  if(rules11==="champion")return;
- $("resume").insertAdjacentHTML("afterend",'<div class="shot11"><label>Side spin <input id="side11" type="range" min="-100" max="100" value="'+Math.round(side11*100)+'"></label><label>Backspin <input id="brake11" type="range" min="0" max="100" value="'+Math.round(brake11*100)+'"></label><button id="reset11">Neutral</button></div>');
+ $("quickFine").insertAdjacentHTML("beforebegin",'<div class="shot11"><label>Side spin <input id="side11" type="range" min="-100" max="100" value="'+Math.round(side11*100)+'"></label><label>Backspin <input id="brake11" type="range" min="0" max="100" value="'+Math.round(brake11*100)+'"></label><button id="reset11">Neutral</button></div>');
  $("side11").oninput=e=>side11=+e.target.value/100;
  $("brake11").oninput=e=>brake11=+e.target.value/100;
  $("reset11").onclick=()=>{$("side11").value=$("brake11").value=side11=brake11=0}
@@ -4854,7 +4934,10 @@ function padMenu11(pad){
   for(const type of ["input","change"])b.dispatchEvent(new Event(type,{bubbles:true}))
  }else if(dx||dy||at===-1)list[at<0?0:(at+(dy||dx)+list.length)%list.length].focus();
  if(edge(0))b.click();
- if(edge(1)||edge(9))area.querySelector("#resume,#x,#leave11,#stopFilm,[data-a=close],[data-a=home],#back")?.click();
+ if(edge(1)||edge(9)){
+   const back=area.querySelector("#resume,#x,#leave11,#stopFilm,[data-a=close],[data-a=home],#back");
+   if(back?.getClientRects().length)back.click();
+ }
  return true
 }
 const oldPanel11=panel;
@@ -4879,7 +4962,11 @@ function showTier11(div){
  $("tier11").textContent=new Date().toISOString().slice(0,7)+" UTC · "+["Bronze","Silver","Gold","Platinum","Diamond"][div]+" · Last 12 qualifying rounds";
 }
 function profile11(){
- netView('<h2>Sync golfer</h2><p>Keep a copy of your golfer key to recover your coins and ball collection on another device. Upload replaces the cloud copy of your name and best scores. Replays stay on this device. Keep your key secret. Anyone with it can use this account.</p><button id="send11">Upload progress</button><button id="copy11">Show my key</button><input id="secret11" type="password" aria-label="Private golfer key" autocomplete="off" placeholder="Paste key from another device"><button id="pull11">Restore and link golfer</button><p id="syncState" role="status"></p><button data-a="home">Back</button>');
+ netView(head12("Sync","golfer",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vSync">
+ <div class="vFrame">${badge12("career")}<strong>Back up progress</strong><p>Uploading replaces your cloud name and best scores. Replays stay on this device.</p>
+ <button class="go" id="send11">Upload progress</button><button id="copy11">Show my key</button></div>
+ <div class="vFrame"><strong>Restore golfer</strong><p>Keep a copy of your golfer key to recover your coins and ball collection on another device. Keep it secret. Anyone with it can use this account.</p>
+ <input id="secret11" type="password" aria-label="Private golfer key" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste key from another device"><button id="pull11" class="vBlue">Restore and link golfer</button></div></div><p id="syncState" role="status"></p>`);
  $("copy11").onclick=()=>{const input=$("secret11");input.type="text";input.value=leagueKey();input.select()};
  $("send11").onclick=()=>{
    const data={bg_name:onlineName()};
