@@ -1333,3 +1333,11 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
 
 #stats #retryTrail{display:block;margin:7px 0 0;min-height:42px;width:auto;padding:6px 14px;color:#2d1330;background:linear-gradient(#fff4af,#ffbe32);border:1px solid #fff6c7;border-radius:12px;box-shadow:0 3px 0 #aa591e;font:17px Menu,Impact,sans-serif;text-shadow:none;touch-action:manipulation}
 #stats #retryTrail[hidden]{display:none}
+
+/* Keep the charge readout clear of the cancel prompt and touch button. */
+#ctl #meter{border:0;padding:3px 8px;border-radius:11px;line-height:1.22;font-size:clamp(15px,2.6vh,20px);font-weight:900;text-shadow:0 1px 2px #0e1237;background:#0b1639dc}
+@media(max-width:620px){
+  #ctl :is(#shotHint,#cancelHint){max-width:calc(100vw - 136px);left:calc(50% - 49px);padding:6px 9px;text-wrap:balance}
+  .southpaw #ctl :is(#shotHint,#cancelHint){left:calc(50% + 49px)}
+}
+@media(max-width:460px){#toast{max-width:74vw;top:max(111px,calc(env(safe-area-inset-top) + 103px))}}

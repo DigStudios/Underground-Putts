@@ -10,12 +10,12 @@ function sharedBlock(name) {
   return html.slice(start + tag.length,end);
 }
 const sharedSource = ["01-helpers", "03-state", "10-rules", "11-course-builder", "14-controls", "15-physics", "23-pro-physics", "24-course-life"].map(sharedBlock).join("\n");
-module.exports = function () {
+module.exports = function (legacy=false) {
   const stub = new Proxy(function () {}, {
     get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub), set: () => true, apply: () => stub, construct: () => stub,
   });
   const c = vm.createContext({ Math, document: stub, window: stub, THREE: stub, localStorage: stub, addEventListener() {}, setTimeout() {}, clearTimeout() {} });
-  const shared=sharedSource;
+  const shared=legacy===true ? sharedSource.replace("const legacyRoll12=false;","const legacyRoll12=true;") : sharedSource;
   // Keep the hot physics loop and its bindings within a single per-room closure.
   return vm.runInContext(`(function(Math){
   ${shared}
