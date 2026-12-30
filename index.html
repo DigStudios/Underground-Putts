@@ -4716,6 +4716,8 @@ build=function(h){
  const steam=new Float32Array(72*3),sg=new THREE.BufferGeometry();
  sg.setAttribute("position",new THREE.BufferAttribute(steam,3));
  const haze=new THREE.Points(sg,new THREE.PointsMaterial({color:COURSE===3?0xff9761:COURSE===1?0xc5a17c:0x94dfff,transparent:true,depthWrite:false,opacity:COURSE===1?.8:.16,size:COURSE===1?.069:.52,map:COURSE===1?null:paint("vapor11",64,g=>{const a=g.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,"white");a.addColorStop(1,"transparent");g.fillStyle=a;g.fillRect(0,0,64,64)})}));
+ // Keep the particles off the tee until the first gameplay step positions them.
+ haze.visible=false;
  haze.frustumCulled=false;decor.add(haze);
  const shadowPairs=bars.map(([o,m])=>[m,add(new THREE.PlaneGeometry(o.k==="P"?1.6:1.1,.48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x102034,transparent:true,opacity:.33,depthWrite:false}),0,0,0,decor,false)]);
  sceneFx={world,step(dt){
