@@ -191,12 +191,14 @@ async function verifyTrail(group,runs,ws){
   const checks=[];
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
-   const test=checks[+legacy]??=sim(legacy),h=test.course(k%9,0,Math.floor(k/9)%4);
+   const version=legacy?1:shots?.[0]?.[5];
+   if(!legacy && version!==2 && version!==3)return false;
+   const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    if(!Array.isArray(shots)||shots.length<1||shots.length>=h.par)return false;
    const ball={...h.tee,y:0,st:0,th:0,banks:0,out:0,done:false};
    let prev=-1;
    for(const shot of shots){
-    if(ball.done||!Array.isArray(shot)||(legacy?shot.length!==5:shot.length!==6||shot[5]!==2)||!shot.every(Number.isFinite))return false;
+    if(ball.done||!Array.isArray(shot)||(legacy?shot.length!==5:shot.length!==6||shot[5]!==version)||!shot.every(Number.isFinite))return false;
     const [angle,power,spin,brake,start]=shot;
     if(start<0||start<=prev||start>1e8||power<.04||power>1||Math.abs(spin)>1||brake<0||brake>1)return false;
     prev=start;
