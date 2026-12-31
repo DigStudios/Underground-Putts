@@ -194,7 +194,8 @@ async function verifyTrail(group,runs,ws){
    const version=legacy?1:shots?.[0]?.[5];
    if(!legacy && version!==2 && version!==3 && version!==4 && version!==5)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
-   if(!Array.isArray(shots)||shots.length<1||shots.length>=h.par)return false;
+   const goldLimit=h.par-(k<9?0:1);
+   if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;
    const ball={...h.tee,y:0,st:0,th:0,banks:0,out:0,done:false};
    let prev=-1;
    for(const shot of shots){
@@ -210,7 +211,7 @@ async function verifyTrail(group,runs,ws){
     }
     if(ball.moving)return false;
    }
-   if(ball.outcome!=="holed"||ball.st!==shots.length||ball.st>=h.par)return false;
+   if(ball.outcome!=="holed"||ball.st!==shots.length||ball.st>goldLimit)return false;
   }
   return true;
  }finally{verifying--}
