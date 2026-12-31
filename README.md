@@ -1,10 +1,20 @@
-# Underground Putt V12 for GitHub
+# Underground Putt V14
 
-Extract the ZIP and upload all 47 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
+Extract the ZIP and upload all 49 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
 Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+
+## Loading and player updates
+
+The cave artwork stretches to the full viewport. The bar counts completed startup steps, including engine loading, graphics setup and drawing the first 3D scene. Optional audio and the offline copy can finish downloading in the background.
+
+Deploy to the same HTTPS address to keep existing players connected to updates. Players coming from V13 need to reopen the game after the new worker installs. Already open V13 pages lack the prompt.
+
+From V14 onward, visible tabs check about every 45 seconds and when players return or reconnect. On HTTPS and localhost, the game downloads the new release into a separate cache before offering **Restart now**. Players can choose **Later** to keep playing. On small screens the reminder returns when players pause or go back to the menu. Each tab restarts independently. Saved progress stays in browser storage. Finish the current hole first to avoid losing an unfinished attempt.
+
+The Node build and server startup both generate matching versions of index.html, sw.js and version.json. For static hosting, run `node prepare.cjs` before publishing the complete folder. Serve sw.js and version.json without HTTP caching and revalidate other files. Browsers without service worker support use version.json and need a connection to restart. Opening the extracted index.html directly supports local play only and skips update checks.
 
 ## Career and Crystal Trail
 
@@ -48,7 +58,7 @@ Use a Render **Web Service** with the Node runtime. Select the branch containing
 
 Use the commands above with your existing service. Deploy after confirming any required backups and saving the two environment variables. Open /health for an ok response, then open / and test a private room with a second browser. The process uses Render's PORT automatically.
 
-All required ws 8.18.3 sources ship under flat names with local imports. License notices are in ASSETS.md. No npm download is needed. Run `node prepare.cjs` to check the upload. The game scripts are embedded in index.html in their original order. The server reads the same physics from those scripts. Keep the data-source attributes intact. Run `node build-offline.cjs` after editing the game and upload the updated sw.js too. Use the full source archive for development and regression testing.
+All required ws 8.18.3 sources ship under flat names with local imports. License notices are in ASSETS.md. No npm download is needed. Run `node prepare.cjs` to check the upload. The server reads the same physics from the scripts in index.html. Keep the data-source attributes intact. Use the full source archive for development and regression testing.
 
 ## Turso cloud storage
 

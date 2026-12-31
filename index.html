@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V12 · Career Tours</title>
+    <title>Underground Putt · V14 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,11 +11,31 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
+    <meta name="putt-build" content="4646d2c15cdac7d72971">
+    <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
+    <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
-    <div id="loading10" role="status" aria-live="polite"><picture><source media="(max-width: 960px)" srcset="cave960.webp"><img class="art12" src="cave1672.webp" alt="Underground Putt" fetchpriority="high"></picture><picture><source media="(max-width: 960px)" srcset="cave960.webp"><img class="glow12" src="cave1672.webp" alt=""></picture><div class="loadCopy">Loading<i aria-hidden="true"></i></div></div>
+    <div id="loading10" role="status" aria-live="polite">
+      <picture><source media="(max-width: 960px)" srcset="cave960.webp"><img class="art12" src="cave1672.webp" alt="Underground Putt" fetchpriority="high"></picture>
+      <div class="loadCopy">
+        <span id="loadStage">Loading game</span>
+        <progress id="loadProgress" aria-labelledby="loadStage" max="6" value="0"></progress>
+        <button class="go" id="retryLoad" hidden>Try again</button>
+      </div>
+    </div>
+    <aside id="updateNotice" class="v12ui" aria-label="Game update" hidden>
+      <div class="vFrame">
+        <div class="updateInfo" role="status">
+          <svg aria-hidden="true" viewBox="0 0 48 48"><use href="#star" transform="translate(24 24) scale(1.2)"/></svg>
+          <div><strong>Update ready</strong><p id="updateDetail">Restart to play the new version.</p></div>
+        </div>
+        <div class="vBar"><button id="updateLater">Later</button><button class="go" id="restartNow">Restart now</button></div>
+      </div>
+      <button id="showUpdate" aria-label="Show game update" hidden>Update ready</button>
+    </aside>
     <canvas id="c"></canvas>
 
     <svg width="0" height="0" style="position:absolute"><defs>
@@ -216,7 +236,25 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
 </template>
 <div class="ov" id="panel" role="dialog" aria-modal="true" aria-label="Game options" hidden><div class="v12ui" id="pc"></div></div>
 
+    <script>
+      function loadingStep(count, message) {
+        document.getElementById("loadStage").textContent = message;
+        document.getElementById("loadProgress").value = count;
+      }
+      function loadingError(message) {
+        document.getElementById("loadStage").textContent = message;
+        document.getElementById("loadProgress").hidden = true;
+        const retry = document.getElementById("retryLoad");
+        retry.hidden = false;
+        retry.onclick = () => location.reload();
+      }
+      loadingStep(1, "Loading 3D engine");
+    </script>
     <script src="three.min.js"></script>
+    <script>
+      if (window.THREE) loadingStep(2, "Loading courses");
+      else loadingError("3D engine unavailable. Check your connection.");
+    </script>
     <!-- Game files: keep this order -->
     <script data-source="01-helpers">
 // 01-helpers.js - Small shortcuts: find elements, save/load, password hashing
@@ -1436,6 +1474,8 @@ function init() {
   };
   addEventListener("resize", rs);
   rs();
+}
+function startGameLoop(){
   let last = performance.now();
   (function loop(n) {
     requestAnimationFrame(loop);
@@ -1490,18 +1530,7 @@ function tick(dt) {
   animateCavern();
   renderer.render(scene, camera);
 }
-window.addEventListener("load", () => {
-  if (!window.THREE) {
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<p style="position:fixed;top:40%;width:100%;text-align:center">Could not load the 3D engine. Check your connection.</p>',
-    );
-    return;
-  }
-  init();
-  $("un").value = ls("bg_name", "");
-  showSetup();
-});
+
 
 </script>
 
@@ -1733,7 +1762,7 @@ addEventListener("keydown",e=>{
 });
 
 $("set").onclick=()=>settings();
-addEventListener("load", applySettings);
+
 
 </script>
 
@@ -2843,7 +2872,7 @@ function fit() {
   camera.updateProjectionMatrix();
 }
 const refit = () => [0, 150, 500].forEach((t) => setTimeout(fit, t)); // iOS reports late
-addEventListener("load", refit);
+
 ["resize", "orientationchange", "fullscreenchange"].forEach((n) => addEventListener(n, refit));
 window.visualViewport && visualViewport.addEventListener("resize", refit);
 window.ResizeObserver && new ResizeObserver(refit).observe($("c"));
@@ -2934,7 +2963,7 @@ function connect(first) {
       $("panel").hidden = true;
       netView('<h2>Reconnecting…</h2><button data-a="close">Leave</button>');
       net.retry = setTimeout(() => connect(), Math.min(8000,750*2**Math.min(4,net.failed=(net.failed||0)+1)));
-    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted V12 folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
+    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted game folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
   };
 }
 setInterval(() => {
@@ -3344,8 +3373,7 @@ function keep(s) {
     else sessionStorage.removeItem("up10.room");
   } catch (e) {}
 }
-addEventListener("load", () => {
-  if (!renderer) return;
+function restoreLobby() {
   $("lb").style.pointerEvents = "auto";
   try { net.sess = JSON.parse(sessionStorage.getItem("up10.room")); } catch (e) {}
   if (inviteCode() && inviteCode() !== net.sess?.code) { net.sess = null; keep(null); }
@@ -3357,7 +3385,7 @@ addEventListener("load", () => {
   } else if (inviteCode()) {
     toast("Joining room " + inviteCode()); joinInvite();
   }
-});
+}
 
 </script>
 
@@ -4845,17 +4873,10 @@ build=function(h){
   }
  }};
 };
-addEventListener("load",()=>{
- const loader=$("loading10");
- if(!renderer||!$("holes").children.length){loader.querySelector(".loadCopy").textContent="Unable to start. Check WebGL and reload.";return}
- applyV10();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  loader.classList.add("fade12");setTimeout(()=>loader.remove(),250);
- }));
-});
+
 let resizeTimer12;
 addEventListener("resize",()=>{clearTimeout(resizeTimer12);resizeTimer12=setTimeout(applyV10,520)});
-if(location.protocol.startsWith("http")&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
 
 </script>
 
@@ -6046,6 +6067,46 @@ return {rookieStars,status,open,finish,showResult,map,pad,merge,sync,
  get active(){return active},get visible(){return !host.hidden}
 };
 })();
+</script>
+<script data-source="42-startup">
+if (window.THREE) loadingStep(3, "Preparing the menu");
+addEventListener("load", async () => {
+  if (!window.THREE) return;
+  // Let the browser paint between CPU-heavy steps, even on cached launches.
+  const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const loader = $("loading10");
+  try {
+    await Promise.allSettled([
+      document.fonts?.load("24px Menu"),
+      document.querySelector("#hub .logo").decode?.(),
+      loader.querySelector("img").decode?.()
+    ]);
+    loadingStep(4, "Starting 3D graphics");
+    await paint();
+    init();
+    $("un").value = ls("bg_name", "");
+    applySettings();
+    loadingStep(5, "Building the cave");
+    await paint();
+    showSetup();
+    fit();
+    applyV10();
+    menuScene(0);
+    if (!titleWorld || !$("holes").children.length || renderer.getContext().isContextLost())
+      throw Error("First frame unavailable");
+    loadingStep(6, "Ready");
+    await paint();
+    refit();
+    startGameLoop();
+    restoreLobby();
+    loader.classList.add("fade12");
+    if (loader.getAnimations().length) loader.addEventListener("transitionend", () => loader.remove(), {once:true});
+    else loader.remove();
+  } catch (err) {
+    console.error("Underground Putt startup failed", err);
+    loadingError(renderer ? "Couldn’t load the cave." : "Couldn’t start 3D graphics. Check WebGL.");
+  }
+}, {once:true});
 </script>
 </body>
 </html>

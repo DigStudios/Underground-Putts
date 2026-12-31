@@ -1,6 +1,7 @@
 // Authoritative game server: serves the game and runs every match. PORT env sets the port.
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { WebSocketServer } = require("./ws-index.cjs");
+require("./build-offline.cjs");
 const sim = require("./sim");
 const turso=require("./turso.cjs");
 const settings=turso.config();
@@ -12,7 +13,7 @@ let pendingSaves=0;
 const ROOT = fs.existsSync(path.join(__dirname,"index.html")) ? __dirname : path.join(__dirname,"..");
 const MAX = 12, rooms = new Map();
 const HOLE_MS = +process.env.HOLE_MS || 120000, COUNT_MS = +process.env.COUNT_MS || 3000, BREAK_MS = +process.env.BREAK_MS || 6000;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest":"application/manifest+json",".png":"image/png",".webp":"image/webp" };
+const TYPES = { ".json":"application/json", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest":"application/manifest+json",".png":"image/png",".webp":"image/webp" };
 
 const web = http.createServer((req, res) => {
   let u = req.url.split("?")[0];
@@ -23,8 +24,8 @@ const web = http.createServer((req, res) => {
   }
   if (u == "/health") return res.end("ok");
   if (u == "/") u = "/index.html";
-  if (!/^\/(index\.html|sw\.js|game\.webmanifest|cave(?:960|1672)\.webp|icon(?:192|512)\.png|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
-  res.setHeader("Cache-Control","no-cache");
+  if (!/^\/(index\.html|sw\.js|updates\.js|version\.json|game\.webmanifest|cave(?:960|1672)\.webp|icon(?:192|512)\.png|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
+  res.setHeader("Cache-Control", u === "/version.json" || u === "/sw.js" ? "no-store" : "no-cache");
   fs.readFile(path.join(ROOT, u), (e, d) => (e ? res.writeHead(404).end() : res.writeHead(200, { "Content-Type": TYPES[path.extname(u)] }).end(d)));
 });
 
