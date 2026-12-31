@@ -1484,7 +1484,7 @@ function tick(dt) {
   }
   updateGhost(p);
   followBall(p,dt);
-  if(state==="roll"||(state==="watch"&&p!==net.me))ribbon12.draw(p,obsNow);else ribbon12.clear();
+  drawBallTrails(p,obsNow);
   showPowerBar(p);
   showPower(p);
   animateCavern();
@@ -1794,11 +1794,16 @@ function batch(){
   return {tri,solid,mesh};
 }
 // split triangles until they are small enough to bend over the mounds
-function fine(g){
+function fine(g,terrain){
   const flatGeo=g.index?g.toNonIndexed():g, v=flatGeo.attributes.position, out=[];
   const split=(a,b,c,n)=>{
     const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]), e=[d(a,b),d(b,c),d(c,a)], m=Math.max(...e);
-    if(m<(SET.quality==="low"?.58:.35)||n>14){out.push(...a,0,...b,0,...c,0);return;}
+    // Keep the rendered surface close to the height sampled by the aim arrow.
+    if(m<(SET.quality==="low"?.58:.35)||n>14){
+      const curved=m>.21 && (terrain.hills.some(q=>Math.hypot(a[0]-q.x,a[1]+q.z)<q.R+m)
+        || (terrain.drops||[]).some(([z])=>Math.abs(a[1]+z)<1+m));
+      if(!curved||n>=19){out.push(...a,0,...b,0,...c,0);return;}
+    }
     const k=e.indexOf(m), [p,q,r]=k===0?[a,b,c]:k===1?[b,c,a]:[c,a,b], mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
     split(p,mid,r,n+1);split(mid,q,r,n+1);
   };
@@ -1815,7 +1820,7 @@ function felt(h){
   // the inside rail edges, including the four chamfered end corners.
   const shape=new THREE.Shape(h.points.map(([x,z])=>new THREE.Vector2(x,-z)));
   for(const q of h.islands) shape.holes.push(new THREE.Path(q.map(([x,z])=>new THREE.Vector2(x,-z))));
-  const geo=fine(new THREE.ShapeGeometry(shape)), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
+  const geo=fine(new THREE.ShapeGeometry(shape),h), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
   const a=geo.attributes.position, uv=geo.attributes.uv;
   for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
@@ -2430,6 +2435,32 @@ let powerBar;
 // A fixed pool of samples follows the active ball. Keep the bend at each
 // contact, clear on discontinuities, and never draw through a teleport.
 let ribbon12;
+// One blue ribbon per online ball. Keep the local ribbon for solo and replays.
+const peerTrails=new Map();
+function clearPeerTrails(){
+  for(const trail of peerTrails.values())trail.dispose();
+  peerTrails.clear();
+}
+function drawBallTrails(active,t){
+  if(state==="roll")ribbon12.draw(net.on?net.me:active,t);
+  else ribbon12.clear();
+  if(!net.on)return;
+  for(const [q,trail] of peerTrails){
+    if(!P.includes(q)||!q.connected){
+      trail.dispose();peerTrails.delete(q);
+    }
+  }
+  for(const q of P){
+    if(q===net.me||!q.connected)continue;
+    let trail=peerTrails.get(q);
+    if(SET.calm||q.done||q.out||q.cup||!q.g.visible||(!q.moving&&!q.displayMoving)){
+      if(trail)trail.clear();
+      continue;
+    }
+    if(!trail){trail=makeRibbon12();peerTrails.set(q,trail)}
+    trail.draw(q,t);
+  }
+}
 function makeRibbon12(){
   const count=32,geo=new THREE.BufferGeometry(),verts=new THREE.BufferAttribute(new Float32Array(count*6),3);
   geo.setAttribute("position",verts.setUsage(THREE.DynamicDrawUsage));
@@ -2468,7 +2499,7 @@ function makeRibbon12(){
     const s=samples[head];s.x=x;s.y=y;s.z=z;s.t=t;
   }
   function draw(p,t,who=p){
-    if(SET.calm||camMode||p.out||p.done||p.cup){clear();return}
+    if(SET.calm||(camMode&&(!net.on||p===P[turn]))||p.out||p.done||p.cup){clear();return}
     sample(p,t,who);
     const age=(t-flash)/.24;
     spark.visible=flash>=0&&age<1;
@@ -2498,7 +2529,12 @@ function makeRibbon12(){
     mesh.material.opacity=(.28+.68*intensity)*clamp((total-.11)/.48,0,1);
     geo.setDrawRange(0,6*(used-1));verts.needsUpdate=true;
   }
-  return {clear,sample,draw};
+  function dispose(){
+    clear();scene.remove(mesh,spark);
+    mesh.material.map.dispose();
+    for(const obj of [mesh,spark]){obj.geometry.dispose();obj.material.dispose()}
+  }
+  return {clear,sample,draw,dispose};
 }
 let aimHalo;
 const powerColors=[0x48ff83,0xffec45,0xff9e28,0xff4549].map(c=>new THREE.Color(c));
@@ -2508,10 +2544,13 @@ function makePowerBar(){
   geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(size*3),3).setUsage(THREE.DynamicDrawUsage));
   const indices=[];
   for(let i=0;i<stripSegments*2;i+=2) indices.push(i,i+1,i+2,i+1,i+3,i+2);
-  indices.push(size-3,size-2,size-1);
+  // Connect the arrowhead to both end vertices of the shaft on uneven lies.
+  const left=size-5,right=size-4,tip=size-1;
+  indices.push(size-3,left,tip, left,right,tip, right,size-2,tip);
   geo.setIndex(indices);
   const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
     color:0xffffff,side:THREE.DoubleSide,depthWrite:false,transparent:true,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
     stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc
   }));
   mesh.frustumCulled=false;
@@ -2549,11 +2588,12 @@ function showPowerBar(p){
   const a=powerBar.geometry.attributes.position;
   function vertex(i,d,w){
     const x=p.x+dx*d-dz*w,z=p.z+dz*d+dx*w;
-    a.setXYZ(i,x,H0(x,z)+.032,z);
+    const t=groundAt(x,z);
+    a.setXYZ(i,x,t.y+.029*t.s,z);
   }
   for(let j=0;j<=stripSegments;j++){
     const d=start+(len-tip-start)*j/stripSegments;
-    const w=(.052+.017*pw)*(1-.39*j/stripSegments);
+    const w=Math.min((.052+.017*pw)*(1-.39*j/stripSegments),tip*.52);
     vertex(j*2,d,-w);
     vertex(j*2+1,d,w);
   }
@@ -3070,7 +3110,7 @@ box.onclick = (e) => {
   else if (a == "copy" || a == "share") sendInvite(net.room.code, a == "share");
   else if (a == "leave") leave();
 };
-function clearBalls() { P.forEach((p) => p.g && disposeTree(p.g)); P = []; }
+function clearBalls() { clearPeerTrails();ribbon12?.clear(); P.forEach((p) => p.g && disposeTree(p.g)); P = []; }
 function quit() {
   clearTimeout(net.retry); net.ws?.close(); net.ws = null; net.pending = null;
   charging = false; pw = 0; box.hidden = true;
@@ -3097,7 +3137,7 @@ function sync() { // ball list always matches the room's player list
   P = net.room.players.map((q) => {
     let p = P.find((x) => x.id == q.id);
     if (!p) {
-      p = { id: q.id, name: q.name, col: COL[(q.id-1)%COL.length], tr: "none", h: 0, x: 0, y: 0, z: 0, st: 0, th: 0, n: 0, k: 0, done: false, moving: false, hist: [], ox: 0, oz: 0, g: ball(COL[(q.id-1)%COL.length], q.skin||"classic") };
+      p = { id: q.id, name: q.name, col: COL[(q.id-1)%COL.length], tr: "blue", h: 0, x: 0, y: 0, z: 0, st: 0, th: 0, n: 0, k: 0, done: false, moving: false, hist: [], ox: 0, oz: 0, g: ball(COL[(q.id-1)%COL.length], q.skin||"classic") };
       if (q.id != net.id) p.g.add(tag(q.name));
       scene.add(p.g);
     }
@@ -3220,6 +3260,8 @@ function interpolate() {
   P.forEach((p) => {
     const u = a.map[p.id], v = b.map[p.id] || u;
     if (p == net.me || !u) return;
+    // Remote motion is displayed 120 ms behind the newest server snapshot.
+    p.displayMoving=u.moving||v.moving;
     const jump = (u.out && !v.out) || Math.hypot(v.x - u.x, v.z - u.z) > 3 ? Math.round(f) : f; // water resets don't glide
     p.x = u.x + (v.x - u.x) * jump; p.z = u.z + (v.z - u.z) * jump; p.y = u.y + (v.y - u.y) * jump; p.out = jump && !v.out ? 0 : u.out; p.h = v.h; p.cup=v.cup; p.air=v.air;
   });
