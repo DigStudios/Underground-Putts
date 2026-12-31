@@ -1369,3 +1369,41 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
  #updateNotice .updateInfo{justify-content:center}
  #updateNotice .go{font-size:1.1em}
 }
+
+
+/* Golfer accounts */
+#hub .profile{width:min(21em,94cqw);padding-right:.3em}
+#hub #access23{width:auto;background:linear-gradient(#ffe58b,#ffb435);color:#351c33;border:1px solid #fff0a2;box-shadow:0 2px 0 #824127;border-radius:1.6em;height:1.7em;padding:0 .7em;flex:none;font-size:.89em}
+#hub .profile input{min-width:0}
+#hub #access23:focus-visible{outline:3px solid #86fbe1}
+#hub .profile input[readonly]{cursor:pointer;color:#92ffe2}
+#hub .profile input[readonly]+svg{display:none}
+@container(max-height:500px) and (min-aspect-ratio:11/10){#hub .profile{width:min(20em,41cqw);font-size:min(3.65cqh,2.2cqw)}}
+#account23{position:fixed;inset:0;margin:auto;padding:0;width:min(414px,93vw);max-width:none;height:fit-content;max-height:94dvh;overflow:auto;border:2px solid #ffd57b;border-radius:24px;background:radial-gradient(ellipse at top,#49386a,transparent 55%),linear-gradient(#262040,#131328);box-shadow:0 0 0 5px #110c26,0 18px 80px #030113cf,inset 0 2px 0 #fff3;color:white;text-align:center;font:16px/1.34 system-ui,sans-serif;touch-action:pan-y;overscroll-behavior:contain}
+#account23::backdrop{background:#060519c9;backdrop-filter:blur(6px)}
+#account23 [hidden]{display:none!important}
+#form23{display:block;padding:20px 25px 14px;margin:0}
+#account23 button,#account23 input{box-sizing:border-box;margin:0;width:100%;height:45px;min-height:0;padding:0 12px;border:none;box-shadow:none;text-transform:none;border-radius:12px;color:white;letter-spacing:normal;touch-action:manipulation}
+#account23 button{font:normal 19px/1 Menu,Impact,sans-serif;background:transparent;cursor:pointer}
+#account23 button:hover{filter:brightness(1.12)}
+#account23 button:disabled{opacity:.55;cursor:wait}
+#account23 :focus-visible{outline:3px solid #86ffe1;outline-offset:2px}
+#account23 #close23{position:absolute;right:12px;top:12px;background:#141127a6;border:1px solid #ffffff38;border-radius:50%;width:36px;height:36px;font:25px/1 sans-serif;padding:0}
+#account23 .emblem23 svg{width:56px;height:56px;filter:drop-shadow(0 4px 4px #08041e)}
+#account23 .kicker23{color:#ffda83;font:14px/1.3 Menu,sans-serif;letter-spacing:2.2px}
+#account23 h2{color:#fff;font:normal clamp(28px,5vh,37px)/1.1 Menu,Impact,sans-serif;text-shadow:0 4px 0 #171027;margin:4px 0 16px;overflow-wrap:anywhere}
+#tabs23{display:flex;padding:4px;background:#0b0c21;border-radius:16px}
+#tabs23 button{height:36px;color:#c1bed9}
+#tabs23 button[aria-pressed=true]{background:linear-gradient(#4d4990,#343569);color:#fff;box-shadow:inset 0 1px #b2a9ff6e}
+#account23 p{font:500 14px/1.45 system-ui,sans-serif;color:#dad8ef;margin:14px 0}
+#account23 #status23{color:#ffcd92;margin:10px 0}
+#status23:empty{display:none}
+#account23 label{display:block;text-align:left;color:#fff;font:600 14px/1.5 system-ui,sans-serif;margin:11px 0}
+#account23 input{display:block;margin-top:4px;background:#0e0d23;border:1px solid #60598b;font:16px system-ui,sans-serif;user-select:text;touch-action:auto}
+#account23 input::placeholder{color:#aaa7c4}
+.password23{display:block;position:relative}
+#account23 #pass23{padding-right:68px}
+#account23 #reveal23{position:absolute;right:1px;top:0;width:65px;color:#80f2da;font:700 14px system-ui}
+#account23 #submit23{margin-top:9px;font-size:21px;background:linear-gradient(#ffe88a,#ffb533);color:#341836;border:1px solid #fff0ac;box-shadow:0 4px 0 #a8571c,0 8px 16px #08061c}
+#account23 #extra23{margin-top:9px;color:#c9c9e6;font:650 14px system-ui}
+@media(max-height:700px){#form23{padding:14px 20px 6px}#account23 .emblem23{display:none}#account23 h2{font-size:26px;margin:2px 0 10px}#account23 p{margin:9px 0}#account23 label{margin:7px 0}}

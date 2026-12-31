@@ -128,7 +128,7 @@ function open({endpoint,token}){
     return rows[0].length>0;
   }
   const awardTrail=(id,event)=>write([[event+"-"+id,event,id,25,1,null,null,null,null,null,Date.now()]]);
-  return {hasTrail,awardTrail,inventory:shop.inventory,ready,balance,profile,store,board,division,snapshot,write,status};
+  return {accountQuery:query,savedProfile:async id=>(await profile(id)).data,hasTrail,awardTrail,inventory:shop.inventory,ready,balance,profile,store,board,division,snapshot,write,status};
 }
 module.exports={open,config};
 

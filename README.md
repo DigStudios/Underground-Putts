@@ -1,4 +1,19 @@
-# Underground Putt V22
+# Underground Putt V23
+
+## Golfer accounts
+
+Run the included Node server. Use http://localhost:8080 for local testing and HTTPS for a public site. The frontend, account endpoints and game sockets share the same origin. File previews and static hosting support guest play only. Keep the server database private. Do not upload local SQLite files to the repository.
+
+Use Log in on the main menu to sign up or return. Choose a unique username of 3–14 letters, numbers or underscores and a password of 15–128 characters. Usernames are public and case insensitive. Save your password in a password manager. There is no email or forgotten-password recovery in this release.
+
+Sign up on the device with your guest golfer. This links the golfer, wallet and ball collection and moves the guest progress into the new account. To use a former golfer key, restore it through Online → Sync golfer before signing up. After linking, that key alone cannot access the account. Logging in to a different existing account keeps guest progress separate.
+
+Career results and practice bests sync automatically. Account → Sync progress refreshes them manually. Coins and balls continue to come from the server. Replays and settings stay local. Sessions last up to 14 days. Choose Account → Log out on shared devices. Offline play uses a guest golfer.
+
+The server adds up23_users and up23_sessions to the same SQLite or Turso database. Preserve your existing database and take a backup before updating. Deploy both client and server together. Players with an old tab should use Restart now.
+
+## Playing camera
+
 
 The default playing view rides low behind the ball. Pinch or use the mouse wheel to pull back for an overview. The V21 opening flyover still follows the full route and now lands in the closer view.
 
@@ -6,7 +21,7 @@ The default playing view rides low behind the ball. Pinch or use the mouse wheel
 
 Stopped balls settle on the nearer ferry bank. Moving obstacles already touching the ball at release can strike it again once clear. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers, larger ball and original cup. Previous career shot proofs remain supported.
 
-Extract the ZIP and upload all 49 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
+Extract the ZIP and upload all 50 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
@@ -14,7 +29,7 @@ Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour.
 
 ## Course flyovers
 
-The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Tap the course to skip the flight. Reduce Motion takes you straight to the tee. Online players share the same start time, with the flyover before the shot clock begins. An explicit COUNT_MS setting still overrides this timing.
+The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Opening flights cannot be skipped by tapping. Reduce Motion remains available for solo play. Online, the server waits for connected golfers to load, starts the group flight, then waits for cameras to land before counting down. A stalled client gets up to 15 seconds to load and 8 extra seconds to land. Disconnected golfers do not block a start. COUNT_MS can extend the final countdown beyond three seconds.
 
 ## Larger balls
 
@@ -74,13 +89,13 @@ Use the pause menu for side spin and backspin. Spin resets each hole and is off 
 
 Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play earn no podium prizes. Career checkpoints pay separately. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
 
-The name bar shows the last balance confirmed by the server. Opening Online refreshes it. Each credit belongs to the server account associated with your golfer key. Uploading a profile cannot change it. Save your private golfer key using Online → Sync golfer → Show my key. The key can restore a wallet even when you have never uploaded scores. Store it privately.
+The name bar shows the last confirmed balance. Opening Online refreshes it. Only verified server rewards can increase a balance. Registered players log in to retrieve their golfer. Guests can back up their private key using Online → Sync golfer → Show my key.
 
 ## Online and backups
 
 Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
 
-Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter the results. Use Sync golfer to upload your golfer name, best scores and Career progress. On another device open the same server and enter your private golfer key to restore. Treat the key like a password. The server stores uploaded progress. Use a trusted HTTPS host. Upload replaces the previous server copy. With Turso enabled, profiles, results, divisions and coin awards are stored remotely.
+Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter results. Guest golfers can still transfer progress by uploading it and entering the private key on another device before signing up. Keep guest keys private.
 
 ## GitHub and Render
 
@@ -102,7 +117,7 @@ Use a single Render instance. Games in progress still end if it restarts. Set TU
 
 On Render, both settings are required. The server verifies the connection and creates up12_profiles and up12_results before accepting players. No package installs or manual SQL are required. A normal local launch without either variable still uses local SQLite. Run node turso.cjs check with both settings in the process environment to initialize and check the database separately.
 
-After deployment open /health/storage. Expect storage "turso", connected true and pendingSaves 0. This shows the last database request status. Use Online → Sync golfer → Upload progress and check for a confirmation. Reopen Online after a restart to verify the same wallet. The service does not send or store raw golfer keys in Turso. Keep a copy of each private key. Local replays, settings and friend lists stay on the device.
+After deployment open /health/storage. Expect storage "turso", connected true and pendingSaves 0. This shows the last database request status. Use Account → Sync progress and check for a confirmation. Reopen Online after a restart to verify the same wallet. The service does not send or store raw golfer keys in Turso. Local replays, settings and friend lists stay on the device.
 
 A podium is confirmed only after the match write succeeds. The server retries interrupted match saves while it runs. Avoid redeploying when pendingSaves is above zero. If Turso is unavailable, pending writes cannot survive a server restart until they have been confirmed. Monitor your Turso usage and keep database backups.
 
@@ -118,4 +133,4 @@ The import reads a trusted V12 SQLite backup, preserves credits and qualifying l
 
 ## Ball Shop
 
-Basketball, Football, Baseball, Dartball, 8 Ball and Bowling Ball each cost 500 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls and up12_equipped on startup. The existing credit history stays intact. Keep your golfer key private to recover your collection through Online.
+Basketball, Football, Baseball, Dartball, 8 Ball and Bowling Ball each cost 500 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls and up12_equipped on startup. The existing credit history stays intact. Use the same login to restore the collection on another device.

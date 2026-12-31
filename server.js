@@ -15,7 +15,11 @@ const MAX = 12, rooms = new Map();
 const HOLE_MS = +process.env.HOLE_MS || 120000, COUNT_MS = +process.env.COUNT_MS || 3000, BREAK_MS = +process.env.BREAK_MS || 6000;
 const TYPES = { ".json":"application/json", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest":"application/manifest+json",".png":"image/png",".webp":"image/webp" };
 
+const auth=require("./accounts.cjs").open(storage,(digest,golfer)=>{
+  for(const ws of wss.clients)if(digest&&ws.digest23===digest||golfer&&ws.golfer23===golfer)ws.close(4003,"Account changed");
+});
 const web = http.createServer((req, res) => {
+  if(req.url.startsWith("/api/"))return auth.handle(req,res);
   let u = req.url.split("?")[0];
   if (u === "/health/storage"){
     const status=cloud?cloud.status():{storage:"local",connected:true};
@@ -37,14 +41,18 @@ function info(r) {
   all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase, podium:r.phase==="end"?r.podium:undefined,
   players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, skin:p.skin||"classic", series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
 }
-const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
+const holeMsg = (r) => ({ t: "hole", stage:r.stage23, flightAt:r.flightAt, now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
 
 function loadHole(r, i) {
   r.H = i; r.phase = "play";
   r.sim.course(i, r.seed, r.set.course, r.set.limit);
-  const pregame=process.env.COUNT_MS?COUNT_MS:Math.ceil(r.sim.flySeconds()*1000)+450;
-  r.go = Date.now() + pregame; r.end = r.go + (process.env.HOLE_MS ? HOLE_MS : r.set.seconds*1000);
-  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, guard21: 0, jumped: false, skip:false, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
+  // The shot clock starts only after the shared flyover and tee countdown.
+  r.stage23="load";r.flightAt=0;r.flightMs=Math.ceil(r.sim.flySeconds()*1000);
+  r.loadUntil=Date.now()+15000;
+  r.playMs=process.env.HOLE_MS?HOLE_MS:r.set.seconds*1000;
+  r.go=r.loadUntil+r.flightMs+8500+Math.max(3000,COUNT_MS);
+  r.end=r.go+r.playMs;
+  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, loaded23:false, landed23:false, guard21: 0, jumped: false, skip:false, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
   let k = 0; // spread the balls out on the tee, two rows of six
   r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
   info(r); all(r, holeMsg(r));
@@ -149,7 +157,22 @@ function snapshot(r) {
 }
 function step(r, now) {
   if (r.phase == "between" && now >= r.next) return loadHole(r, r.H + 1);
-  if (r.phase != "play" || now < r.go) return;
+  if(r.phase!=="play")return;
+  if(r.stage23){
+    const active=[...r.players.values()].filter(p=>p.ws);
+    if(r.stage23==="load"&&(now>=r.loadUntil||active.length&&active.every(p=>p.loaded23))){
+      r.stage23="flight";r.flightAt=Date.now()+500;
+      all(r,{t:"fly23",round:r.round,H:r.H,now:Date.now(),flightAt:r.flightAt});
+    }
+    if(r.stage23==="flight"&&now>=r.flightAt+r.flightMs&&
+      (active.every(p=>p.landed23)||now>=r.flightAt+r.flightMs+8000)){
+      r.stage23=null;r.go=Date.now()+Math.max(3000,COUNT_MS);r.end=r.go+r.playMs;
+      all(r,{t:"go23",round:r.round,H:r.H,now:Date.now(),go:r.go});
+      snapshot(r);
+    }
+    return;
+  }
+  if(now<r.go)return;
   // Check contacts at 240 Hz when collisions are enabled. Two full-power
   // shots can otherwise cross an entire ball diameter in one server tick.
   const parts=r.set.collide && r.players.size>1 ? 4 : 1;
@@ -221,7 +244,10 @@ async function verifyTrail(group,runs,ws){
 }
 
 let nextId = 1;
-wss.on("connection", (ws) => {
+wss.on("connection", (ws,req) => {
+  if(req.headers.origin && req.headers.origin!=="null" && !auth.origin(req))return ws.close(1008,"Origin not allowed");
+  ws.digest23=auth.origin(req)?auth.cookie(req):null;
+  let member=null;
   let trailRequest=false,skin="classic",account=null,lastSave=0,r = null, p = null,tag=crypto.randomBytes(6).toString("hex");
   ws.alive = true;
   ws.on("pong", () => (ws.alive = true));
@@ -229,6 +255,7 @@ wss.on("connection", (ws) => {
   const err = (text, gone) => ws.readyState == 1 && ws.send(JSON.stringify({ t: "error", text, gone }));
   const enter = (room, name) => {
     r = room;
+    if(member)name=member.username;
     p = { tag,account,skin,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name: typeof name == "string" && name.trim() ? name.trim().slice(0, 14) : "Player", ws, ready:false, sc: [], outcomes:[], k: 0 };
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: true, moving: false, shot: { x: 0, z: 0 } });
     r.players.set(p.id, p);
@@ -254,8 +281,24 @@ wss.on("connection", (ws) => {
     if(ws.readyState!==1)return;
 
     if (!m || (p && p.ws !== ws)) return;
-    if(m.t==="identity"&&!p&&typeof m.key==="string"&&/^[a-f0-9]{48}$/.test(m.key)){
-      skin="classic";account=crypto.createHash("sha256").update(m.key).digest("hex");tag=account.slice(0,12);return;
+    if(member&&member.expires<=Date.now())return ws.close(4003,"Session expired");
+    if(m.t==="identity"&&!p){
+      if(account||typeof m.key!=="string")return ws.close(1008,"Invalid golfer");
+      if(/^[a-f0-9]{48}$/.test(m.key)){
+        const id=crypto.createHash("sha256").update(m.key).digest("hex");
+        ws.golfer23=id;
+        if(await auth.claimed(id))return ws.close(4003,"Log in to use this golfer");
+        account=id;
+      }else{
+        member=await auth.session(ws.digest23);
+        if(!member||auth.idFor(member.golfer)!==m.key)return ws.close(4003,"Log in again");
+        account=ws.golfer23=member.golfer;
+      }
+      skin="classic";tag=account.slice(0,12);return;
+    }
+    if(p&&r&&m.H===r.H&&m.round===r.round){
+      if(m.t==="loaded23"){p.loaded23=true;return}
+      if(m.t==="landed23"&&r.stage23==="flight"&&Date.now()>=r.flightAt+r.flightMs-200){p.landed23=true;return}
     }
     if(!p&&m.t==="trail"){
       const {group,runs}=m;
@@ -323,7 +366,7 @@ wss.on("connection", (ws) => {
       if (!q) return err("Room not found (it may have closed or the server restarted)", true);
       if (m.t == "resume") {
         const old = [...q.players.values()].find((x) => x.token === m.token);
-        if (!old) return err("Your place in that room expired", true);
+        if (!old || old.account!==account) return err("Your place in that room expired", true);
         if (old.ws) old.ws.close(4001, 'Resumed elsewhere');
         r = q; p = old; p.ws = ws; clearTimeout(p.timer);
         send(p, { t: "joined", id: p.id, token: p.token, code: r.code, k: p.k });
@@ -348,7 +391,7 @@ wss.on("connection", (ws) => {
       if (m.H !== r.H || m.round !== r.round) return;
       if (!Number.isSafeInteger(m.k) || m.k <= p.k) return;
       p.k = m.k;
-      if (r.phase == "play" && Date.now() >= r.go && Date.now() < r.end && !p.done && !p.moving && Number.isFinite(m.a) && Number.isFinite(m.pw) && m.pw >= 0.04 && m.pw <= 1) {
+      if (r.phase == "play" && !r.stage23 && Date.now() >= r.go && Date.now() < r.end && !p.done && !p.moving && Number.isFinite(m.a) && Number.isFinite(m.pw) && m.pw >= 0.04 && m.pw <= 1) {
         p.n = 0; p.time = 0; r.sim.hit(p, m.a, m.pw);
       }
     } else if(m.t==="ready" && !host && (r.phase==="lobby" || r.phase==="end")){
@@ -399,6 +442,7 @@ async function start(){
     await cloud.ready();
     console.log("Turso connected. V12 cloud storage ready.");
   }
+  await auth.ready();
   web.listen(process.env.PORT || 8080, process.env.HOST || "0.0.0.0", () => console.log("Golf server on http://" + web.address().address + ":" + web.address().port));
 }
 start().catch(error=>{
