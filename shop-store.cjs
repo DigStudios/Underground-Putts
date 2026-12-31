@@ -1,15 +1,19 @@
 "use strict";
-const skins=["basketball","football","baseball","dartball","8ball","bowling"];
+const anime=["flashpoint","riptide","nightfall","sun-koi","frost-moth","ember-wing"];
+const skins=["basketball","football","baseball","dartball","8ball","bowling","king-smiley",...anime];
+// Preserve the original 500-only table and existing receipts on both backends.
+const sales="(SELECT golfer,skin,price FROM up12_balls UNION ALL SELECT golfer,skin,price FROM up12_anime_balls)";
 const schema=[
  "CREATE TABLE IF NOT EXISTS up12_balls(golfer TEXT NOT NULL, skin TEXT NOT NULL, price INTEGER NOT NULL CHECK(price=500), PRIMARY KEY(golfer,skin))",
+ "CREATE TABLE IF NOT EXISTS up12_anime_balls(golfer TEXT NOT NULL, skin TEXT NOT NULL, price INTEGER NOT NULL CHECK(price=750), PRIMARY KEY(golfer,skin))",
  "CREATE TABLE IF NOT EXISTS up12_equipped(golfer TEXT PRIMARY KEY, skin TEXT NOT NULL)"
 ];
 function shop(ledger, query){
  const net=`(SELECT COALESCE(SUM(coins),0) FROM ${ledger} WHERE golfer=?) -
- (SELECT COALESCE(SUM(price),0) FROM up12_balls WHERE golfer=?)`;
+ (SELECT COALESCE(SUM(price),0) FROM ${sales} WHERE golfer=?)`;
  const balanceSQL="SELECT "+net+" AS coins";
  const read=id=>[balanceSQL+`,
- (SELECT GROUP_CONCAT(skin) FROM up12_balls WHERE golfer=?) AS owned,
+ (SELECT GROUP_CONCAT(skin) FROM ${sales} WHERE golfer=?) AS owned,
  (SELECT skin FROM up12_equipped WHERE golfer=?) AS skin`,[id,id,id,id]];
  function decode(row){
    const owned=(row.owned||"").split(",").filter(s=>skins.includes(s));
@@ -22,10 +26,15 @@ function shop(ledger, query){
      if(!["buy","equip"].includes(action)||!(skins.includes(skin)||action==="equip"&&skin==="classic"))throw Error("Invalid ball");
      // The ownership row is also the debit. A single guarded write prevents
      // overdrafts, and the primary key makes duplicate purchases harmless.
-     if(action==="buy")ops.push([`INSERT INTO up12_balls(golfer,skin,price)
-      SELECT ?,?,500 WHERE (${net})>=500 ON CONFLICT(golfer,skin) DO NOTHING`,[id,skin,id,id]]);
+     if(action==="buy"){
+       const premium=anime.includes(skin);
+       const table=premium?"up12_anime_balls":"up12_balls",price=premium?750:500;
+       ops.push([`INSERT INTO ${table}(golfer,skin,price)
+        SELECT ?,?,? WHERE (${net})>=? AND NOT EXISTS(SELECT 1 FROM ${sales} WHERE golfer=? AND skin=?)
+        ON CONFLICT(golfer,skin) DO NOTHING`,[id,skin,price,id,id,price,id,skin]]);
+     }
      ops.push([`INSERT INTO up12_equipped(golfer,skin)
-      SELECT ?,? WHERE ?='classic' OR EXISTS(SELECT 1 FROM up12_balls WHERE golfer=? AND skin=?)
+      SELECT ?,? WHERE ?='classic' OR EXISTS(SELECT 1 FROM ${sales} WHERE golfer=? AND skin=?)
       ON CONFLICT(golfer) DO UPDATE SET skin=excluded.skin`,[id,skin,skin,id,skin]]);
    }
    ops.push(read(id));
