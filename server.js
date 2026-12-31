@@ -193,7 +193,7 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    const goldLimit=h.par-(k<9?0:1);
    if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;
@@ -288,7 +288,7 @@ wss.on("connection", (ws) => {
       return
     }
     if(m.t==="standings"){
-      if(!Number.isInteger(m.course)||m.course<0||m.course>3||!["ranked","cup"].includes(m.mode))return;
+      if(!Number.isInteger(m.course)||m.course<0||m.course>4||!["ranked","cup"].includes(m.mode))return;
       const tags=Array.isArray(m.friends)?m.friends.slice(0,35):null;
       const [scores,division]=await Promise.all([storage.board(m.course,m.mode,!!m.season),storage.division(tag)]);
       const rows=scores.filter(x=>!tags||x.player===tag||tags.includes(x.player)).slice(0,50);
@@ -298,7 +298,7 @@ wss.on("connection", (ws) => {
       p.lastEmote=Date.now();all(r,{t:"emote",name:p.name,index:m.index});return;
     }
     if (m.t == "list") return ws.send(JSON.stringify({ t: "list", rooms: [...rooms.values()].filter((q) => q.public && q.phase == "lobby" && q.players.size < MAX)
-      .map((q) => ({ code: q.code, n: q.players.size, mode:q.set.mode,host: q.players.get(q.host).name })) }));
+      .map((q) => ({ code: q.code, n: q.players.size, mode:q.set.mode,course:q.set.course,host: q.players.get(q.host).name })) }));
     let matchedDivision;
     if(!r&&m.t==="match11"){
       const div=matchedDivision=await storage.division(tag);
@@ -355,8 +355,8 @@ wss.on("connection", (ws) => {
     } else if (m.t === "set" && host && r.phase === "lobby") {
       const allowed=(choices,value,previous)=>choices.includes(value)?value:previous;
       if(r.match)return err("Matched competition rules are fixed");
-      r.set = {...r.set,second:allowed([0,1,2,3],m.second,r.set.second), collide:typeof m.collide==="boolean"?m.collide:r.set.collide,
-        mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),course:allowed([0,1,2,3],m.course,r.set.course),
+      r.set = {...r.set,second:allowed([0,1,2,3,4],m.second,r.set.second), collide:typeof m.collide==="boolean"?m.collide:r.set.collide,
+        mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),course:allowed([0,1,2,3,4],m.course,r.set.course),
         limit:allowed([6,8,10,12],m.limit,r.set.limit),
         seconds:allowed([60,90,120,180],m.seconds,r.set.seconds)};
       if(r.set.mode!=="stroke")Object.assign(r.set,{collide:false,limit:8,seconds:120});
@@ -366,7 +366,7 @@ wss.on("connection", (ws) => {
       if([...r.players.values()].some(q=>q.ws && q!==p && !q.ready)) return err("Waiting for players to ready up");
       if(r.set.mode==="cup"){
         if(r.phase==="lobby"||r.leg===2){r.leg=1;r.players.forEach(p=>p.series=0)}
-        else {r.leg=2;r.set.course=r.set.second??(r.set.course+1)%4}
+        else {r.leg=2;r.set.course=r.set.second??(r.set.course+1)%5}
         r.set.leg=r.leg;
       }else r.set.leg=0;
       if(r.set.leg!==2){

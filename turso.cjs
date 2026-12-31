@@ -91,14 +91,14 @@ function open({endpoint,token}){
   function month(){const d=new Date();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
   async function board(course,mode,season=false){
     const [rows]=await query([[`SELECT player,name,min(strokes) AS strokes,count(*) AS rounds FROM up12_results
-      WHERE course=? AND mode=? AND played>=? AND strokes IS NOT NULL
-      GROUP BY player ORDER BY strokes,player LIMIT 1000`,[course,mode,season?month():0]]]);
+      WHERE course=? AND mode IN (?,?) AND played>=? AND strokes IS NOT NULL
+      GROUP BY player ORDER BY strokes,player LIMIT 1000`,[course,mode,mode+"-18",season?month():0]]]);
     return rows;
   }
   async function division(tag){
-    const [scores]=await query([["SELECT strokes,course FROM up12_results WHERE player=? AND played>=? AND strokes IS NOT NULL ORDER BY played DESC,rowid DESC LIMIT 12",[tag,month()]]]);
+    const [scores]=await query([["SELECT strokes,course,mode FROM up12_results WHERE player=? AND played>=? AND strokes IS NOT NULL ORDER BY played DESC,rowid DESC LIMIT 12",[tag,month()]]]);
     if(!scores.length)return 0;
-    const delta=scores.reduce((n,r)=>n+r.strokes-[24,28,32,37][r.course],0)/scores.length;
+    const delta=scores.reduce((n,r)=>n+r.strokes-(r.mode?.endsWith("-18")?[40,46,46,51,41]:[24,28,32,37,29])[r.course],0)/scores.length;
     return delta<=-7?4:delta<=-3?3:delta<=0?2:delta<=4?1:0;
   }
   // A single multi-row statement commits the entire match. Stable primary keys
@@ -118,7 +118,7 @@ function open({endpoint,token}){
       if(!ranked&&!award.coins)continue;
       rows.push([r.coinEvent+"-"+(r.set.leg||0)+"-"+p.id,r.coinEvent,
         award.coins?p.account:null,award.coins,award.place,ranked?p.tag:null,ranked?p.name:null,
-        ranked?r.set.course:null,ranked?r.set.mode:null,ranked?p.sc.reduce((n,v)=>n+v,0):null,played]);
+        ranked?r.set.course:null,ranked?r.set.mode+"-18":null,ranked?p.sc.reduce((n,v)=>n+v,0):null,played]);
     }
     return rows;
   }

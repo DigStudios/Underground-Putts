@@ -8,8 +8,14 @@ const schema=[
  "CREATE TABLE IF NOT EXISTS up12_anime_balls(golfer TEXT NOT NULL, skin TEXT NOT NULL, price INTEGER NOT NULL CHECK(price=750), PRIMARY KEY(golfer,skin))",
  "CREATE TABLE IF NOT EXISTS up12_equipped(golfer TEXT PRIMARY KEY, skin TEXT NOT NULL)"
 ];
+// Each verified three-hole group has one immutable event per golfer. The
+// final groups of Rookie, Amateur, Professional, Elite and Championship
+// also carry the tour bonus. This includes existing finishes without a
+// migration, a second claim or a change to SQLite's 25-coin row limit.
+const tourFinishes = "'trail12-2','trail12-5','trail12-8','trail12-11','trail12-23'";
 function shop(ledger, query){
- const net=`(SELECT COALESCE(SUM(coins),0) FROM ${ledger} WHERE golfer=?) -
+ const net=`(SELECT COALESCE(SUM(coins + CASE WHEN event IN (${tourFinishes}) THEN 100 ELSE 0 END),0)
+ FROM ${ledger} WHERE golfer=?) -
  (SELECT COALESCE(SUM(price),0) FROM ${sales} WHERE golfer=?)`;
  const balanceSQL="SELECT "+net+" AS coins";
  const read=id=>[balanceSQL+`,

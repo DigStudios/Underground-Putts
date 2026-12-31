@@ -1228,6 +1228,8 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
 #up-rookie .rt-sheet .rt-box{align-self:stretch;background:#19112caa;border-radius:.41em;padding:.63em .87em;display:grid;gap:.5em}
 #up-rookie .rt-sheet .rt-row{flex-wrap:wrap}
 #up-rookie .rt-sheet .rt-box .rt-stars{font-size:1em}
+#up-rookie .rt-bonus{color:#ffe699;background:linear-gradient(105deg,#754126,#422342);border:1px solid #eabb64;border-radius:.42em;padding:.5em .65em;text-align:left}
+#up-rookie #rt-bonus{text-align:right;color:#fff3bb}
 #up-rookie .rt-sheet .rt-row button{min-width:2.75em}
 #up-rookie .rt-sheet .rt-row button[aria-pressed=true]{background:var(--rt-gold);color:#241129;text-shadow:none}
 #up-rookie .rt-screen .rt-title{color:var(--rt-sun);text-transform:uppercase;font-size:1.06em;letter-spacing:.06em}

@@ -1,10 +1,30 @@
-# Underground Putt V14
+# Underground Putt V18
 
 Extract the ZIP and upload all 49 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
 Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+
+## Into the Deep
+
+V18 rebuilds 44 holes around the scale of Furnace Spin, which retains its V17 layout. The four Career courses also appear in the Championship. Cavern Clash is available in Online and Practice.
+
+| Course | Par | Longest route by hole |
+| --- | --- | --- |
+| Crystal Caves | 40 | 9 · The Mother Lode |
+| Forgotten Mines | 46 | 7 · Switchback |
+| The Lost Kingdom | 46 | 7 · The Aqueduct |
+| The Molten Core | 51 | 9 · World's Heart |
+| Cavern Clash | 41 | 7 · Portal Plunge |
+
+Choose Learn → Practice a hole, select a course and number, then choose Just this hole. In Online, choose Create Lobby, then pick the course in Match rules. For the longest holes, allow enough time to plan several drives. Everyone in a room should use this release.
+
+Try The Molten Core 9 for the longest route. World's Heart winds through lava tubes and past two huge rotors. Enter the blue rings to skip bends. Forgotten Mines 7 runs through four mine tunnels. Cavern Clash 3 has four separate islands. Try 80% power straight ahead for each of the three jumps. Cavern Clash 4 is Furnace Spin.
+
+The HUD measures straight to the cup. Use Map & Aim to see the bends and zoom in on a landing. Gold arrows at the edge of an island launch the ball. Dark pads with yellow arrows add speed. Cyan rings lead to violet exits. Ice carries a shot farther.
+
+Course par and full-power range have been adjusted for the new layouts. Existing tour progress and coin rewards carry over. Practice records and replay ghosts use new storage keys. The server retains earlier simulations for pending Career rewards.
 
 ## Loading and player updates
 
@@ -18,11 +38,13 @@ The Node build and server startup both generate matching versions of index.html,
 
 ## Career and Crystal Trail
 
-Start on hole 1 in Rookie Tour. One star means over par, two means par and three means under par. Only a holed ball under par opens the next hole. A par 2 requires a hole-in-one. Reaching the shot limit without sinking the ball earns no stars. Retry as often as you like. Replaying a completed hole keeps your best result.
+Start on hole 1 in Rookie Tour. Make par or better for three stars on Rookie. From Amateur onward, beat par for three stars. Reaching the shot limit without sinking the ball earns no stars. Retry as often as you like. Replaying a completed hole keeps your best result.
 
 Earn 27 stars in each nine-hole tour to open the next one. The order is Rookie in Crystal Caves, Amateur in Forgotten Mines, Professional in The Lost Kingdom and Elite in The Molten Core. Championship revisits these four courses in order, with its own progress for each nine-hole leg. Complete them all to earn Career champion.
 
-Clearing holes 3, 6 and 9 in each set of nine earns 25 coins per checkpoint, once per golfer. The game server verifies the shots before adding coins. Offline rewards stay pending. Reopen Career on the same server when online to sync. Career saves automatically in this browser. Online → Sync golfer → Upload progress also backs up your Career record and checkpoint shot inputs. Full replay footage stays on this device. Practice and online scores are separate.
+Clearing holes 3, 6 and 9 in each set of nine earns 25 coins per checkpoint, once per golfer. Completing each named tour also earns 100 coins once. Rookie, Amateur, Professional and Elite each pay 175 coins in total. Championship pays 300 checkpoint coins over four legs and the 100-coin bonus after the last leg. All five tours together pay 1,100 coins.
+
+Existing server-verified tour finishes qualify automatically. The server includes each bonus in the value of the unique final checkpoint when calculating balances and purchases. Keep the existing database. Offline rewards stay pending until the server verifies the shots. Reopen Career on the same server when online to sync. Career saves automatically in this browser. Online → Sync golfer → Upload progress also backs up your Career record and checkpoint shot inputs. Full replay footage stays on this device. Practice and online scores are separate.
 
 ## V12 menu update
 
