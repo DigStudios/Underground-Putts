@@ -268,7 +268,7 @@ let me = null,
   vz = 0,
   vy = 0,
   shot = { x: 0, z: 0 },
-  arrow,
+
   world,
   renderer,
   scene,
@@ -451,11 +451,14 @@ function strokeScore(player, limit = strokeLimit) {
 const legacyRoll12=false;
 const reboundV3=true;
 const powerSkipV4=true;
+const arcadeV5=true;
 function launchSpeed(power) {
   if(legacyRoll12) return power<=0?0:power<.14?.12+15.7*power:1.1+8.7*power; // short holds still roll forward
   // Smooth off the top of the power curve while preserving the longest drives.
   const t=Math.min(1,Math.max(0,power));
-  return t*(12.9-3.1*t);
+  const base=t*(12.9-3.1*t);
+  const drive=Math.max(0,(t-.35)/.65);
+  return arcadeV5 ? base*(1+.1*drive*drive) : base;
 }
 function chargePower(seconds) {
   // Linear middle, rounded crest and a short window at full strength.
@@ -1223,7 +1226,9 @@ function rail(p) {
       vz=(vz-vn*nz)*slip-e*vn*nz;
       vy=(vy-vn*ny)*slip-e*vn*ny;
       if(vn<-.27 && p.time>=(p.soundAt||0)) {
-        beep(240-6*Math.min(14,-vn),.09,SET.sfx*Math.min(.8,-vn*.16),"triangle",84);
+        const knock=SET.sfx*Math.min(1,-vn/6);
+        beep(330,.098,knock*.56,"triangle",128);
+        beep(915,.04,knock*.31,"sine",630);
         p.soundAt=p.time+.055;
       }
     }
@@ -1310,7 +1315,11 @@ function land(p,t) {
   vy=(vy+v*ny)*keep+bounce*ny;
   p.air=bounce>0;
   if(!p.air) vy=0;
-  if(v>1) beep(155,.08,SET.sfx*Math.min(.7,v/10),"sine",67);
+  if(v>.19){
+    const impact=Math.min(1,v/2.4), tone=sand?96:rough?138:215;
+    beep(tone+45*impact,.055+.055*impact,SET.sfx*.63*impact,"sine",tone*.39);
+    if(!sand)beep(tone*3.4,.026,SET.sfx*.22*impact,"triangle",tone*1.6);
+  }
 }
 function physics(dt) {
   const p=P[turn], from=groundAt(p.x,p.z);
@@ -1352,7 +1361,9 @@ function physics(dt) {
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
   // A short contact impulse decays as the ball transitions to pure rolling.
   const grip=Math.exp(-2.5*p.time)*(sf==="slick"?.42:sf==="sand"?1.4:1);
-  const loss=MU[sf]/from.s+(legacyRoll12?.006:.007)*speed*speed+(p.brake||0)*grip*5;
+  // Reduce drag on fast greens without changing the final roll or slope hold.
+  const glide=arcadeV5 && sf==="green" ? Math.min(1,Math.max(0,(speed-4.2)/2.8)) : 0;
+  const loss=MU[sf]*(1-.12*glide)/from.s+(legacyRoll12?.006:.007)*speed*speed+(p.brake||0)*grip*5;
   if(p.spin&&p.time<3){
     const a=p.spin*.46*dt*grip,c=Math.cos(a),s=Math.sin(a),old=vx;
     vx=c*old-s*vz;vz=s*old+c*vz;
@@ -1415,7 +1426,7 @@ function init() {
   d.shadow.bias=-.00045;d.shadow.normalBias=.012;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.userData10=d;
-  arrow=makeAim();
+  
   ribbon12=makeRibbon12();
   const rs = () => {
     renderer.setPixelRatio(SET.sharp?Math.min(devicePixelRatio,mobileGPU?1.5:2):1);
@@ -1474,7 +1485,7 @@ function tick(dt) {
   updateGhost(p);
   followBall(p,dt);
   if(state==="roll"||(state==="watch"&&p!==net.me))ribbon12.draw(p,obsNow);else ribbon12.clear();
-  aimDots(p);
+  showPowerBar(p);
   showPower(p);
   animateCavern();
   renderer.render(scene, camera);
@@ -1496,7 +1507,7 @@ window.addEventListener("load", () => {
 
 <script data-source="17-audio-weather">
 // Audio loops, world sound, club and cup effects, scene tint.
-const SET = Object.assign({ camera:1,opacity:1,wheel:false,echo:.22,vibration:1,quality:"auto",assist:"assist",sense:1,precision:false,left:false,size:1,offset:0,horizontal:0,palette:"normal",ui:.4,ghost:true, guide:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
+const SET = Object.assign({ camera:1,opacity:1,wheel:false,echo:.22,vibration:1,quality:"auto",assist:"assist",sense:1,precision:false,left:false,size:1,offset:0,horizontal:0,palette:"normal",ui:.4,ghost:true,control:"hold",haptics:false,sfx: 0.5, ambience:.24, music: 0.26, sharp: true, contrast: false, big: false, calm: false }, ls("bg_set", {}));
 let AC=null, rollBus, rollFilter, noiseSource;
 const beds={};
 function installBed(key,pcm,packed=false){
@@ -1617,8 +1628,10 @@ release = function () {
   const before=state, power=pw;
   baseRelease();
   if (before == "aim" && state == "roll") {
-    beep(230+130*power,.11,SET.sfx*(.5+power),"triangle",75);
-    beep(1540,.042,SET.sfx*(.13+power*.4),"sine",690);
+    const strike=SET.sfx*(.19+.81*power);
+    beep(192+110*power,.14,strike*.9,"sine",58);
+    beep(690+130*power,.064,strike*.48,"triangle",284);
+    beep(2450+560*power,.024,strike*.37,"triangle",870);
   }
 };
 
@@ -1649,13 +1662,13 @@ function settings(back) {
   const check=(k,label)=>`<label class="optRow">${label}<input type="checkbox" data-k="${k}" ${SET[k]?"checked":""}></label>`;
  panel(`${head12("Game","Settings")}<div class="gameSettings"><div class="vGrid"><div class="vFrame">
     <label>Shot control<select data-k="control" style="width:auto"><option value="hold" ${SET.control==="pull"?"":"selected"}>Hold & release</option><option value="pull" ${SET.control==="pull"?"selected":""}>Pull back</option></select></label>
-    ${check("guide","Aim dots")}${check("haptics","Vibration")}
+    ${check("haptics","Vibration")}
     ${slider("sfx","Sound effects")}${slider("music","Music")}${slider("ambience","Cave ambience")}
     ${extraSettings()}${slider("ui","Menu sounds")}${check("contrast","High contrast")}
     ${check("big","Large text")}${check("calm","Reduce motion")}
  </div><div class="vFrame"></div></div><div class="vBar"><button class="go" id="x">${inGame?"Back to menu":"Done"}</button></div></div>`,inGame?back:null);
   const container=$("pc").querySelector(".gameSettings");
-  const tabs={Controls:["wheel","camera","opacity","vibration","control","precision","sense","left","size","offset","horizontal","guide","haptics"],Sound:["echo","sfx","music","ambience","ui"],Display:["assist","palette","quality","contrast","big","calm"]};
+  const tabs={Controls:["wheel","camera","opacity","vibration","control","precision","sense","left","size","offset","horizontal","haptics"],Sound:["echo","sfx","music","ambience","ui"],Display:["assist","palette","quality","contrast","big","calm"]};
  container.insertAdjacentHTML("afterbegin",'<div class="vBar options10">'+Object.keys(tabs).map(k=>'<button>'+k+'</button>').join("")+'</div>');
  const labels=[...container.querySelectorAll("label")],columns=container.querySelectorAll(".vFrame");
   const buttons=[...container.querySelectorAll(".options10 button")];
@@ -2411,16 +2424,6 @@ full.onclick=goFullscreen;$("tools").appendChild(full);
 hit.oncontextmenu=e=>e.preventDefault();
 // Stops iPhones starting a text selection while HOLD is held down.
 hit.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
-function makeAim() {
-  const group=new THREE.Group(), circle=new THREE.CircleGeometry(1,16);
-  for(let i=0;i<15;i++){
-    const m=new THREE.Mesh(circle,new THREE.MeshBasicMaterial({color:0xffffff,
-      depthWrite:false,transparent:true,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));
-    group.add(m);
-  }
-  scene.add(group);
-  return group;
-}
 // Reuse a ribbon mesh. Sample both sides of every section on the actual lie.
 const stripSegments=32;
 let powerBar;
@@ -2433,7 +2436,15 @@ function makeRibbon12(){
   const ix=[];
   for(let i=0;i<(count-1)*2;i+=2) ix.push(i,i+1,i+2,i+1,i+3,i+2);
   geo.setIndex(ix);
-  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
+  // A single soft-edged ribbon, with a bright core and translucent aqua halo.
+  const strip=document.createElement("canvas");strip.width=128;strip.height=4;
+  const ctx=strip.getContext("2d"),g=ctx.createLinearGradient(0,0,128,0);
+  for(const [offset,color] of [[0,"rgba(20,194,255,0)"],[.27,"rgba(31,217,255,.36)"],[.42,"#7afaff"],[.5,"#ffffff"],[.58,"#7afaff"],[.73,"rgba(31,217,255,.36)"],[1,"rgba(20,194,255,0)"]])g.addColorStop(offset,color);
+  ctx.fillStyle=g;ctx.fillRect(0,0,128,4);
+  const uv=new Float32Array(count*4);
+  for(let i=0;i<count;i++)uv.set([0,.5,1,.5],i*4);
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(strip),blending:THREE.AdditiveBlending,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   mesh.frustumCulled=false;
   const spark=new THREE.Mesh(new THREE.RingGeometry(.8,1,28),new THREE.MeshBasicMaterial({color:0xfff5bf,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
   mesh.visible=spark.visible=false;
@@ -2465,22 +2476,26 @@ function makeRibbon12(){
       spark.quaternion.copy(camera.quaternion);spark.scale.setScalar(.075+.18*age);
       spark.material.opacity=.94*(1-age);
     }
+    // Estimate speed from recent positions so replays and spectators also work.
+    const past=samples[(head-Math.min(n-1,6)+count)%count];
+    const speed=Math.hypot(p.x-past.x,p.z-past.z)/Math.max(.001,t-past.t);
+    const intensity=clamp((speed-1.5)/8.5,0,1);
     let used=0,total=0,rx=0,rz=0;
     for(let j=0;j<n;j++){
       const i=(head-j+count)%count,s=samples[i],b=samples[(i+1)%count],a=j?s:samples[(i+count-1)%count];
-      const f=1-(t-s.t)/.19;
+      const f=1-(t-s.t)/(.09+.15*intensity);
       if(f<=0)break;
       const dx=(j?b:s).x-a.x,dz=(j?b:s).z-a.z,d=Math.hypot(dx,dz);
       if(d>.00001){rx=dz/d;rz=-dx/d}
       if(j)total+=d;
-      const w=.046*f*f;
+      const w=(.055+.095*intensity)*f;
       verts.setXYZ(2*j,s.x+rx*w,s.y-.009,s.z+rz*w);
       verts.setXYZ(2*j+1,s.x-rx*w,s.y-.009,s.z-rz*w);
       used++;
     }
     mesh.visible=used>=2&&total>.11;
     if(!mesh.visible)return;
-    mesh.material.opacity=.89*clamp((total-.11)/.48,0,1);
+    mesh.material.opacity=(.28+.68*intensity)*clamp((total-.11)/.48,0,1);
     geo.setDrawRange(0,6*(used-1));verts.needsUpdate=true;
   }
   return {clear,sample,draw};
@@ -2548,31 +2563,8 @@ function showPowerBar(p){
   a.needsUpdate=true;
   const t=pw*3, i=Math.min(2,Math.floor(t));
   powerBar.material.color.copy(powerColors[i]).lerp(powerColors[i+1],t-i);
-  powerBar.material.opacity=charging?1:.91;
+  powerBar.material.opacity=1;
   return len;
-}
-function aimDots(p) {
-  const length=showPowerBar(p);
-  arrow.visible=state==="aim"&&SET.guide&&!cancelPending;
-  if(!arrow.visible) return;
-  const step=clamp((dist(p)-.33)/16,.055,.30),dx=Math.sin(aim),dz=-Math.cos(aim);
-  const bank=bankLine(p,aim,5,charging?Math.max(.2,pw):.65);
-  let clear=true;
-  arrow.children.forEach((m,i)=>{
-    const d=.25+step*i, banked=d>bank.d&&bank.theta!=null;
-    const x=banked?bank.x+Math.sin(bank.theta)*(d-bank.d):p.x+d*dx;
-    const z=banked?bank.z-Math.cos(bank.theta)*(d-bank.d):p.z+d*dz;
-    if(Math.hypot(x-hole.cup.x,z-hole.cup.z)<CR+.035 || !insideCourse(x,z)) clear=false;
-    m.visible=clear && d>length+.065 && (!camMode || d>.75);
-    if(!m.visible)return;
-    const t=groundAt(x,z);
-    m.position.set(x,t.y+.012,z);
-    m.quaternion.setFromUnitVectors(V(0,0,1),V(-t.dx,1,-t.dz).normalize());
-    const lit=i<Math.round(15*pw);
-    m.scale.setScalar(Math.min(.058,step*.29)*(lit?1.18:1)*(1-i*.018));
-    m.material.color.setHex(banked?0x67fbff:lit?(i<7?0x4dffe3:i<12?0xffdf46:0xff6647):0xffffff);
-    m.material.opacity=lit?1:.92-.035*i;
-  });
 }
 let camBack=2.2,camUp=1.25;
 let intro=0;
@@ -2612,7 +2604,7 @@ function followBall(p,dt){
   const dir=(tracking?p.h:aim)+orbit-camHead;
   const yaw=Math.atan2(Math.sin(dir),Math.cos(dir));
   if(tracking){
-    const rate=3.4+Math.min(3,speed*.48);
+    const rate=3.2+Math.min(2.25,speed*.39);
     camHead+=moving*clamp(yaw*(1-Math.exp(-dt*rate)),-dt*3.15,dt*3.15);
   }else if(!drop)camHead+=yaw*(1-Math.exp(-dt*13));
   const sx=Math.sin(camHead),sz=-Math.cos(camHead);
@@ -2622,15 +2614,20 @@ function followBall(p,dt){
     p.g.visible=false;
     return;
   }
-  const lift=tracking?Math.min(.24,speed*.029):0;
-  const tilt=pitch+(1.15-pitch)*focus+lift, radius=zoom+(1.38-zoom)*focus+lift*2;
-  const want=Math.min(2.65,Math.cos(tilt)*radius), lead=Math.min(LOOK,radius*.82)*(1-focus);
-  // distance behind the ball before the view line crosses a wall
-  let t=0;
-  while(t<want && insideCourse(p.x-sx*(t+.05),p.z-sz*(t+.05))) t+=.05;
-  const goal=Math.min(want,Math.max(.9,t+.5));
-  const rise=t<goal?.25*goal/Math.max(t,.15):0;
-  const k=1-Math.exp(-dt*8), height=Math.max(Math.sin(tilt)*radius+.16,rise+.13);
+  // Stay low behind a fast drive while keeping the existing obstacle clearance.
+  const chase=tracking?Math.min(1,speed/6):0;
+  const lift=-Math.min(.09,Math.max(0,pitch-.16))*chase;
+  const tilt=pitch+(1.15-pitch)*focus+lift, radius=zoom+(1.38-zoom)*focus+.26*chase;
+  // Aim at playable turf and keep the lens on the lane side of the rail.
+  const want=Math.min(2.65,Math.cos(tilt)*radius);
+  const ahead=guideRay(p,camHead,LOOK+.25)[3];
+  const behind=guideRay(p,camHead+Math.PI,Math.max(1.15,want)+.2)[3];
+  const tight=state==="aim"?clamp((2.35-ahead)/1.8,0,1):0;
+  const lead=Math.min(LOOK,radius*.82,ahead*.7)*(1-focus);
+  const goal=Math.min(Math.max(1.15,want),Math.max(.26,behind-.09));
+  const rise=behind<.35?.44*(1-behind/.35):0;
+  const k=1-Math.exp(-dt*8);
+  const height=Math.max(Math.sin(tilt)*radius+.16, .52+tight*.95, rise+.55);
   camBack=goal<camBack?goal:camBack+(goal-camBack)*k;
   // Raise the sightline promptly at rail edges and above nearby cart roofs.
   let floor=rise+.12;
@@ -2641,10 +2638,16 @@ function followBall(p,dt){
   }
   camUp=Math.max(floor,camUp+(height-camUp)*k);
   const back=camBack;
-  const eye=y+camUp;
+  const eye=y+camUp-(tracking&&p.skip?.78*Math.max(0,p.y):0);
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);
   const x=p.x+sx*lead,z=p.z+sz*lead;
-  camera.lookAt(x,.08+y*.73+H0(x,z)*.27,z);
+  // Bound the vertical gap between the ball and the centre of the view,
+  // even during a quick turn, a steep pitch or a close bank shot.
+  const targetY=.08+(eye-camUp)*.73+H0(x,z)*.27;
+  const ballAngle=Math.atan2(eye-y-BALL,back);
+  const limit=eye-(back+lead)*Math.tan(ballAngle-.18);
+  const lower=eye-(back+lead)*Math.tan(ballAngle-.15*clamp((ballAngle-.45)/.33,0,1));
+  camera.lookAt(x,Math.max(lower,Math.min(targetY,limit)),z);
 }
 function showPower(p) {
   const ctl=$("ctl"), meter=$("meter"), hint=$("cancelHint");
@@ -3373,7 +3376,7 @@ function openPlan(){
     <polygon points="${h.points.join(" ")}" fill="${THEMES[COURSE].turf[2]}" stroke="#f9b563" stroke-width=".22" stroke-linejoin="round"/>
     ${mapFeatures(h,obsNow)}
     <circle cx="${h.cup.x}" cy="${h.cup.z}" r=".33" stroke="#fff5c4" stroke-width=".1" fill="#141327"/>
-    <g id="planPeers"></g><path id="planRay" stroke="#fff" stroke-width=".097" stroke-dasharray=".19 .16"/>
+    <g id="planPeers"></g><path id="planRay" stroke="#fff" stroke-width=".097"/>
     <path id="bankRay" stroke="#88fcff" stroke-width=".1" stroke-dasharray=".16 .13"/><g id="planBall"><circle r=".41" fill="#86f8ff66"/><circle r=".21" fill="#fff"/></g>
     </g></svg>
     <div class="planFoot"><button id="x">Cancel</button><button id="nudgeL" aria-label="Aim left">−</button><b id="planAngle"></b><button id="nudgeR" aria-label="Aim right">+</button><button class="go" id="useLine">Set aim</button></div></div>`);
@@ -3464,7 +3467,7 @@ function startFilm(){
   playback={index:0,t:0,oldClock:obsNow,view:[camMode,camHead,aim,pitch,zoom],last:P[0].g.position.clone()};
   $("panel").hidden=$("hud").hidden=$("ctl").hidden=true;
   $("stopFilm").hidden=false;filmControls();state="replay";camMode=0;pitch=.68;zoom=3.15;intro=0;
-  $("toast").style.transition="none";$("toast").style.opacity=0;arrow.visible=false;if(powerBar)powerBar.visible=false;
+  $("toast").style.transition="none";$("toast").style.opacity=0;if(powerBar)powerBar.visible=false;
   if(aimHalo)aimHalo.visible=false;ribbon12.clear();
   if(ghostMesh)ghostMesh.visible=false;
 }
@@ -3536,7 +3539,7 @@ function floorDetail(g,h,light,rand){
     const p=h.way[i],u=i%2?1.53:-1.53;
     light(p.x+u*Math.cos(p.a),p.z+u*Math.sin(p.a),2.2,pool);
   }
-  // Warm recovery arc on the green and a striped tee.
+  // Warm recovery arc on the green.
   const a=h.way.at(-1).a;
   g.save();g.translate(h.cup.x,h.cup.z);g.rotate(a);
   for(const r of [.8,.89]){
@@ -3544,11 +3547,6 @@ function floorDetail(g,h,light,rand){
     g.beginPath();g.arc(0,0,r,Math.PI*.82,Math.PI*2.18);g.stroke();
   }
   g.restore();
-  g.fillStyle="#e9ffcda1";
-  for(let j=0;j<20;j++){
-    const a=j*Math.PI/10;
-    g.save();g.rotate(a);g.fillRect(-.01,.424,.02,j%5?.035:.085);g.restore();
-  }
   for(const o of h.obs){
     if(o.k==="spring"){
       light(o.x+.035,o.z+.07,.78,"#151530ee");
@@ -3655,7 +3653,7 @@ function menuScene(dt){
     const course=COURSE;setCourse(0);hole=mkHole(0);build(hole);titleWorld=world;
     setCourse(course);
     titleBall=ball();world.add(titleBall);updateBall({g:titleBall,x:0,z:0,y:0,h:0},false);
-    arrow.visible=false;if(powerBar)powerBar.visible=false;
+    if(powerBar)powerBar.visible=false;
     if(aimHalo)aimHalo.visible=false;ribbon12.clear();
   }
   menuFrame+=dt;
@@ -3757,7 +3755,7 @@ let me = null,
   vz = 0,
   vy = 0,
   shot = { x: 0, z: 0 },
-  arrow,
+
   world,
   renderer,
   scene,
@@ -3777,11 +3775,14 @@ function strokeScore(player, limit = strokeLimit) {
 const legacyRoll12=false;
 const reboundV3=true;
 const powerSkipV4=true;
+const arcadeV5=true;
 function launchSpeed(power) {
   if(legacyRoll12) return power<=0?0:power<.14?.12+15.7*power:1.1+8.7*power; // short holds still roll forward
   // Smooth off the top of the power curve while preserving the longest drives.
   const t=Math.min(1,Math.max(0,power));
-  return t*(12.9-3.1*t);
+  const base=t*(12.9-3.1*t);
+  const drive=Math.max(0,(t-.35)/.65);
+  return arcadeV5 ? base*(1+.1*drive*drive) : base;
 }
 function chargePower(seconds) {
   // Linear middle, rounded crest and a short window at full strength.
@@ -4360,7 +4361,9 @@ function rail(p) {
       vz=(vz-vn*nz)*slip-e*vn*nz;
       vy=(vy-vn*ny)*slip-e*vn*ny;
       if(vn<-.27 && p.time>=(p.soundAt||0)) {
-        beep(240-6*Math.min(14,-vn),.09,SET.sfx*Math.min(.8,-vn*.16),"triangle",84);
+        const knock=SET.sfx*Math.min(1,-vn/6);
+        beep(330,.098,knock*.56,"triangle",128);
+        beep(915,.04,knock*.31,"sine",630);
         p.soundAt=p.time+.055;
       }
     }
@@ -4447,7 +4450,11 @@ function land(p,t) {
   vy=(vy+v*ny)*keep+bounce*ny;
   p.air=bounce>0;
   if(!p.air) vy=0;
-  if(v>1) beep(155,.08,SET.sfx*Math.min(.7,v/10),"sine",67);
+  if(v>.19){
+    const impact=Math.min(1,v/2.4), tone=sand?96:rough?138:215;
+    beep(tone+45*impact,.055+.055*impact,SET.sfx*.63*impact,"sine",tone*.39);
+    if(!sand)beep(tone*3.4,.026,SET.sfx*.22*impact,"triangle",tone*1.6);
+  }
 }
 function physics(dt) {
   const p=P[turn], from=groundAt(p.x,p.z);
@@ -4489,7 +4496,9 @@ function physics(dt) {
   const rise=vx*from.dx+vz*from.dz, speed=Math.hypot(vx,vz,rise);
   // A short contact impulse decays as the ball transitions to pure rolling.
   const grip=Math.exp(-2.5*p.time)*(sf==="slick"?.42:sf==="sand"?1.4:1);
-  const loss=MU[sf]/from.s+(legacyRoll12?.006:.007)*speed*speed+(p.brake||0)*grip*5;
+  // Reduce drag on fast greens without changing the final roll or slope hold.
+  const glide=arcadeV5 && sf==="green" ? Math.min(1,Math.max(0,(speed-4.2)/2.8)) : 0;
+  const loss=MU[sf]*(1-.12*glide)/from.s+(legacyRoll12?.006:.007)*speed*speed+(p.brake||0)*grip*5;
   if(p.spin&&p.time<3){
     const a=p.spin*.46*dt*grip,c=Math.cos(a),s=Math.sin(a),old=vx;
     vx=c*old-s*vz;vz=s*old+c*vz;
@@ -5709,7 +5718,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>8)break;
-  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4)))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4||s[5]===5)))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>=holeAt(list.length-1).par)break;
  }
@@ -5897,7 +5906,7 @@ function finish(p){
  const success=points(selected,shots)===3,first=success&&k===cleared;
  const improved=!!shots&&shots<(best[selected]||9);
  if(improved&&k<=cleared){
-  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,4]):null;
+  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,5]):null;
   book[k]=[shots,proof];save();
  }
  result={shots,first,success,improved};

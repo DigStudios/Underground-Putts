@@ -192,7 +192,7 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    if(!Array.isArray(shots)||shots.length<1||shots.length>=h.par)return false;
    const ball={...h.tee,y:0,st:0,th:0,banks:0,out:0,done:false};
