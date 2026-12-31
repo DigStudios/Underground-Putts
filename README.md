@@ -1,4 +1,8 @@
-# Underground Putt V21
+# Underground Putt V22
+
+The default playing view rides low behind the ball. Pinch or use the mouse wheel to pull back for an overview. The V21 opening flyover still follows the full route and now lands in the closer view.
+
+## Previous map fixes
 
 Stopped balls settle on the nearer ferry bank. Moving obstacles already touching the ball at release can strike it again once clear. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers, larger ball and original cup. Previous career shot proofs remain supported.
 

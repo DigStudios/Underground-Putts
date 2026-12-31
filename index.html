@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V21 · Career Tours</title>
+    <title>Underground Putt · V22 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="af84c70ca5496bd7660e">
+    <meta name="putt-build" content="8394d868dd55fd839ca3">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -3479,21 +3479,24 @@ function followAim(p,dt){
   const lift=-Math.min(.09,Math.max(0,pitch-.16))*chase;
   const tilt=pitch+(1.15-pitch)*focus+lift, radius=zoom+(1.38-zoom)*focus+.26*chase;
   // Aim at playable turf and keep the lens on the lane side of the rail.
-  const want=Math.min(2.65,Math.cos(tilt)*radius);
+  const want=Math.max(1.15,Math.cos(tilt)*radius);
   const ahead=guideRay(p,camHead,LOOK+.25)[3];
-  const behind=guideRay(p,camHead+Math.PI,Math.max(1.15,want)+.2)[3];
+  const behind=guideRay(p,camHead+Math.PI,12)[3];
   const tight=state==="aim"?clamp((2.35-ahead)/1.8,0,1):0;
   const lead=Math.min(LOOK,radius*.82,ahead*.7)*(1-focus);
-  // At the Clash tees, pull back beyond the rear cushion to frame both routes.
-  const furnace=hole.furnace||hole.arena?clamp((dist(p)-3)/9,0,1):0;
-  const wide=!hole.arena&&hole.clash?(hole.tidal?1:clamp((4-Math.hypot(p.x,p.z))/3,0,1))*clamp(-sz*2-.85,0,1):0;
-  const closeBack=Math.min(Math.max(1.15,want),Math.max(.26,behind-.09));
-  const goal=furnace?closeBack+furnace*(Math.min(8.4,Math.cos(tilt)*zoom*3.42)-closeBack)
-    :closeBack+(Math.min(4.55,Math.cos(tilt)*zoom*1.7)-closeBack)*wide;
+  // Stay at ball level on the big courses too. Pulling the zoom out
+  // deliberately still gives a higher view for planning a long shot.
+  const arena=hole.arena||hole.furnace||hole.clash;
+  const overview=arena?easeFlight((zoom-2.45)/2.05)*(1-focus):0;
+  const range=radius+overview*5.8;
+  const backDistance=overview?Math.max(1.15,Math.cos(tilt)*range):want;
   const rise=behind<.35?.44*(1-behind/.35):0;
   const k=1-Math.exp(-dt*8);
-  const height=Math.max(Math.sin(tilt)*radius+.16, .52+tight*.95, rise+.55)+
-    (furnace?furnace*clamp(zoom*(2.65+pitch*1.55),5,14):wide*Math.min(hole.tidal?3.15:1.7,zoom*(hole.tidal?1.18:.59)));
+  const height=Math.max(Math.sin(tilt)*range+.16+overview*4.7, .52+tight*.95, rise+.55);
+  // Shorten the arm progressively as the sightline meets a cushion.
+  // Use the lower of current and requested height as the lens rises.
+  const slope=Math.max(1,(Math.min(camUp,height)-BALL)/(hole.railHeight+.12-BALL));
+  const goal=Math.min(backDistance,Math.max(.35,(behind+.1)*slope));
   camBack=goal<camBack?goal:camBack+(goal-camBack)*k;
   // Raise the sightline promptly at rail edges and above nearby cart roofs.
   let floor=rise+.12;
@@ -3521,13 +3524,17 @@ function followAim(p,dt){
   // even during a quick turn, a steep pitch or a close bank shot.
   const targetY=.08+(eye-camUp)*.73+H0(x,z)*.27;
   const ballAngle=Math.atan2(eye-y-BALL,back);
-  const limit=eye-(back+lead)*Math.tan(ballAngle-.18-(hole.tidal?.21:.1)*wide);
-  if(furnace){
-    const pitchDown=ballAngle-(.16+.25*furnace)*(hole.arena?clamp(camUp/7,.6,1):1)*Math.min(1,camera.aspect*1.6);
+  if(arena){
+    // Keep the ball framed below centre, with space for the aim arrow.
+    // Ease closer to the centre at the cup and against a wall.
+    const framing=(.29+.045*clamp(1-camera.aspect,0,1)+overview*.09)
+       *(1-.58*focus)*clamp(back/1.1,.52,1);
+    const pitchDown=ballAngle-framing;
     camera.lookAt(p.x+sx*4,eye-(back+4)*Math.tan(pitchDown),p.z+sz*4);
     return;
   }
-  const lower=eye-(back+lead)*Math.tan(ballAngle-(hole.tidal?.31:.15)*clamp((ballAngle-.45)/.33,0,1));
+  const limit=eye-(back+lead)*Math.tan(ballAngle-.18);
+  const lower=eye-(back+lead)*Math.tan(ballAngle-.15*clamp((ballAngle-.45)/.33,0,1));
   camera.lookAt(x,Math.max(lower,Math.min(targetY,limit)),z);
 }
 function showPower(p) {
