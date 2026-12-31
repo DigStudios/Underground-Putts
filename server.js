@@ -40,9 +40,11 @@ function info(r) {
 const holeMsg = (r) => ({ t: "hole", now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
 
 function loadHole(r, i) {
-  r.H = i; r.phase = "play"; r.go = Date.now() + COUNT_MS; r.end = r.go + (process.env.HOLE_MS ? HOLE_MS : r.set.seconds*1000);
+  r.H = i; r.phase = "play";
   r.sim.course(i, r.seed, r.set.course, r.set.limit);
-  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
+  const pregame=process.env.COUNT_MS?COUNT_MS:Math.ceil(r.sim.flySeconds()*1000)+450;
+  r.go = Date.now() + pregame; r.end = r.go + (process.env.HOLE_MS ? HOLE_MS : r.set.seconds*1000);
+  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, guard21: 0, jumped: false, skip:false, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
   let k = 0; // spread the balls out on the tee, two rows of six
   r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
   info(r); all(r, holeMsg(r));
@@ -143,7 +145,7 @@ function collide(r) {
 const f = (v) => +v.toFixed(3);
 function snapshot(r) {
   all(r, { t: "s", now: Date.now(), go:r.go, round:r.round, H: r.H, left: Math.max(0, r.end - Math.max(Date.now(), r.go)),
-    b: [...r.players.values()].map((p) => [p.id, f(p.x), f(p.y), f(p.z), f(p.vx), f(p.vy), f(p.vz), p.st, +p.done, +p.moving, p.n, p.k, f(p.h), +p.cup, +p.air, p.time, p.rest, p.shot.x, p.shot.z,p.outcome, f(p.out||0), +!!p.skip]) });
+    b: [...r.players.values()].map((p) => [p.id, f(p.x), f(p.y), f(p.z), f(p.vx), f(p.vy), f(p.vz), p.st, +p.done, +p.moving, p.n, p.k, f(p.h), +p.cup, +p.air, p.time, p.rest, p.shot.x, p.shot.z,p.outcome, f(p.out||0), +!!p.skip,p.guard21||0,+!!p.jumped]) });
 }
 function step(r, now) {
   if (r.phase == "between" && now >= r.next) return loadHole(r, r.H + 1);
@@ -193,7 +195,7 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    const goldLimit=h.par-(k<9?0:1);
    if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;

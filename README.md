@@ -1,10 +1,20 @@
-# Underground Putt V18
+# Underground Putt V21
+
+Stopped balls settle on the nearer ferry bank. Moving obstacles already touching the ball at release can strike it again once clear. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers, larger ball and original cup. Previous career shot proofs remain supported.
 
 Extract the ZIP and upload all 49 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
 Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+
+## Course flyovers
+
+The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Tap the course to skip the flight. Reduce Motion takes you straight to the tee. Online players share the same start time, with the flyover before the shot clock begins. An explicit COUNT_MS setting still overrides this timing.
+
+## Larger balls
+
+The ball diameter is now 31.85 cm. The cup and arrow retain their original dimensions. The arrow starts farther forward for visibility. Career progress and personal bests carry over. The server still verifies previous shots with the original ball size. New ghost recordings use a separate slot.
 
 ## Into the Deep
 

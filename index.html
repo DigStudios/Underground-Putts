@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V18 · Career Tours</title>
+    <title>Underground Putt · V21 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="08c30311136cf9557af1">
+    <meta name="putt-build" content="af84c70ca5496bd7660e">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -282,7 +282,7 @@ async function hash(s) {
     return "" + h;
   }
 }
-const BALL = 0.0637; // ball radius
+const BALL = 0.0637 * 2.5; // V19 radius in metres
 
 </script>
 
@@ -505,6 +505,22 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;"
 
     <script data-source="10-rules">
 // Shared by browser practice, prediction, and the authoritative simulation.
+
+// Shared with the room clock. Ignore the rail extensions behind the
+// starting position and cup when determining the actual flight length.
+function flightRoute(h){
+ const route=[{...h.tee,d:0}];
+ const mid=h.line.slice(1,-1);
+ if(h.tee.x!==0||h.tee.z!==0)mid.reverse();
+ for(const [x,z] of [...mid,[h.cup.x,h.cup.z]]){
+   const p=route.at(-1),len=Math.hypot(x-p.x,z-p.z);
+   if(len>1e-7)route.push({x,z,d:p.d+len});
+ }
+ const length=route.at(-1).d;
+ return {route,length,seconds:4.25+length/49};
+}
+
+const fixes21=true;
 const DEFAULT_LIMIT = 8;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
@@ -1239,7 +1255,7 @@ function load() {
   build(hole);
   P.forEach((p) => {
     p.x=hole.tee.x;p.z=hole.tee.z;p.y=0;p.spin=p.brake=0;
-    p.g.userData.last=null; p.cup=p.air=false; p.still=p.rest=p.time=0;
+    p.g.userData.last=null; p.cup=p.air=p.jumped=false; p.guard21=p.still=p.rest=p.time=0;
     p.banks=p.th = p.st = p.h = 0;
     p.done = false; p.outcome=null; p.lastHazard=null; p.out=0;
     scene.add(p.g);
@@ -1290,7 +1306,7 @@ function nextTurn() {
 }
 function hud() {
   const p = P[turn];
-  $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m</b></div><div><strong style="color:${p.col}">${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
+  $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m direct</b></div><div><strong style="color:${p.col}">${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
   const surface=surf(p);
   $("conditions").textContent=`${(journey12.active?"Target "+journey12.goldTarget:courseName())} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
   $("retryTrail").hidden=!journey12.active||net.on||state!=="aim"||p.st<journey12.goldTarget;
@@ -1425,7 +1441,7 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
-  p.skip=false;p.jumped=false;
+  p.skip=false;p.jumped=false;p.guard21=0;
   if(powerSkipV4 && pw>.5){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
@@ -1543,7 +1559,9 @@ function featureContact(p,o,dt){
       vy=Math.min(4.7,.75*approach);
       if(o.span){
         // A powered takeoff adds forward speed but retains lateral aim.
-        const v=Math.max(approach,6.3+o.span*.43);
+        const base=6.3+o.span*.43;
+        // Clear the gap at minimum takeoff speed, then carry farther with speed.
+        const v=fixes21?base*(o.span+1.1+.36*(approach-2.15))/(o.span+3.4):Math.max(approach,base);
         vz=-v;vy=Math.min(6.6,GRAV*(o.span+3.4)/2/(6.3+o.span*.43));
         p.jumped=true;
       }
@@ -1581,7 +1599,13 @@ function featureContact(p,o,dt){
   }
 }
 function obstacles(p,dt){
+  // Ignore only a moving contact already present at release. Rebuild the
+  // mask each substep so the first separation restores normal impacts.
+  const fresh=fixes21&&p.time===dt, prior=p.guard21||0;
+  p.guard21=0;
+  let index=0;
   for(const o of hole.obs){
+    const bit=1<<index++, guarded=fresh||(prior&bit);
     if(o.k==="spring"||o.k==="ramp"||o.k==="rift"){featureContact(p,o,dt);continue;}
     if(o.giant&&p.y>=(o.k==="m"?.68*o.size:o.pendulum?5.3:o.k==="b"?.31*o.size:o.spoke?FURNACE.height:.15))continue;
     if(!o.giant&&o.k!=="m" && p.y>=(o.spoke?FURNACE.height:.15)) continue;
@@ -1590,6 +1614,7 @@ function obstacles(p,dt){
     if(o.pendulum){
       const r=Math.hypot(dx,dz),reach=(o.radius||.39)+BALL;
       if(r<reach){
+        if(guarded){p.guard21|=bit;continue}
         const nx=r?dx/r:1,nz=r?dz/r:0;
         p.x+=nx*(reach-r);p.z+=nz*(reach-r);
         const speed=(vx-obstacleMotion(o,obsNow).speed)*nx+vz*nz;
@@ -1619,6 +1644,7 @@ function obstacles(p,dt){
       const t=rotorAngle(o,obsNow),ax=Math.cos(t),az=Math.sin(t);
       const l=Math.max(o.spoke?0:-ARM_HALF,Math.min(o.spoke||ARM_HALF,dx*ax+dz*az)),ex=dx-ax*l,ez=dz-az*l,d=Math.hypot(ex,ez),reach=BALL+(o.spoke?FURNACE.half:ARM_RADIUS);
       if(d<reach){
+        if(guarded){p.guard21|=bit;continue}
         const nx=d?ex/d:-az,nz=d?ez/d:ax;
         p.x+=nx*(reach-d);p.z+=nz*(reach-d);
         const speed=l*(o.rate??(o.spoke?FURNACE.rate:1.1));
@@ -1639,7 +1665,8 @@ function obstacles(p,dt){
     else {
       const cart=o.k==="m";
       const a=Math.abs(u)-(o.size||1)*(cart?CART.halfWidth:.45), b=Math.abs(f)-(o.size||1)*(cart?CART.halfDepth:.12);
-      if(a<BALL&&b<BALL){ // push out of the nearest face and bounce
+      if(a<BALL&&b<BALL){
+        if(guarded){p.guard21|=bit;continue} // push out of the nearest face and bounce
         const side=a>b, sg=Math.sign(side?u:f)||1, nx=(side?o.rx:o.fx)*sg, nz=(side?o.rz:o.fz)*sg;
         const push=BALL-(side?a:b); p.x+=nx*push; p.z+=nz*push;
         const relative=vx*nx+vz*nz-obstacleMotion(o,obsNow).speed*(nx*o.rx+nz*o.rz);
@@ -1661,6 +1688,17 @@ function obstacles(p,dt){
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
+  p.guard21=0;
+  // A stopped shot must have permanent footing, even when the ferry moves away.
+  if(fixes21&&!p.done)for(const o of hole.obs)if(o.k==="P"){
+    const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.rx+dz*o.rz,f=dx*o.fx+dz*o.fz;
+    const bank=GAP_DEPTH+BALL+.025;
+    if(Math.abs(u)<(o.half??2)+BALL&&Math.abs(f)<bank){
+      const shift=(f>=0?bank:-bank)-f;
+      p.x+=o.fx*shift;p.z+=o.fz*shift;
+      rail(p);
+    }
+  }
   p.skip=p.air=p.cup=false;
   if(!p.done) p.y=0;
   if(p.st>=strokeLimit && !p.done) {
@@ -1968,7 +2006,7 @@ function tick(dt) {
   if (wd && hole.ws) wd.style.transform = `rotate(${hole.wa - camHead}rad)`;
   const d=$("distance");
   if(d) {
-    const txt=dist(p).toFixed(dist(p)<10?1:0)+" m";
+    const txt=dist(p).toFixed(dist(p)<10?1:0)+" m direct";
     if(d.textContent!==txt) d.textContent=txt;
   }
   updateGhost(p);
@@ -2183,7 +2221,7 @@ function matchMenu(){
   if(!net.on&&state==="aim")spinMenu11();
   $("resume").onclick=()=>{$("panel").hidden=true; resetControls();};
   if($("survey"))$("survey").onclick=()=>{
-    $("resume").click();intro=1;toast(hole.fork.tip,2100);
+    $("resume").click();flight=makeFlight(hole);intro=SET.calm?0:1;toast(hole.fork.tip,2100);
   };
   if(!net.on) $("restartHole").onclick=restartHole;
   if($("ghostToggle"))$("ghostToggle").onclick=()=>{
@@ -3259,9 +3297,9 @@ function makePowerBar(){
 }
 function showPowerBar(p){
   if(!powerBar) powerBar=makePowerBar();
-  powerBar.visible=state==="aim"&&!cancelPending;
+  powerBar.visible=state==="aim"&&!cancelPending&&intro<=0;
   if(!aimHalo){
-    aimHalo=new THREE.Mesh(new THREE.RingGeometry(.134,.15,56),new THREE.MeshBasicMaterial({
+    aimHalo=new THREE.Mesh(new THREE.RingGeometry(BALL+.105,BALL+.121,56),new THREE.MeshBasicMaterial({
       color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false
     }));
     scene.add(aimHalo);
@@ -3274,7 +3312,12 @@ function showPowerBar(p){
   }
   if(!powerBar.visible) return 0;
   const dx=Math.sin(aim), dz=-Math.cos(aim);
-  const max=.69+pw*1.7;
+  // Move the unchanged arrow past the silhouette of the larger ball.
+  // Lower camera angles need more clearance on short putts.
+  const eye=camera.position,back=Math.max(0,(p.x-eye.x)*dx+(p.z-eye.z)*dz);
+  const slope=back/Math.max(.1,eye.y-H0(p.x,p.z)-BALL);
+  const gap=camMode?0:clamp(BALL*(Math.hypot(1,slope)+slope)+.046-.158,0,1.12);
+  const max=.69+pw*1.7+gap;
   let len=0;
   const reach=Math.min(max,guideRay(p,aim,max)[3]);
   while(len<reach){
@@ -3283,7 +3326,7 @@ function showPowerBar(p){
     len=next;
   }
   if(len<.24){powerBar.visible=false;return 0;}
-  const start=.158, tip=Math.min(.25,(len-start)*.48);
+  const start=.158+Math.min(gap,Math.max(0,len-.53)), tip=Math.min(.25,(len-start)*.48);
   const a=powerBar.geometry.attributes.position;
   function vertex(i,d,w){
     const x=p.x+dx*d-dz*w,z=p.z+dz*d+dx*w;
@@ -3305,47 +3348,108 @@ function showPowerBar(p){
   powerBar.material.opacity=1;
   return len;
 }
-let camBack=2.2,camUp=1.25;
-let intro=0;
+
+// Follow the entire route, measured in metres. The centre line contains
+// many points in bends and very few on straights, so sample by distance.
+let camBack=2.2,camUp=1.25,intro=0,flight=null;
+const easeFlight=t=>{t=clamp(t,0,1);return t*t*t*(10+t*(6*t-15))};
+function makeFlight(h){
+ const {route,length,seconds}=flightRoute(h);
+ const samples=Math.ceil(length),step=length/samples;
+ const raw=[];
+ let k=1;
+ for(let j=0;j<=samples;j++){
+   const d=j*step;
+   while(k<route.length-1&&route[k].d<d)k++;
+   const a=route[k-1],b=route[k],f=clamp((d-a.d)/(b.d-a.d),0,1);
+   raw.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f});
+ }
+ // Smooth the centre of attention over several metres, not several frames.
+ // This keeps the flight consistent across refresh rates.
+ const sigma=Math.min(6,length*.062),radius=Math.ceil(3*sigma);
+ const weights=Array.from({length:radius+1},(_,j)=>Math.exp(-.5*(j*step/sigma)**2));
+ const smooth=raw.map((p,i)=>{
+   let x=0,z=0,s=0;
+   for(let j=-radius;j<=radius;j++){
+     const a=raw[clamp(i+j,0,samples)],w=weights[Math.abs(j)];
+     x+=w*a.x;z+=w*a.z;s+=w;
+   }
+   const f=easeFlight(Math.min(i,samples-i)*step/(sigma*2.7));
+   return {x:p.x+(x/s-p.x)*f,z:p.z+(z/s-p.z)*f};
+ });
+ const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+ function at(u){
+   const v=clamp(u,0,1)*samples,i=Math.min(samples-1,Math.floor(v)),t=v-i;
+   const a=smooth[Math.max(i-1,0)],b=smooth[i],c=smooth[i+1],d=smooth[Math.min(i+2,samples)];
+   return {x:cubic(a.x,b.x,c.x,d.x,t),z:cubic(a.z,b.z,c.z,d.z,t)};
+ }
+ return {at,length,seconds,elapsed:0,first:true,onlineEnd:null,from:new THREE.Vector3(),view:new THREE.Quaternion()};
+}
 const introBuild=build;
-build=function(h){introBuild(h);intro=SET.calm?0:1;};
+build=function(h){
+ introBuild(h);intro=SET.calm?0:1;
+ flight=intro?makeFlight(h):null;
+};
+// Quintic velocity ramps into and out of a constant speed cruise.
+// A long course gets more time instead of a faster whip around each bend.
+function flyProgress(t){
+ const ramp=.215;
+ if(t<=0||t>=1)return clamp(t,0,1);
+ if(t>1-ramp)return 1-flyProgress(1-t);
+ if(t>=ramp)return (t-ramp/2)/(1-ramp);
+ const u=t/ramp;
+ return (ramp/(1-ramp))*u*u*u*u*(2.5-3*u+u*u);
+}
+function flyOver(p,dt){
+ const f=flight;
+ const online=net.on&&f.onlineEnd!==null;
+ const left=online?(f.onlineEnd-performance.now())*.001:Infinity;
+ if(left<=0||online&&state==="aim"){intro=0;return}
+ if(f.first){
+   f.first=false;
+   if(online){
+     f.start=performance.now();
+     f.seconds=Math.max(.15,Math.min(f.seconds,left-.12));
+   }
+ }else{
+   f.elapsed=online?(performance.now()-f.start)*.001:f.elapsed+dt;
+ }
+ let t=clamp(f.elapsed/f.seconds,0,1);
+ // Use a single local clock for the flight. No seeking on ping updates.
+ intro=1-t;
+ if(!intro)return;
+ f.from.copy(camera.position);f.view.copy(camera.quaternion);
+ const descend=Math.min(2.35,f.seconds*.38);
+ const glide=1-descend*.39/f.seconds;
+ const u=flyProgress(t/glide);
+ const q=f.at(1-u);
+ const land=easeFlight((t-1)*f.seconds/descend+1);
+ const lift=easeFlight(t*f.seconds/1.85);
+ const high=hole.furnace?35:Math.min(49,37+f.length*.043);
+ // A stable horizon and a gentle lateral sweep avoid spinning the camera
+ // through switchbacks. Start with the flag in frame, then reveal the route.
+ const arc=Math.sin(Math.PI*u);
+ const height=13+(high-13)*lift+2*arc;
+ f.focusZ=q.z;
+ // For return legs the sign is on the camera side of the cup.
+ const reverse=hole.line.at(-1)[1]>hole.line.at(-2)[1];
+ const startBack=reverse?2.35:7,startSide=reverse?1.45:3;
+ camera.position.set(q.x-startSide-(8-startSide)*lift-6*arc,height,q.z+startBack+(17-startBack)*lift+4*arc);
+ camera.lookAt(q.x,H0(q.x,q.z),q.z);
+ // Blend to the actual aim pose, including the player's zoom and online
+ // tee position. Both velocity and acceleration vanish at the handoff.
+ camera.position.lerp(f.from,land);
+ camera.quaternion.slerp(f.view,land);
+}
 function followBall(p,dt){
-  if(intro>0 && !charging && state==="aim"){
-    if(hole.arena){
-      intro=Math.max(0,intro-dt/(hole.way.length>280?4:3.1));
-      const u=intro*intro*(3-2*intro),n=hole.way.length-1;
-      const q=hole.way[Math.floor(Math.min(n*.44,116)*u)];
-      const at=hole.way[Math.min(n,Math.floor(Math.min(n*.44,116)*u+22+9*u))];
-      camera.position.set(q.x-u*13,9.5+u*35,q.z+8.8+u*10);
-      camera.lookAt(at.x*.86,0,at.z+6*u);
-      return;
-    }
-    if(hole.furnace){
-      // Open from above the foundry, then descend to the tee behind the ball.
-      intro=Math.max(0,intro-dt/3.4);
-      const u=intro*intro*(3-2*intro);
-      camera.position.set(-18*u,9.5+23*u,7.55-12*u);
-      camera.lookAt(0,0,-10-16*u);
-      return;
-    }
-    intro-=dt/(rules11==="champion"?3.4:2.2);
-    const last=hole.way.length-1, e=Math.max(0,intro)**1.3, i=Math.round(e*last);
-    const j=Math.floor(e*last),r=hole.way[j],s=hole.way[Math.min(j+1,last)],t=e*last-j;
-    const q={x:r.x+(s.x-r.x)*t,z:r.z+(s.z-r.z)*t,a:r.a+Math.atan2(Math.sin(s.a-r.a),Math.cos(s.a-r.a))*t};
-    const fx=Math.sin(q.a), fz=-Math.cos(q.a);
-    if(hole.fork&&rules11!=="reverse"){
-      // Pan toward the branch and show where it rejoins the direct lane.
-      const open=Math.sin(e*Math.PI), side=hole.fork.side*open*2;
-      const z=-hole.fork.length*e;
-      camera.position.set(side,1.5+1.65*e+open*1.6,z+2.2+open*2);
-      camera.lookAt(side,0,z-1.8);return;
-    }
-    const sweep=Math.sin(e*Math.PI)*.83;
-    camera.position.set(q.x-fx*(2+e)-fz*sweep,H0(q.x,q.z)+1.45+1.12*e+sweep,q.z-fz*(2+e)+fx*sweep);
-    camera.lookAt(q.x+fx*1.5,0,q.z+fz*1.5);
-    return;
-  }
-  intro=0;
+ const fly=intro>0&&flight&&!SET.calm&&!charging&&
+  (state==="aim"||net.on&&state==="watch"&&flight.onlineEnd!==null);
+ if(!fly)intro=0;
+ followAim(p,dt);
+ if(fly)flyOver(p,dt);
+}
+function followAim(p,dt){
+
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
   // Out of bounds: hold the camera and watch the ball drop away.
   if(p.out && !camMode){camera.lookAt(p.x,base+Math.max(-.5,p.y),p.z);return;}
@@ -3919,7 +4023,7 @@ function onMsg(m) {
     if (m.phase == "lobby") { if (net.on) { net.on = false; clearBalls(); countdown.textContent = ""; $("panel").hidden = true; state = "menu"; $("hud").hidden = $("lb").hidden = $("ctl").hidden = true; } lobbyView(); }
     else if (net.on && m.phase == "end" && !$("panel").hidden) results(true);
   }
-  if (m.t == "hole") {
+  if (m.t == "hole") { const arrival20=performance.now();
     resetControls();
     net.on = true; net.round = m.round; net.left = m.left; net.spec = 0; net.shown = null;
     charging = false; pw = 0; box.hidden = true; $("panel").hidden = true;
@@ -3929,6 +4033,9 @@ function onMsg(m) {
     net.buf = []; syncClock(m); net.acc = 0;
     P.forEach((q, i) => { q.x = (i % 6 - (Math.min(P.length, 6) - 1) / 2) * .4; q.z = Math.floor(i / 6) * .36; q.ox = q.oz = 0; });
     turn = P.indexOf(net.me); state = "watch"; aim = camHead = ang(net.me);
+    // Play during pre-round time only. Mid-hole reconnects go straight to play.
+    if(flight&&m.wait>900)flight.onlineEnd=Math.min(net.goAt,arrival20+m.wait);
+    else intro=0;
     hud(); if(hole.clash||hole.arena)toast(hole.tip,3200); $("setup").hidden = true; $("lb").hidden = $("hud").hidden = $("ctl").hidden = false;
   }
   if (m.t == "result") results(m.last);
@@ -3959,8 +4066,8 @@ function onSnap(m) {
   syncClock(m);
   net.left = m.left;
   const map = {};
-  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome, gone = 0, skip = 0] of m.b) {
-    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome, out: gone, skip:!!skip };
+  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome, gone = 0, skip = 0, guard21 = 0, jumped = 0] of m.b) {
+    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome, out: gone, skip:!!skip, guard21, jumped:!!jumped };
     if (!p) continue;
     map[id] = s;
     if (p != net.me) { if (s.done && !p.done) toast(p.name + (outcome==="holed"?" finished":" reached the limit"), 1200); p.outcome=outcome; p.st = st; p.done = !!done; p.moving = !!moving; continue; }
@@ -3972,7 +4079,7 @@ function onSnap(m) {
     p.serverSt = s.st;
     const at = p.hist[n];
     const good = at && Math.hypot(at[0] - x, at[1] - z, at[2] - y) < 0.04 &&
-      Math.hypot(at[3] - vx, at[4] - vz) < 0.1 && at[5] === st;
+      Math.hypot(at[3] - vx, at[4] - vz) < 0.1 && at[5] === st && at[6]===guard21 && at[7]===jumped;
     if (!s.moving || !good || !p.moving) {
       if (!net.buf.length) {
         aim = camHead = s.moving ? h : ang(s);
@@ -4013,7 +4120,7 @@ function predict(dt) {
     const was = turn; turn = P.indexOf(p); vx = p.vx; vy = p.vy; vz = p.vz; stepping = true;
     for(let i=0;i<12&&p.moving;i++){obsNow+=STEP;physics(STEP);}
     stepping = false; turn = was; p.vx = vx; p.vy = vy; p.vz = vz;
-    p.hist[++p.n] = [p.x, p.z, p.y, vx, vz, p.st];
+    p.hist[++p.n] = [p.x, p.z, p.y, vx, vz, p.st, p.guard21||0, +!!p.jumped];
   }
   obsNow=elapsed;
   p.ox *= 0.85; p.oz *= 0.85;
@@ -4063,7 +4170,7 @@ tick = function (dt) {
   }
   const shown = [who.id, who.st, state].join();
   if (net.shown !== shown) { net.shown = shown; hud(); }
-  const label = wait > 0 ? String(Math.ceil(wait / 1000)) : "";
+  const label = wait > 0 && (intro<=0||wait<=3000) ? String(Math.ceil(wait / 1000)) : "";
   if (countdown.textContent !== label) countdown.textContent = label;
   updateBoard(watching);
   // draw own ball with the smoothing offset, then restore the true position
@@ -4189,7 +4296,7 @@ let lastDrive12=null;
 let golferSlot=0,recordPrefix="up12.practice.";
 function scoreKey(c,i){return recordPrefix+"best18."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
-function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+"ghost18."+(hole?.clash?4:COURSE)+"."+H;}
+function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+"ghost19."+(hole?.clash?4:COURSE)+"."+H;}
 function resetRecording(){
   recording=[];comparison=null;playback=null;
   $("stopFilm").hidden=true;
@@ -4570,6 +4677,16 @@ function grandMove(h){
  }
  for(const {z,mesh,x,r,width} of world.userData.mouths||[]){
    const eye=camera.position;
+   if(intro>0&&flight&&Number.isFinite(flight.focusZ)&&state!=="menu"){
+     // Keep the cup and route readable through tunnel roofs. Fade before
+     // the lens reaches a roof, then restore the arch behind it.
+     const low=Math.min(eye.z,flight.focusZ),high=Math.max(eye.z,flight.focusZ);
+     const clearance=Math.max(low-z,z-high,0)-width;
+     const opacity=easeFlight((clearance-1)/10);
+     mesh.visible=opacity>.002;
+     mesh.material.opacity=opacity;
+     continue;
+   }
    const under=Math.abs(eye.x-x)<r-1&&eye.y<Math.sqrt(Math.max(0,r*r-(eye.x-x)**2))+1;
    const near=Math.abs(eye.z-z);
    const blocked=!under&&p&&Math.abs(p.z-z)<width+9&&intro<.4;
@@ -4765,7 +4882,7 @@ async function hash(s) {
     return "" + h;
   }
 }
-const BALL = 0.0637; // ball radius
+const BALL = 0.0637 * 2.5; // V19 radius in metres
 
 
 
@@ -4799,6 +4916,22 @@ let me = null,
 
 
 // Shared by browser practice, prediction, and the authoritative simulation.
+
+// Shared with the room clock. Ignore the rail extensions behind the
+// starting position and cup when determining the actual flight length.
+function flightRoute(h){
+ const route=[{...h.tee,d:0}];
+ const mid=h.line.slice(1,-1);
+ if(h.tee.x!==0||h.tee.z!==0)mid.reverse();
+ for(const [x,z] of [...mid,[h.cup.x,h.cup.z]]){
+   const p=route.at(-1),len=Math.hypot(x-p.x,z-p.z);
+   if(len>1e-7)route.push({x,z,d:p.d+len});
+ }
+ const length=route.at(-1).d;
+ return {route,length,seconds:4.25+length/49};
+}
+
+const fixes21=true;
 const DEFAULT_LIMIT = 8;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
@@ -5523,7 +5656,7 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
-  p.skip=false;p.jumped=false;
+  p.skip=false;p.jumped=false;p.guard21=0;
   if(powerSkipV4 && pw>.5){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
@@ -5640,7 +5773,9 @@ function featureContact(p,o,dt){
       vy=Math.min(4.7,.75*approach);
       if(o.span){
         // A powered takeoff adds forward speed but retains lateral aim.
-        const v=Math.max(approach,6.3+o.span*.43);
+        const base=6.3+o.span*.43;
+        // Clear the gap at minimum takeoff speed, then carry farther with speed.
+        const v=fixes21?base*(o.span+1.1+.36*(approach-2.15))/(o.span+3.4):Math.max(approach,base);
         vz=-v;vy=Math.min(6.6,GRAV*(o.span+3.4)/2/(6.3+o.span*.43));
         p.jumped=true;
       }
@@ -5678,7 +5813,13 @@ function featureContact(p,o,dt){
   }
 }
 function obstacles(p,dt){
+  // Ignore only a moving contact already present at release. Rebuild the
+  // mask each substep so the first separation restores normal impacts.
+  const fresh=fixes21&&p.time===dt, prior=p.guard21||0;
+  p.guard21=0;
+  let index=0;
   for(const o of hole.obs){
+    const bit=1<<index++, guarded=fresh||(prior&bit);
     if(o.k==="spring"||o.k==="ramp"||o.k==="rift"){featureContact(p,o,dt);continue;}
     if(o.giant&&p.y>=(o.k==="m"?.68*o.size:o.pendulum?5.3:o.k==="b"?.31*o.size:o.spoke?FURNACE.height:.15))continue;
     if(!o.giant&&o.k!=="m" && p.y>=(o.spoke?FURNACE.height:.15)) continue;
@@ -5687,6 +5828,7 @@ function obstacles(p,dt){
     if(o.pendulum){
       const r=Math.hypot(dx,dz),reach=(o.radius||.39)+BALL;
       if(r<reach){
+        if(guarded){p.guard21|=bit;continue}
         const nx=r?dx/r:1,nz=r?dz/r:0;
         p.x+=nx*(reach-r);p.z+=nz*(reach-r);
         const speed=(vx-obstacleMotion(o,obsNow).speed)*nx+vz*nz;
@@ -5716,6 +5858,7 @@ function obstacles(p,dt){
       const t=rotorAngle(o,obsNow),ax=Math.cos(t),az=Math.sin(t);
       const l=Math.max(o.spoke?0:-ARM_HALF,Math.min(o.spoke||ARM_HALF,dx*ax+dz*az)),ex=dx-ax*l,ez=dz-az*l,d=Math.hypot(ex,ez),reach=BALL+(o.spoke?FURNACE.half:ARM_RADIUS);
       if(d<reach){
+        if(guarded){p.guard21|=bit;continue}
         const nx=d?ex/d:-az,nz=d?ez/d:ax;
         p.x+=nx*(reach-d);p.z+=nz*(reach-d);
         const speed=l*(o.rate??(o.spoke?FURNACE.rate:1.1));
@@ -5736,7 +5879,8 @@ function obstacles(p,dt){
     else {
       const cart=o.k==="m";
       const a=Math.abs(u)-(o.size||1)*(cart?CART.halfWidth:.45), b=Math.abs(f)-(o.size||1)*(cart?CART.halfDepth:.12);
-      if(a<BALL&&b<BALL){ // push out of the nearest face and bounce
+      if(a<BALL&&b<BALL){
+        if(guarded){p.guard21|=bit;continue} // push out of the nearest face and bounce
         const side=a>b, sg=Math.sign(side?u:f)||1, nx=(side?o.rx:o.fx)*sg, nz=(side?o.rz:o.fz)*sg;
         const push=BALL-(side?a:b); p.x+=nx*push; p.z+=nz*push;
         const relative=vx*nx+vz*nz-obstacleMotion(o,obsNow).speed*(nx*o.rx+nz*o.rz);
@@ -5758,6 +5902,17 @@ function obstacles(p,dt){
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
+  p.guard21=0;
+  // A stopped shot must have permanent footing, even when the ferry moves away.
+  if(fixes21&&!p.done)for(const o of hole.obs)if(o.k==="P"){
+    const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.rx+dz*o.rz,f=dx*o.fx+dz*o.fz;
+    const bank=GAP_DEPTH+BALL+.025;
+    if(Math.abs(u)<(o.half??2)+BALL&&Math.abs(f)<bank){
+      const shift=(f>=0?bank:-bank)-f;
+      p.x+=o.fx*shift;p.z+=o.fz*shift;
+      rail(p);
+    }
+  }
   p.skip=p.air=p.cup=false;
   if(!p.done) p.y=0;
   if(p.st>=strokeLimit && !p.done) {
@@ -6140,7 +6295,7 @@ function updatePrediction(){
  }
  $("predicted").innerHTML='<path d="'+path+'" fill="none" stroke="#a1fff2" stroke-width=".11" stroke-dasharray=".18 .1"/>'+marks+'<circle cx="'+q.x+'" cy="'+q.z+'" r=".22" stroke="white" stroke-width=".07" fill="'+(q.lastHazard?"#ff6060":"#60fdbe")+'"/>';
  const remaining=Math.hypot(q.x-hole.cup.x,q.z-hole.cup.z);
- $("forecast").textContent=(q.lastHazard?"Reset":q.done?"In cup":remaining.toFixed(1)+"m left")+" · Δ "+dh.toFixed(1)+"m"+(net.on?" · solo estimate":"");
+ $("forecast").textContent=(q.lastHazard?"Reset":q.done?"In cup":remaining.toFixed(1)+" m direct")+" · Δ "+dh.toFixed(1)+"m"+(net.on?" · solo estimate":"");
 }
 function filmPad(){
  const pad=navigator.getGamepads?.()?.[0];if(!pad)return;
@@ -7159,7 +7314,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>8)break;
-  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4||s[5]===5||s[5]===6)))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4||s[5]===5||s[5]===6||s[5]===7||s[5]===8)))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>goldLimit(list.length-1))break;
  }
@@ -7376,7 +7531,7 @@ function finish(p){
  const success=points(selected,shots)===3,first=success&&k===cleared;
  const improved=!!shots&&shots<(best[selected]||9);
  if(k<=cleared&&(improved||(success&&!book[k]?.[1]&&k>=paid*3))){
-  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,6]):null;
+  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,8]):null;
   book[k]=[shots,proof];save();
  }
  result={shots,first,success,improved};
