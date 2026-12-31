@@ -450,6 +450,7 @@ function strokeScore(player, limit = strokeLimit) {
 // Only the server enables the previous model, for pending offline rewards.
 const legacyRoll12=false;
 const reboundV3=true;
+const powerSkipV4=true;
 function launchSpeed(power) {
   if(legacyRoll12) return power<=0?0:power<.14?.12+15.7*power:1.1+8.7*power; // short holds still roll forward
   // Smooth off the top of the power curve while preserving the longest drives.
@@ -1001,6 +1002,17 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
+  p.skip=false;
+  if(powerSkipV4 && pw>.5){
+    const surface=surf(p);
+    // Add a small vertical impulse relative to the local slope.
+    const drive=Math.min(1,2*pw-1);
+    const lift=1.46*drive*(1.6-.6*drive)*(surface==="sand"?0:surface==="rough"?.52:1);
+    if(lift>0){
+      vy=vx*t.dx+vz*t.dz+lift;
+      p.air=p.skip=true;
+    }
+  }
   p.time=p.still=p.rest=p.soundAt=0;
   shot={x:p.x,z:p.z};
   p.lastHazard=null; haptic(10); p.st++; p.h=aim; state="roll"; hud();
@@ -1093,8 +1105,8 @@ function featureContact(p,o,dt){
   if(o.k==="ramp"){
     const lateral=dx*o.rx+dz*o.rz, remaining=-(dx*o.fx+dz*o.fz);
     const approach=vx*o.fx+vz*o.fz;
-    if(p.air||p.y>.001||Math.abs(lateral)>o.half||remaining<0||remaining>=approach*dt||approach<2.15)return;
-    vy=Math.min(4.4,approach*.65);
+    if((p.skip?p.y>.115:p.air||p.y>.001)||Math.abs(lateral)>o.half||remaining<0||remaining>=approach*dt||approach<2.15)return;
+    p.skip=false;vy=Math.min(4.4,approach*.65);
     p.air=true; p.y=.006;
     beep(205,.18,SET.sfx*.55,"sine",510);
     return;
@@ -1105,7 +1117,7 @@ function featureContact(p,o,dt){
     const e=o.exit, speed=Math.hypot(vx,vz), s=Math.min(6.6,speed*.86);
     const offset=(p.x*o.z-p.z*o.x)/Math.hypot(o.x,o.z);
     const yaw=-offset*.36, forward=s*Math.cos(yaw), side=s*Math.sin(yaw);
-    p.x=e.x;p.z=e.z;p.y=vy=0;p.air=false;
+    p.x=e.x;p.z=e.z;p.y=vy=0;p.air=p.skip=false;
     vx=e.dx*forward-e.dz*side;vz=e.dz*forward+e.dx*side;
     p.h=Math.atan2(vx,-vz);
     beep(322,.35,SET.sfx*.64,"sine",1285);
@@ -1175,7 +1187,7 @@ function obstacles(p,dt){
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
-  p.air=p.cup=false;
+  p.skip=p.air=p.cup=false;
   if(!p.done) p.y=0;
   if(p.st>=strokeLimit && !p.done) {
     p.done=true; p.outcome="limit";
@@ -1289,8 +1301,10 @@ function land(p,t) {
   const sand=sf==="sand", rough=sf==="rough";
   // More elastic fairways on firm impacts. Small hops still die away.
   const rebound=reboundV3 ? (rough ? .23 : .35+.17*Math.min(1,Math.max(0,(v-.85)/1.65))) : (rough?.18:.35);
-  const bounce=sand || v<.85 ? 0 : v*rebound;
-  const keep=sand?.3:1-Math.min(rough?.52:.32,v*.05);
+  const skipping=p.skip && !sand && !rough && v<1.7;
+  const bounce=skipping ? (v>.38 ? .57*v : 0) : sand || v<.85 ? 0 : v*rebound;
+  p.skip=skipping && bounce>0;
+  const keep=skipping ? 1-.023*v : sand?.3:1-Math.min(rough?.52:.32,v*.05);
   vx=(vx+v*nx)*keep+bounce*nx;
   vz=(vz+v*nz)*keep+bounce*nz;
   vy=(vy+v*ny)*keep+bounce*ny;
@@ -1305,6 +1319,7 @@ function physics(dt) {
   if(!p.cup && p.time>20 && !p.air) return settle();
   if(!p.cup && (p.y||0)<.55 && obstacles(p,dt)) return;
   if(p.air || p.cup) {
+    if(p.skip && (p.y>.115 || p.cup))p.skip=false;
     if(!p.cup && p.y>.05) {
       vx+=hole.wx*.25*dt; vz+=hole.wz*.25*dt;
     }
@@ -1319,7 +1334,7 @@ function physics(dt) {
       rail(p);
     }
     const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
-    if(r<CR && (p.cup || p.y<=0)) return lip(p,dt,r);
+    if(r<CR && (p.cup || p.y<=0)){p.skip=false;return lip(p,dt,r)}
     if(p.cup) {
       p.cup=false;
       if(p.y>0 && vy>.25) toast("Lip out!",650);
@@ -3164,8 +3179,8 @@ function onSnap(m) {
   syncClock(m);
   net.left = m.left;
   const map = {};
-  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome, gone = 0] of m.b) {
-    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome, out: gone };
+  for (const [id, x, y, z, vx, vy, vz, st, done, moving, n, k, h, cup, air, time = 0, rest = 0, sx, sz, outcome, gone = 0, skip = 0] of m.b) {
+    const p = P.find((q) => q.id == id), s = { x, y, z, vx, vy, vz, st, done: !!done, moving: !!moving, n, h, cup: !!cup, air: !!air, time, rest, outcome, out: gone, skip:!!skip };
     if (!p) continue;
     map[id] = s;
     if (p != net.me) { if (s.done && !p.done) toast(p.name + (outcome==="holed"?" finished":" reached the limit"), 1200); p.outcome=outcome; p.st = st; p.done = !!done; p.moving = !!moving; continue; }
@@ -3761,6 +3776,7 @@ function strokeScore(player, limit = strokeLimit) {
 // Only the server enables the previous model, for pending offline rewards.
 const legacyRoll12=false;
 const reboundV3=true;
+const powerSkipV4=true;
 function launchSpeed(power) {
   if(legacyRoll12) return power<=0?0:power<.14?.12+15.7*power:1.1+8.7*power; // short holds still roll forward
   // Smooth off the top of the power curve while preserving the longest drives.
@@ -4124,6 +4140,17 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
+  p.skip=false;
+  if(powerSkipV4 && pw>.5){
+    const surface=surf(p);
+    // Add a small vertical impulse relative to the local slope.
+    const drive=Math.min(1,2*pw-1);
+    const lift=1.46*drive*(1.6-.6*drive)*(surface==="sand"?0:surface==="rough"?.52:1);
+    if(lift>0){
+      vy=vx*t.dx+vz*t.dz+lift;
+      p.air=p.skip=true;
+    }
+  }
   p.time=p.still=p.rest=p.soundAt=0;
   shot={x:p.x,z:p.z};
   p.lastHazard=null; haptic(10); p.st++; p.h=aim; state="roll"; hud();
@@ -4215,8 +4242,8 @@ function featureContact(p,o,dt){
   if(o.k==="ramp"){
     const lateral=dx*o.rx+dz*o.rz, remaining=-(dx*o.fx+dz*o.fz);
     const approach=vx*o.fx+vz*o.fz;
-    if(p.air||p.y>.001||Math.abs(lateral)>o.half||remaining<0||remaining>=approach*dt||approach<2.15)return;
-    vy=Math.min(4.4,approach*.65);
+    if((p.skip?p.y>.115:p.air||p.y>.001)||Math.abs(lateral)>o.half||remaining<0||remaining>=approach*dt||approach<2.15)return;
+    p.skip=false;vy=Math.min(4.4,approach*.65);
     p.air=true; p.y=.006;
     beep(205,.18,SET.sfx*.55,"sine",510);
     return;
@@ -4227,7 +4254,7 @@ function featureContact(p,o,dt){
     const e=o.exit, speed=Math.hypot(vx,vz), s=Math.min(6.6,speed*.86);
     const offset=(p.x*o.z-p.z*o.x)/Math.hypot(o.x,o.z);
     const yaw=-offset*.36, forward=s*Math.cos(yaw), side=s*Math.sin(yaw);
-    p.x=e.x;p.z=e.z;p.y=vy=0;p.air=false;
+    p.x=e.x;p.z=e.z;p.y=vy=0;p.air=p.skip=false;
     vx=e.dx*forward-e.dz*side;vz=e.dz*forward+e.dx*side;
     p.h=Math.atan2(vx,-vz);
     beep(322,.35,SET.sfx*.64,"sine",1285);
@@ -4297,7 +4324,7 @@ function obstacles(p,dt){
 function settle() {
   const p=P[turn];
   vx=vy=vz=p.time=p.still=0;
-  p.air=p.cup=false;
+  p.skip=p.air=p.cup=false;
   if(!p.done) p.y=0;
   if(p.st>=strokeLimit && !p.done) {
     p.done=true; p.outcome="limit";
@@ -4411,8 +4438,10 @@ function land(p,t) {
   const sand=sf==="sand", rough=sf==="rough";
   // More elastic fairways on firm impacts. Small hops still die away.
   const rebound=reboundV3 ? (rough ? .23 : .35+.17*Math.min(1,Math.max(0,(v-.85)/1.65))) : (rough?.18:.35);
-  const bounce=sand || v<.85 ? 0 : v*rebound;
-  const keep=sand?.3:1-Math.min(rough?.52:.32,v*.05);
+  const skipping=p.skip && !sand && !rough && v<1.7;
+  const bounce=skipping ? (v>.38 ? .57*v : 0) : sand || v<.85 ? 0 : v*rebound;
+  p.skip=skipping && bounce>0;
+  const keep=skipping ? 1-.023*v : sand?.3:1-Math.min(rough?.52:.32,v*.05);
   vx=(vx+v*nx)*keep+bounce*nx;
   vz=(vz+v*nz)*keep+bounce*nz;
   vy=(vy+v*ny)*keep+bounce*ny;
@@ -4427,6 +4456,7 @@ function physics(dt) {
   if(!p.cup && p.time>20 && !p.air) return settle();
   if(!p.cup && (p.y||0)<.55 && obstacles(p,dt)) return;
   if(p.air || p.cup) {
+    if(p.skip && (p.y>.115 || p.cup))p.skip=false;
     if(!p.cup && p.y>.05) {
       vx+=hole.wx*.25*dt; vz+=hole.wz*.25*dt;
     }
@@ -4441,7 +4471,7 @@ function physics(dt) {
       rail(p);
     }
     const r=Math.hypot(p.x-hole.cup.x,p.z-hole.cup.z);
-    if(r<CR && (p.cup || p.y<=0)) return lip(p,dt,r);
+    if(r<CR && (p.cup || p.y<=0)){p.skip=false;return lip(p,dt,r)}
     if(p.cup) {
       p.cup=false;
       if(p.y>0 && vy>.25) toast("Lip out!",650);
@@ -5679,7 +5709,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>8)break;
-  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3)))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4)))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>=holeAt(list.length-1).par)break;
  }
@@ -5867,7 +5897,7 @@ function finish(p){
  const success=points(selected,shots)===3,first=success&&k===cleared;
  const improved=!!shots&&shots<(best[selected]||9);
  if(improved&&k<=cleared){
-  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,3]):null;
+  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,4]):null;
   book[k]=[shots,proof];save();
  }
  result={shots,first,success,improved};
