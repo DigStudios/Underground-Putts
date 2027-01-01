@@ -89,10 +89,11 @@ function open({endpoint,token}){
       WHERE excluded.updated>=up12_profiles.updated`,[account,data,now]]]);
   }
   function month(){const d=new Date();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
-  async function board(course,mode,season=false){
+  async function board(course,mode,season=false,tags=null){
+    const filter=tags?" AND player IN ("+tags.map(()=>"?").join(",")+")":"";
     const [rows]=await query([[`SELECT player,name,min(strokes) AS strokes,count(*) AS rounds FROM up12_results
-      WHERE course=? AND mode IN (?,?) AND played>=? AND strokes IS NOT NULL
-      GROUP BY player ORDER BY strokes,player LIMIT 1000`,[course,mode,mode+"-18",season?month():0]]]);
+      WHERE course=? AND mode=? AND played>=? AND strokes IS NOT NULL${filter}
+      GROUP BY player ORDER BY strokes,player LIMIT 50`,[course,mode+"-18",season?month():0,...(tags||[])]]]);
     return rows;
   }
   async function division(tag){
@@ -117,7 +118,7 @@ function open({endpoint,token}){
       const ranked=r.set.mode!=="stroke"&&p.sc.length===9&&p.sc.every(n=>Number.isInteger(n)&&n>=1&&n<=8)&&p.outcomes.filter(o=>o==="holed").length===9;
       if(!ranked&&!award.coins)continue;
       rows.push([r.coinEvent+"-"+(r.set.leg||0)+"-"+p.id,r.coinEvent,
-        award.coins?p.account:null,award.coins,award.place,ranked?p.tag:null,ranked?p.name:null,
+        award.coins?p.account:null,award.coins,award.prizePlace??award.place,ranked?p.tag:null,ranked?p.name:null,
         ranked?r.set.course:null,ranked?r.set.mode+"-18":null,ranked?p.sc.reduce((n,v)=>n+v,0):null,played]);
     }
     return rows;
@@ -132,18 +133,26 @@ function open({endpoint,token}){
 }
 module.exports={open,config};
 
-// Explicit, repeatable import of a trusted V12 SQLite backup, never browser data.
+// Only for an explicit, offline migration from a trusted SQLite snapshot.
+// Preserve receipts, accounts and equipment. Deliberately require fresh logins.
 async function importCopy(remote,filename){
   const {DatabaseSync}=require("node:sqlite");
   const db=new DatabaseSync(filename,{readOnly:true});
   const has=name=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const rows=table=>db.prepare("SELECT * FROM "+table).iterate();
   let count=0;
   try{
-    if(!has("rounds")&&!has("scores12")&&!has("podium_credits"))throw Error("Expected a V12 backup");
+    if(!has("rounds")&&!has("scores12")&&!has("podium_credits")&&!has("up23_users"))throw Error("Expected a game database");
+    await require("./accounts.cjs").open(remote,()=>{}).ready();
+    if(has("up23_users"))for(const u of rows("up23_users")){
+      const [found]=await remote.accountQuery([["SELECT golfer,username,verifier,progress FROM up23_users WHERE golfer=? OR username=?",[u.golfer,u.username]]]);
+      if(found.some(r=>r.golfer!==u.golfer||r.username!==u.username||r.verifier!==u.verifier||r.progress!==u.progress))
+        throw Error("Account conflict. Import to an empty staging database and reconcile before switching servers.");
+    }
     const batch=[];
     for(const table of ["rounds","podium_credits","scores12"]){
       if(!has(table))continue;
-      for(const row of db.prepare("SELECT * FROM "+table).iterate()){
+      for(const row of rows(table)){
         if(table==="scores12")await remote.store(row.id,row.profile,row.updated);
         else if(table==="rounds")batch.push(["old-rank-"+row.id+"-"+row.player+"-"+row.played,"old-"+row.id,null,0,null,row.player,row.name,row.course,row.mode,row.strokes,row.played]);
         else batch.push(["old-credit-"+row.golfer+"-"+row.event,row.event,row.golfer,row.coins,row.place,null,null,null,null,null,row.played]);
@@ -152,16 +161,31 @@ async function importCopy(remote,filename){
       }
       if(batch.length){await remote.write(batch);batch.length=0}
     }
-    console.log("Checked",count,"V12 records. Existing credits and newer saves are preserved.");
+    for(const [table,fields] of Object.entries({
+      up23_users:"golfer,username,salt,verifier,progress,rev",
+      up12_balls:"golfer,skin,price",up12_anime_balls:"golfer,skin,price",up12_equipped:"golfer,skin"
+    })){
+      if(!has(table))continue;
+      const cols=fields.split(",");
+      const sql="INSERT INTO "+table+" ("+fields+") VALUES ("+cols.map(()=>"?").join(",")+") ON CONFLICT DO NOTHING";
+      for(const row of rows(table)){
+        await remote.accountQuery([[sql,cols.map(k=>row[k])]]);
+        count++;
+      }
+    }
+    return count;
   }finally{db.close()}
 }
+module.exports.importCopy=importCopy;
+
+
 if(require.main===module){
   (async()=>{
     const settings=config();
     if(!settings)throw Error("Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the environment.");
     const remote=open(settings);
     if(process.argv[2]==="import"&&process.argv[3]){
-      await remote.ready();await importCopy(remote,process.argv[3]);
+      await remote.ready();console.log("Checked",await importCopy(remote,process.argv[3]),"records. Verify the staging copy before cutover.");
     }else if(process.argv[2]==="check"){
       await remote.ready();console.log("Turso schema and connection verified.");
     }else throw Error("Use node turso.cjs check or node turso.cjs import PATH_TO_BACKUP");

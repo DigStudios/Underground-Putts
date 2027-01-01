@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23 · Career Tours</title>
+    <title>Underground Putt · V23.1 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="90d6af543eb501d0e55e">
+    <meta name="putt-build" content="74e8535423f835ac454e">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -72,13 +72,6 @@
 <circle cx="143" cy="54" r="10" fill="#fffcba" stroke="#feb939" stroke-width="4"/></svg>
   <span class="title">Online</span><span class="desc">Up to 12 players</span>
   <svg aria-hidden="true" class="arr" viewBox="0 0 24 26"><use href="#arrow"/></svg></span></button>
-<button id="tournaments" class="mode locked" data-locked="Tournaments" aria-haspopup="dialog">
-  <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
-<defs><pattern id="check" width="19" height="19" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#fff3cd"/><path fill="#361d38" d="M0 0h9.5v9.5H0zM9.5 9.5H19V19H9.5z"/></pattern>
-<g id="flag"><path d="M56 19 120 104" stroke="#561b15" stroke-width="11"/><path d="M56 19 120 104" stroke="url(#gold)" stroke-width="7"/><path d="M58 22Q32 28 19 48L40 76Q55 54 80 52Z" fill="url(#check)" stroke="#ffd269" stroke-linejoin="round" stroke-width="3"/><circle cx="54" cy="16" r="6" fill="url(#gold)"/></g></defs>
-<use href="#flag"/><use href="#flag" transform="translate(180 0) scale(-1 1)"/><circle cx="90" cy="67" r="24" fill="#ac2835" stroke="url(#gold)" stroke-width="5"/><use href="#star" transform="translate(90 66) scale(.98)"/></svg>
-  <span class="title">Tournaments</span><span class="desc">Opening Soon</span>
-  <svg aria-hidden="true" class="arr lock12" viewBox="0 0 24 26"><use href="#lock"/></svg></span></button>
 <button id="shop" class="mode">
   <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
 <path d="M47 58h86v43H47Z" fill="#47396d" stroke="url(#gold)" stroke-width="5"/>
@@ -95,6 +88,7 @@
 <footer class="tools">
 <button id="guide10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg>Learn</button>
 <button id="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M2 6h4m5 0h11M2 18h11m5 0h4"/><circle cx="8" cy="6" r="3.1"/><circle cx="16" cy="18" r="3.1"/></svg>Settings</button>
+<button type="button" id="privacyOpen23">Privacy</button>
 </footer>
 </main></div>
 <div class="v12ui" id="practiceCard" hidden>
@@ -260,18 +254,33 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
 // 01-helpers.js - Small shortcuts: find elements, save/load, password hashing
 const $ = (id) => document.getElementById(id),
   COL = ["#ffffff","#ff987b","#69eafa","#ffdf62","#c7a0ff","#99ff8d","#ff91cd","#a1c4ff","#ffb057","#b6ffef","#fc7474","#e4fc5c"];
-const ls = (k, d) => {
-    try {
-      return JSON.parse(localStorage.getItem(k)) ?? d;
-    } catch (e) {
-      return d;
-    }
-  },
-  sv = (k, v) => {
-    try {
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
-  };
+// Preserve one in-memory golfer and the latest writes if browser storage is unavailable.
+const temporary23=new Map();
+let warnedStorage23=false;
+function hasVolatile23(){return temporary23.size!==0}
+function rawRead23(k){
+ if(temporary23.has(k))return temporary23.get(k);
+ try{return localStorage.getItem(k)}catch{return null}
+}
+function storageKeys23(){
+ let keys=[];try{keys=Object.keys(localStorage)}catch{}
+ return [...new Set([...keys,...temporary23.keys()])].filter(k=>!temporary23.has(k)||temporary23.get(k)!==null);
+}
+function warnStorage23(){
+ if(warnedStorage23)return;
+ warnedStorage23=true;
+ setTimeout(()=>{if(hasVolatile23())toast("Storage unavailable. Some saves only last this session.",6000)},1800)
+}
+function rawStore23(k,value){
+ try{localStorage.setItem(k,value);temporary23.delete(k);return true}
+ catch{temporary23.set(k,String(value));warnStorage23();return false}
+}
+function removeStored23(k){
+ try{localStorage.removeItem(k);temporary23.delete(k);return true}
+ catch{temporary23.set(k,null);warnStorage23();return false}
+}
+function ls(k,d){try{return JSON.parse(rawRead23(k))??d}catch{return d}}
+function sv(k,v){try{return rawStore23(k,JSON.stringify(v))}catch{return false}}
 async function hash(s) {
   try {
     const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -427,7 +436,7 @@ function showSetup() {
 }
 function takeName(){
   const n=$("un").value.trim().slice(0,14) || "Golfer";
-  if(!member23)sv("bg_name",n); me=n;
+  if(!member23)sv("bg_name."+golferSlot,n); me=n;
   setupList=[{name:n}];
 }
 $("single").onclick=()=>{takeName();N=HOLES.length;begin(picked,true);};
@@ -1953,14 +1962,7 @@ function init() {
   renderer.userData10=d;
   
   ribbon12=makeRibbon12();
-  const rs = () => {
-    renderer.setPixelRatio(SET.sharp?Math.min(devicePixelRatio,mobileGPU?1.5:2):1);
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-  };
-  addEventListener("resize", rs);
-  rs();
+  fit();
 }
 function startGameLoop(){
   let last = performance.now();
@@ -3677,8 +3679,7 @@ function grad(x,z) { const t=groundAt(x,z); return [t.dx,t.dz]; }
 function fit() {
   if (!renderer) return;
   const c = $("c"), w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
-  const phone = matchMedia("(pointer: coarse)").matches;
-  renderer.setPixelRatio(SET.sharp ? Math.min(devicePixelRatio, phone || mobileGPU ? 1.5 : 2) : 1);
+  resolution();
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.zoom = Math.max(0.7, Math.min(1, w / h / 0.8)); // see more on tall screens
@@ -3777,7 +3778,7 @@ function connect(first) {
       $("panel").hidden = true;
       netView('<h2>Reconnecting…</h2><button data-a="close">Leave</button>');
       net.retry = setTimeout(() => connect(), Math.min(8000,750*2**Math.min(4,net.failed=(net.failed||0)+1)));
-    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>For local multiplayer, start the Node server from the extracted game folder and open its address in your browser. Hosted rooms may need a moment to wake up.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
+    } else if (!box.hidden) netView('<h2>Cannot reach the server</h2><p>Check your connection, then try again. Your saved progress stays on this device.</p><button data-a="home">Retry</button><button data-a="close">Back</button>');
   };
 }
 setInterval(() => {
@@ -3871,7 +3872,7 @@ function chooseLobby12(){
  netView(head12("Create","lobby",'<button data-a="home">‹　Back</button>')+`
  <div class="vGrid vChoose">
  <button data-a="pub">${badge12("playOnline")}<strong>Public lobby</strong><small>Anyone can find and join your room.</small><span>Play for coins　›</span></button>
- <button data-a="priv">${badge12("lock")}<strong>Private lobby</strong><small>Invite friends with a link or code.</small><span>Invite only · No coins　›</span></button>
+ <button data-a="priv">${badge12("lock")}<strong>Private lobby</strong><small>Invite only. Ranked and Cup scores appear publicly.</small><span>Invite only · No coins　›</span></button>
  </div><div class="vBar"><span class="vChip">Up to 12 golfers per lobby</span></div>`);
   box.querySelector("[data-a=pub]").focus({preventScroll:true});
 }
@@ -3887,6 +3888,7 @@ function readiness(room) {
   const others=room.players.filter(p=>p.on&&p.id!==room.host);
   const ready=others.filter(p=>p.ready).length;
   if(host) {
+    if(room.matched&&!others.length)return '<button class="go" disabled>Waiting for another golfer</button>';
     const action=room.phase==="end"?'data-n="start"':'data-a="start"';
     return '<button class="go" '+action+(ready<others.length?' disabled>Waiting · '+ready+'/'+others.length+' ready':room.phase==="end"?'>Rematch':'>Start match')+'</button>';
   }
@@ -4034,7 +4036,7 @@ function onMsg(m) {
   }
   if (m.t == "room") {
     net.room = m;
-    if(m.phase==="saving")countdown.textContent="Saving match…";
+    if(m.phase==="saving"&&net.on)savingPanel23();
     $("setup").hidden = true;
     if (net.on && m.phase !== "lobby") sync();
     if (m.phase == "lobby") { if (net.on) { net.on = false; clearBalls(); countdown.textContent = ""; $("panel").hidden = true; state = "menu"; $("hud").hidden = $("lb").hidden = $("ctl").hidden = true; } lobbyView(); }
@@ -4054,10 +4056,17 @@ function onMsg(m) {
     net.board=null;countdown.textContent="";
     hud(); if(hole.clash||hole.arena)toast(hole.tip,3200); $("setup").hidden = true; $("lb").hidden = $("hud").hidden = $("ctl").hidden = false;
   }
+    if(m.t==="hole"&&net.room?.phase==="saving")savingPanel23();
   if (m.t == "result") results(m.last);
 }
+function savingPanel23(){
+  resetControls();state="watch";
+  countdown.textContent="";box.hidden=true;$("ctl").hidden=true;
+  panel(head12("Saving","match")+'<div class="vFrame vCompact"><p role="status">Result pending. You can leave while the server saves your round. Open Online later to refresh your balance.</p><button class="go" id="leavePending23">Leave</button></div>');
+  $("leavePending23").onclick=leave;
+}
 function results(last) {
-  recordBest(net.me);
+  onlineVictory11();
   $("ctl").hidden=true;
   charging = false; state = "watch"; pw = 0; countdown.textContent = "";
   const host = net.room.host == net.id;
@@ -4656,6 +4665,10 @@ function grandArt(h,cave,cube,drum,lights){
      const cable=add(new THREE.CylinderGeometry(.14,.14,1,8),new THREE.MeshBasicMaterial({color:0xf5aa39}),o.x,top,o.z);
      g.userData.rope={cable,top,frame};
      b.solid(ball,0,2.67,0,0,0,0,2.65,2.65,2.65,iron);
+     // The arcade collision footprint extends to the turf. Show its edge
+     // on the moving weight without changing any recorded shots.
+     ring(o.radius,.18,.30,night);
+     ring(o.radius,.36,.06,stripe);
      for(let j=-2;j<=2;j++)ring(Math.sqrt(7.1-j*j),2.67+j,j===0?.52:.19,j===0?stripe:gold);
      ring(1,5.2,.55,night);ring(.62,5.57,.35,gold);
      for(let j=0;j<10;j++)b.solid(jewel,2.44*Math.cos(.628*j),3.27,2.44*Math.sin(.628*j),0,j,0,.34,.42,.34,gold);
@@ -6321,13 +6334,13 @@ function updatePrediction(){
  const remaining=Math.hypot(q.x-hole.cup.x,q.z-hole.cup.z);
  $("forecast").textContent=(q.lastHazard?"Reset":q.done?"In cup":remaining.toFixed(1)+" m direct")+" · Δ "+dh.toFixed(1)+"m"+(net.on?" · solo estimate":"");
 }
-function filmPad(){
+function filmPad(dt){
  const pad=navigator.getGamepads?.()?.[0];if(!pad)return;
  if(padMenu11(pad))return;
  const down=i=>pad.buttons[i]?.pressed,prev=filmPad.last||[];
  if(down(9)&&!prev[9]){if($("panel").hidden)matchMenu();else $("resume")?.click()}
  if(state==="aim"&&$("panel").hidden){
-  const x=pad.axes[0]||0;if(Math.abs(x)>.16)aim+=x*.018*SET.sense*(SET.precision?.2:1);
+  const x=pad.axes[0]||0;if(Math.abs(x)>.16)aim+=x*1.08*dt*SET.sense*(SET.precision?.2:1);
   if(down(0)&&!prev[0]){startAudio();press()}
   if(down(1))cancelShot();
   if(!down(0)&&prev[0]&&charging&&shotPointer===null){updateCharge();release()}
@@ -6348,12 +6361,13 @@ function resolution(){
  }
 }
 function applyV10(){
+ $("ctl").classList.toggle("highLift",SET.offset>=18);
  const b=document.body;hit.style.opacity=SET.opacity;b.dataset.palette=SET.palette;b.classList.toggle("southpaw",SET.left);
  b.style.setProperty("--inset",(SET.left?1:-1)*Math.min(innerWidth-150,SET.horizontal*innerWidth/100)+"px");b.style.setProperty("--hitSize",SET.size);b.style.setProperty("--lift",SET.offset+"dvh");
  resolution()
 }
 function v10Frame(dt){
- filmPad();
+ filmPad(dt);
  if(SET.quality==="auto"&&state!=="menu"&&$("panel").hidden&&dt>0){
   elapsed10+=dt;frames10++;
   if(elapsed10>3){
@@ -6437,12 +6451,35 @@ addEventListener("resize",()=>{clearTimeout(resizeTimer12);resizeTimer12=setTime
 </script>
 
 <script data-source="35-league">
-function leagueKey(){
- if(member23)return member23.id;
- let key=ls("league.v10."+golferSlot,null);
- if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,"0")).join("");sv("league.v10."+golferSlot,key)}
- return key;
+let guestKey23="";
+function leagueKey(){return member23?.id||guestKey23}
+function moveSave23(old,key){
+ const raw=rawRead23(old);
+ if(raw===null||key===old)return;
+ if(rawRead23(key)!==null)return;
+ if(rawStore23(key,raw))removeStored23(old);
 }
+function selectGuest23(key){
+ guestKey23=key;golferSlot="guest."+key;recordPrefix="up23.practice."+golferSlot+".";
+ if(ls("league.v10.0",null)!==key)sv("league.v10.0",key);
+}
+function freshGuest23(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,"0")).join("");
+}
+(()=>{
+ const key=ls("league.v10.0",null);
+ selectGuest23(/^[0-9a-f]{48}$/.test(key)?key:freshGuest23());
+ if(!ls("up23.splitGuests",false)){
+  // Retry a quota-limited migration for the original guest, even if another
+  // golfer has since been selected. Never mark temporary writes complete.
+  const owner=ls("up23.migrationSlot",golferSlot);
+  sv("up23.migrationSlot",owner);
+  for(const k of storageKeys23())if(k.startsWith("up12.practice."))moveSave23(k,"up23.practice."+owner+"."+k.slice("up12.practice.".length));
+  for(const k of ["putt.friends.","up12.wallet.","up12.shop."])moveSave23(k+"0",k+owner);
+  moveSave23("bg_name","bg_name."+owner);
+  if(!hasVolatile23()&&sv("up23.splitGuests",true))removeStored23("up23.migrationSlot");
+ }
+})();
 const chats=["👏 Great shot!","Good luck!","So close!","⛳ Nice ace!","Ready?","Good game!"];
 function competitionOptions(s,host){
  $("cs").parentNode.insertAdjacentHTML("afterend",'<label>Competition<select id="ruleMode" '+(host?"":"disabled")+'><option value="stroke">Casual</option><option value="ranked">Ranked · 9 holes</option><option value="cup">Cup · 2 × 9 holes</option></select></label>');
@@ -6453,7 +6490,7 @@ function competitionOptions(s,host){
  }
  if(s.mode!=="stroke"){
   for(const id of ["timer","limit","sc"])$(id).disabled=true;
-  m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Completed rounds post your name and score on this server. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
+  m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Completed rounds post your golfer number and score publicly, even in private rooms. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
  }
 }
 let friends10=[];
@@ -6500,7 +6537,7 @@ function standingsPanel(last){
  const sorted=r.players.slice().sort((a,b)=>sum(a)-sum(b));
  const rows=r.podium||sorted.map(p=>({id:p.id,name:p.name,score:sum(p),place:sorted.findIndex(q=>sum(q)===sum(p))+1,coins:0}));
  const mine=rows.find(p=>p.id===net.id);
- const chips=rows.filter(p=>p.place<=3).map(p=>`<b>#${p.place} ${esc(p.name)} · ${p.score}${p.coins?'<span class="prize12">+'+p.coins+' coins</span>':''}</b>`).join("");
+ const chips=rows.filter(p=>p.place<=3||p.coins>0).map(p=>`<b>#${p.place} ${esc(p.name)} · ${p.score}${p.coins?'<span class="prize12">+'+p.coins+' coins</span>':''}</b>`).join("");
  const note=half?(r.public?"Coins awarded after the second course.":""):mine?.coins?"You earned "+mine.coins+" coins":!r.public&&!r.matched?"Private match · No coins":r.podium&&!rows.some(p=>p.coins)?"No coins awarded · Two different golfers must finish without timeouts.":"";
  $("pc").insertAdjacentHTML("afterbegin",'<div class="ribbon">'+(cup?(half?"Cup · Halfway":"Cup · Final"):"Round podium")+'</div><div class="podium">'+chips+'</div>'+(note?'<div class="earned12" role="status">'+note+'</div>':""));
  if(cup&&$("pc").querySelector(".resultBanner"))$("pc").querySelector(".resultBanner").textContent="Course "+r.set.leg+" results";
@@ -6524,11 +6561,26 @@ function loadTrack11(i){
  const s=document.createElement("script");s.src=tracks11[i]+".js";s.onerror=()=>requested11.delete(i);document.head.append(s)
 }
 addEventListener("load",()=>setTimeout(()=>[0,5,6].forEach(loadTrack11),100));
+let lastAce11="";
+function onlineVictory11(){
+ // Only confirmed scorecards count. Rejoining a hole can resend its result.
+ if(!net.on||net.me?.outcomes?.[H]!=="holed"||net.me.sc[H]!==1)return;
+ const key=[net.room.code,net.id,net.round,H].join(".");
+ if(key===lastAce11)return;
+ lastAce11=key;
+ try{
+  if(sessionStorage.getItem("up12.lastAce")===key)return;
+  sessionStorage.setItem("up12.lastAce",key);
+ }catch{}
+ victory11();
+}
 function victory11(){
- if(!AC||!beds.win?.clip||!SET.music)return;
- const src=AC.createBufferSource(),g=AC.createGain();
- src.buffer=beds.win.clip;g.gain.value=SET.music*.78;src.connect(g).connect(AC.destination);src.start();duck11=AC.currentTime+4;
- if(net.on){
+ if(!AC)return;
+ if(SET.music&&beds.win?.clip){
+  const src=AC.createBufferSource(),g=AC.createGain();
+  src.buffer=beds.win.clip;g.gain.value=SET.music*.78;src.connect(g).connect(AC.destination);src.start();duck11=AC.currentTime+4;
+ }
+ if(net.on&&SET.sfx&&noiseSource?.buffer){
   const cheer=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain(),t=AC.currentTime;
   cheer.buffer=noiseSource.buffer;f.type="bandpass";f.frequency.value=980;
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.32*SET.sfx,t+.24);v.gain.exponentialRampToValueAtTime(.0001,t+1.9);
@@ -6562,13 +6614,12 @@ mixAudio=function(){
 
 </script>
 <script data-source="37-placeholders">
-// Tournament notice and career tour selector.
+// Career tour selector and locked tour notices.
 function openingSoon12(button){
  const name=button.dataset.locked;
- const locks=document.querySelector("#tournaments .lock12").outerHTML;
  const onTour=!$("careerTours").hidden;
  if(onTour)$("careerTours").inert=true;
- panel('<div class="vFrame vCompact vSoon">'+badge12("lock")+'<strong>'+esc(name)+'</strong><h2 class="vRibbon">'+(onTour?esc(button.dataset.require):"Opening Soon")+'</h2><button class="go" id="x">Back</button></div>',()=>{
+ panel('<div class="vFrame vCompact vSoon">'+badge12("lock")+'<strong>'+esc(name)+'</strong><h2 class="vRibbon">'+esc(button.dataset.require)+'</h2><button class="go" id="x">Back</button></div>',()=>{
    if(onTour)$("careerTours").inert=false;
    button.focus({preventScroll:true});
  });
@@ -6768,6 +6819,7 @@ v10Frame=function(dt){
  if(!wheel11.hidden&&+wheel11.value)aim+=Math.sign(+wheel11.value)*(wheel11.value/100)**2*dt*.72*SET.sense
 };
 function padMenu11(pad){
+ if(document.querySelector("dialog[open]"))return true;
  const area=journey12.visible?$("up-rookie"):!$("panel").hidden?$("pc"):!box.hidden?box:state==="menu"?$("setup"):playback?document.body:null;
  if(!area)return false;
  if(playback&&pad.buttons[1]?.pressed&&!filmPad.last?.[1]){stopFilm();filmPad.last=pad.buttons.map(b=>b.pressed);return true}
@@ -6822,30 +6874,48 @@ function profile11(){
  $("copy11").onclick=()=>{const input=$("secret11");input.type="text";input.value=leagueKey();input.select()};
  $("send11").onclick=()=>{
    const data={bg_name:onlineName()};
-   for(const k of Object.keys(localStorage)){if(k.startsWith(recordPrefix)&&/^best\.[0-3]\.[0-8]$/.test(k.slice(recordPrefix.length)))data[k.slice(recordPrefix.length)]=ls(k,null)}
+   for(let c=0;c<5;c++)for(let i=0;i<9;i++){
+    const k=scoreKey(c,i),v=ls(k,null);
+    if(Number.isInteger(v)&&v>=1&&v<=12)data[k.slice(recordPrefix.length)]=v;
+   }
    const payload=JSON.stringify({version:12,data,trail:journey12.exportBook()});
    if(new Blob([payload]).size>65000)return $("syncState").textContent="Profile too large to sync.";
    connect({t:"profile",action:"store",data:payload})
  };
+ let cancelRestore;
  $("pull11").onclick=()=>{
+   if(cancelRestore)return cancelRestore("Restore cancelled.");
    const key=$("secret11").value.trim();
    if(!/^[a-f0-9]{48}$/.test(key))return $("syncState").textContent="Enter your 48-character golfer key.";
    const status=$("syncState");status.textContent="Checking profile…";
-   const sock=new WebSocket(URL_WS);
+   const button=$("pull11"),previous=leagueKey();
+   let sock;
+   try{sock=new WebSocket(URL_WS)}catch{status.textContent="Could not reach server.";return}
+   button.textContent="Cancel restore";
+   const timer=setTimeout(()=>finish("Restore timed out. Try again."),18000);
+   function finish(message){
+    if(cancelRestore!==finish)return false;
+    clearTimeout(timer);cancelRestore=null;button.textContent="Restore and link golfer";
+    sock.onopen=sock.onclose=sock.onerror=sock.onmessage=null;sock.close();
+    if(!status.isConnected||member23||previous!==leagueKey())return false;
+    status.textContent=message;return true;
+   }
+   cancelRestore=finish;
    sock.onopen=()=>{sock.send(JSON.stringify({t:"identity",key}));sock.send(JSON.stringify({t:"profile",action:"load"}))};
-   sock.onerror=()=>status.textContent="Could not reach server.";
-   sock.onmessage=async e=>{
-    const m=JSON.parse(e.data);sock.close();if(!status.isConnected)return;
-    if(m.t==="error"){status.textContent=m.text;return}
-    if(m.t==="profile11"&&!m.data&&(m.coins>0||m.owned?.length)){
-      if(!confirm("Link this key to restore "+m.coins+" coins and your ball collection? No saved name or scores were found.")){
-        status.textContent="Link cancelled.";return;
-      }
-      sv("league.v10."+golferSlot,key);window.shop12?.sync(m);wallet12(m.coins);quit();toast("Golfer linked");return;
-    }
-    if(!m.data)return status.textContent="Profile not found. Upload from the original device first.";
-    if(restoreScores12(m.data,key)){sv("league.v10."+golferSlot,key);window.shop12?.sync(m);wallet12(m.coins??0);quit();toast("Golfer linked")}
-    else status.textContent="Import cancelled or invalid."
+   sock.onerror=()=>finish("Could not reach server. Try again.");
+   sock.onclose=e=>finish(e.code===4003?"This golfer has an account. Use Log in instead of the old key.":"Connection lost. Try again.");
+   sock.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return finish("Invalid response. Try again.")}
+    if(m.t==="error")return finish(m.text);
+    if(m.t!=="profile11"||!finish(""))return;
+    const local=storageKeys23().some(k=>k.endsWith(".guest."+key)||k==="up12.trail."+key||k.startsWith("up23.practice.guest."+key+"."));
+    if(!m.data&&!(m.coins>0||m.owned?.length||local))return status.textContent="Profile not found. Upload from the original device first.";
+    const note=previous===key?"":"Switch golfers? Save your current key first to switch back. Each golfer keeps separate records. ";
+    if(!confirm(note+(m.data?"Restore this golfer’s name and merge only their own best scores and Career progress?":"Restore this golfer’s wallet and collection? No scores were backed up.")))return status.textContent="Link cancelled.";
+    if(m.data&&!restoreScores12(m.data,key))return status.textContent="Invalid backup. Your golfer has not changed.";
+    if(!m.data){selectGuest23(key);$("un").value=ls("bg_name."+golferSlot,"");takeName();journey12.exportBook()}
+    window.shop12?.sync(m);wallet12(m.coins??0);quit();toast("Golfer linked");
+    if(previous!==key)sv("up23.change",Date.now());
    }
  }
 }
@@ -6860,9 +6930,10 @@ function restoreScores12(raw,golfer){
   const {version,data,trail}=JSON.parse(raw);
   if(version!==12||typeof data.bg_name!=="string"||data.bg_name.length>14)return false;
   const rows=Object.entries(data).filter(([k])=>k!=="bg_name");
-  if(!rows.every(([k,v])=>/^best\.[0-3]\.[0-8]$/.test(k)&&Number.isInteger(v)&&v>=1&&v<=8))return false;
-  if(!confirm("Link this golfer, restore the name and merge best scores and Career progress?"))return false;
-  for(const [key,value] of rows)sv(recordPrefix+key,Math.min(value,ls(recordPrefix+key,9)));
+  if(!rows.every(([k,v])=>/^best(?:18)?\.[0-4]\.[0-8]$/.test(k)&&Number.isInteger(v)&&v>=1&&v<=12))return false;
+  selectGuest23(golfer);
+  // Preserve old map scores under their legacy keys without treating them as current records.
+  for(const [key,value] of rows)sv(recordPrefix+key,Math.min(value,ls(recordPrefix+key,13)));
   $("un").value=data.bg_name;takeName();journey12.merge(golfer,trail);return true
  }catch{return false}
 }
@@ -7340,7 +7411,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>8)break;
-  const proof=Array.isArray(shots)&&shots.length===n&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&(s[5]===2||s[5]===3||s[5]===4||s[5]===5||s[5]===6||s[5]===7||s[5]===8)))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=8))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>goldLimit(list.length-1))break;
  }
@@ -7351,61 +7422,102 @@ function count(){
  if(cleared<0)cleared=book.length;
  best=book.slice(stage*9,stage*9+9).map(row=>row[0]);
 }
-function save(){
+function mergeRows(rows){
+ clean(rows).forEach(([n,proof],i)=>{
+  const prev=book[i],prior=prev?.[1];
+  book[i]=[Math.min(n,prev?.[0]??9),proof&&(!prior||proof.length<prior.length)?proof:prior??null];
+ });
+}
+function reconcile(){
+ const data=ls(saveKey(owner),{});
+ mergeRows(data.book);
  count();
+ paid=Math.min(Math.floor(cleared/3),Math.max(paid,Number.isInteger(data.paid)?data.paid:0));
+}
+function save(){
+ reconcile();
  if(member23&&owner===member23.id)account23.saveSoon();
- try{localStorage.setItem(saveKey(owner),JSON.stringify({book,paid}));stored=true}catch{stored=false}
+ stored=rawStore23(saveKey(owner),JSON.stringify({book,paid}));
 }
 function loadBook(key=leagueKey()){
  if(owner===key)return;
- const data=ls(saveKey(key),{});
- owner=key;book=clean(data.book);count();
- paid=Number.isInteger(data.paid)?Math.min(Math.floor(cleared/3),Math.max(0,data.paid)):0;
+ owner=key;book=[];paid=0;reconcile();
 }
 function merge(key,rows){
  loadBook(key);
- clean(rows).forEach((row,i)=>{
-  if(!book[i]||row[0]<book[i][0]||row[0]===book[i][0]&&!book[i][1])book[i]=row;
- });
+ mergeRows(rows);
  save();
 }
+addEventListener("storage",e=>{
+ if(!owner||e.key!==saveKey(owner)||!e.newValue||owner!==leagueKey())return;
+ const previous=JSON.stringify({book,paid});
+ reconcile();
+ // Simultaneous writes can each have read an earlier book. Publish the union once.
+ const latest=ls(saveKey(owner),{});
+ if(paid>(latest.paid||0)||book.some(([n,p],i)=>!latest.book?.[i]||n<latest.book[i][0]||p&&!latest.book[i][1]))save();
+ if(previous!==JSON.stringify({book,paid})&&view==="tour")render("tour");
+});
 // Refresh existing finishers' cached wallets even if no new runs are pending.
 let refreshedOwner="";
 addEventListener("load",()=>{
- const key=ls("league.v10."+golferSlot,null);
- if(key){loadBook(key);if(paid>=3)sync()}
+ loadBook();
 });
-// Only the server can credit the wallet. Retry unconfirmed groups after reconnecting.
+// Only retry temporary failures, and only for the golfer who submitted the proof.
+let activeSync=null,retryTimer=0,retryCount=0;
+function cancelSync(){
+ clearTimeout(retryTimer);retryTimer=0;retryCount=0;
+ const previous=activeSync;activeSync=null;busy=false;
+ if(previous){previous.onclose=previous.onmessage=previous.onopen=null;previous.close()}
+}
 function sync(){
- if(!location.protocol.startsWith('http')||!owner||busy||!navigator.onLine)return;
+ if(!location.protocol.startsWith('http')||!owner||busy||!navigator.onLine||owner!==leagueKey())return;
  const key=owner,group=paid,runs=book.slice(group*3,group*3+3).map(r=>r[1]);
  const refresh=paid>=Math.floor(cleared/3)||runs.some(r=>!r);
  if(refresh&&(paid<3||refreshedOwner===key))return;
+ clearTimeout(retryTimer);retryTimer=0;
  let socket;
  try{socket=new WebSocket(URL_WS)}catch{return}
- busy=true;
+ busy=true;activeSync=socket;
  const wait=setTimeout(()=>socket.close(),18000);
- let again=false;
+ let again=false,retryMs=refresh?0:2000;
  socket.onopen=()=>{
+  if(key!==owner||key!==leagueKey()){socket.close();return}
   socket.send(JSON.stringify({t:"identity",key}));
   socket.send(JSON.stringify(refresh?{t:"balance"}:{t:"trail",group,runs}));
  };
  socket.onmessage=e=>{
   const m=JSON.parse(e.data);
-  if((refresh?m.t==="balance":m.t==="trail"&&m.group===group)&&key===owner&&key===leagueKey()){
-   refreshedOwner=key;
-   if(!refresh){paid=group+1;save()}
+  if(key!==owner||key!==leagueKey()){socket.close();return}
+  const line=$("rt-pay-"+group);
+  if(m.t==="error"){
+   retryMs=m.retryable?Math.max(1000,Math.min(+m.retryAfterMs||3000,30000)):0;
+   if(line&&!refresh)line.textContent=retryMs?"Pending · Retrying":"Pending · Check shots";
+   if(!refresh&&retryCount===0)toast(m.text||"Reward pending",3500);
+  }else if(refresh?m.t==="balance":m.t==="trail"&&m.group===group){
+   refreshedOwner=key;retryCount=0;retryMs=0;
+   if(!refresh){paid=Math.max(paid,group+1);save()}
    again=true;
    window.shop12?.sync(m);wallet12(m.coins);
-   const line=$("rt-pay-"+group);
    if(!refresh&&line)line.textContent=reward(group+1);
    const bonus=$("rt-bonus");
    if(bonus)bonus.textContent=bonusStatus();
   }
   socket.close();
  };
- socket.onclose=()=>{clearTimeout(wait);busy=false;if(again||owner!==key)sync()};
+ socket.onclose=e=>{
+  clearTimeout(wait);
+  if(activeSync!==socket)return;
+  busy=false;activeSync=null;
+  if(owner!==key){retryCount=0;sync();return}
+  if(key!==leagueKey()||e?.code===4003)return;
+  if(again){sync();return}
+  if(retryMs&&navigator.onLine){
+   const delay=Math.min(60000,retryMs*2**Math.min(5,retryCount++));
+   retryTimer=setTimeout(()=>{if(owner===key&&leagueKey()===key&&paid===group)sync()},delay);
+  }
+ };
 }
+
 addEventListener("online",sync);
 const passed=()=>Math.min(9,Math.max(0,cleared-stage*9));
 const next=()=>Math.min(8,passed());
@@ -7559,7 +7671,7 @@ function finish(p){
  const improved=!!shots&&shots<(best[selected]||9);
  if(k<=cleared&&(improved||(success&&!book[k]?.[1]&&k>=paid*3))){
   const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,8]):null;
-  book[k]=[shots,proof];save();
+  book[k]=[Math.min(shots,book[k]?.[0]??9),proof||book[k]?.[1]||null];save();
  }
  result={shots,first,success,improved};
  if(success)sync();
@@ -7641,7 +7753,7 @@ function open(i){
  $("careerTours").hidden=true;
  selectStage(i<4?i:Math.min(7,Math.floor(cleared/9)));map();
 }
-return {rookieStars,status,open,finish,showResult,map,pad,merge,sync,
+return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
  get goldTarget(){return goldLimit(stage*9+selected)},get rookie(){return stage===0},
  exportBook(){loadBook();return book},
  dismiss(){if(!host.hidden&&state==="menu"){hide();$("setup").inert=false}},
@@ -7649,6 +7761,28 @@ return {rookieStars,status,open,finish,showResult,map,pad,merge,sync,
 };
 })();
 </script>
+<dialog id="privacy23" aria-labelledby="privacyTitle23">
+ <form method="dialog"><button>Back</button></form>
+ <!--policy-start--><h2 id="privacyTitle23">Privacy policy</h2>
+<p><strong>Publisher</strong> · Underground Putt</p>
+<p>For help with privacy, account data or player conduct, contact us by email.</p>
+<p><a href="mailto:undergroundputthelp@gmail.com">undergroundputthelp@gmail.com</a></p>
+<p>Never send a password or guest key.</p>
+<h3>What the game uses</h3>
+<p>Guest play uses a random golfer key on your device. The server uses a derived identifier for online play, wallets and rewards. Account creation adds a username, a salted password verifier and a session cookie. Sessions last up to 14 days. We use these records to identify your golfer and sync saves.</p>
+<p>The game stores Career scores and shot inputs, practice bests, multiplayer results, earned coins, ball purchases and equipment to run matches, verify rewards and restore progress. Guest backups include the name you choose. Settings, follows and replay footage stay on your device.</p>
+<h3>Who can see your data</h3>
+<p>Other players see a numbered golfer label, match activity, preset chat messages and scores. Ranked and Cup results can appear publicly even for private rooms. Only share invitation links with intended players.</p>
+<p>Hosting and database providers process network and game data to deliver the service. The hosted configuration uses Render and Turso. Requests include your network address. The account service uses temporary request counts to limit excessive attempts. This build contains no advertising or third-party tracking code.</p>
+<h3>Retention and choices</h3>
+<p>Progress, account details, rewards, guest backups and rankings remain on the service until removed. Account → Delete account permanently removes your server account, sessions and associated game records. You need your password. Contact support for guest data requests. Provider backup and log retention can differ from the active database.</p>
+<p>You can play as a guest, log out or clear local data by removing the app or clearing this site’s storage. Back up guest progress first. Local data on other devices may remain until cleared.</p><!--policy-end-->
+</dialog>
+<dialog id="sessionError23" aria-labelledby="sessionTitle23">
+ <h2 id="sessionTitle23">Couldn’t check your account</h2>
+ <p>Check your connection and retry to load a signed-in golfer. If you continue as a guest, new progress stays separate from your account.</p>
+ <button id="sessionRetry23">Retry</button><button id="sessionGuest23">Continue as guest</button>
+</dialog>
 <dialog id="account23" aria-labelledby="heading23">
  <form id="form23">
   <button type="button" id="close23" aria-label="Close account window">×</button>
@@ -7665,6 +7799,7 @@ return {rookieStars,status,open,finish,showResult,map,pad,merge,sync,
   <p role="status" aria-live="polite" id="status23"></p>
   <button type="submit" id="submit23">Log in</button>
   <button type="button" id="extra23">Continue as guest</button>
+  <button type="button" id="delete23" hidden>Delete account</button>
  </form>
 </dialog>
 
@@ -7680,7 +7815,7 @@ const account23=(()=>{
   let res,json;
   try{
    res=await fetch("/api/"+action,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",
-    headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:AbortSignal.timeout(action==="session"?8500:20000)});
    json=await res.json();
   }catch{throw Error("Can’t reach the game server. Check your connection and try again.")}
   if(!res.ok)throw Error(json.error||"Please try again.");
@@ -7716,30 +7851,84 @@ const account23=(()=>{
   journey12.merge(m.id,m.progress.trail);
   window.shop12.sync(m);
  }
- const session=hosted?request("session").catch(()=>null):Promise.resolve(null);
+ // Finalize only when the server confirms this exact guest was claimed.
+ function finishLink(m){
+  if(!m?.linked||member23)return;
+  const guest=leagueKey(),oldSlot=golferSlot,oldPrefix=recordPrefix;
+  journey12.cancelSync();
+  for(const k of storageKeys23()){
+   if(k.startsWith(oldPrefix)){
+    const dest="up23.practice."+m.id+"."+k.slice(oldPrefix.length);
+    if(k.startsWith(oldPrefix+"best18.")){
+     const n=ls(k,null);
+     if(n&&sv(dest,Math.min(n,ls(dest,99))))removeStored23(k);
+    }else moveSave23(k,dest);
+   }
+   if(k.startsWith("up12.career."+guest+"."))moveSave23(k,k.replace(guest,m.id));
+  }
+  const oldBook=ls("up12.trail."+guest,null);
+  if(oldBook){
+   journey12.merge(m.id,oldBook.book);
+   if(rawRead23("up12.trail."+m.id)&&!hasVolatile23())removeStored23("up12.trail."+guest);
+  }
+  moveSave23("putt.friends."+oldSlot,"putt.friends."+m.id);
+  for(const p of ["bg_name.","up12.wallet.","up12.shop."])removeStored23(p+oldSlot);
+  selectGuest23(freshGuest23());
+ }
+ const session=hosted?request("session",{guest:leagueKey()}).catch(()=>null):Promise.resolve({id:null});
  async function restore(){
-  const m=await session;
-  if(m?.id)apply(m);
-  else $("un").value=ls("bg_name","");
+  let m=await session;
+  if(!m&&hosted){
+   const retry=$("sessionRetry23"),go=$("sessionGuest23"),prompt=$("sessionError23");
+   prompt.showModal();
+   while(!m){
+    const again=await new Promise(done=>{
+     retry.onclick=()=>done(true);go.onclick=()=>done(false);
+     prompt.oncancel=e=>{e.preventDefault();done(false)};
+    });
+    if(!again)break;
+    retry.disabled=go.disabled=true;retry.textContent="Checking…";
+    m=await request("session",{guest:leagueKey()}).catch(()=>null);
+    retry.disabled=go.disabled=false;retry.textContent="Retry";
+   }
+   prompt.close();
+  }
+  if(m?.id){finishLink(m);apply(m)}
+  else{
+   $("un").value=ls("bg_name."+golferSlot,"");
+   if(!m)access.textContent="Guest · Log in";
+  }
   journey12.sync();
  }
+ function clearMember(id){
+  for(const k of storageKeys23()){
+   if(k.startsWith("up23.practice."+id+".")||k.startsWith("up12.career."+id+".")||
+    ["up12.trail.","putt.friends.","up12.wallet.","up12.shop.","bg_name."].some(p=>k===p+id))removeStored23(k);
+  }
+ }
+ const del=$("delete23");
+ del.onclick=()=>screen("delete");
  function screen(next){
-  mode=next;const signed=mode==="account",create=mode==="signup";
+  mode=next;const signed=mode==="account",create=mode==="signup",removing=mode==="delete";
   $("heading23").textContent=signed?member23.name:"Golfer account";
-  $("tabs23").hidden=$("fields23").hidden=signed;
+  del.hidden=!signed;
+  $("tabs23").hidden=signed||removing;$("fields23").hidden=signed;
+  $("name23").parentElement.hidden=removing;
+  if(removing)$("heading23").textContent="Delete account?";
   $("login23").setAttribute("aria-pressed",String(!create));
   $("signup23").setAttribute("aria-pressed",String(create));
   $("copy23").textContent=signed?"Your career, personal bests, coins and balls are linked to this account.":create?
-    "Keep this guest golfer’s progress and coins. Use 3–14 letters, numbers or underscores and a password of at least 15 characters.":
+    "Keep this guest’s progress and coins. Use 3–14 letters, numbers or underscores and a password of 15–128 characters. Save your password. There is no password recovery and your old guest key will stop working.":
     "Pick up where you left off on any device. Your guest progress stays on this device.";
+  if(removing)$("copy23").textContent="This permanently deletes "+member23.name+", its progress, coins, balls and leaderboard results. Enter your password to confirm. This cannot be undone.";
   $("repeat23").hidden=!create;
-  $("name23").disabled=$("pass23").disabled=signed;
+  $("name23").disabled=signed||removing;$("pass23").disabled=signed;
   $("again23").disabled=!create;$("again23").required=create;
   $("pass23").autocomplete=create?"new-password":"current-password";
   $("pass23").type="password";$("reveal23").textContent="Show";
   $("pass23").value=$("again23").value="";
-  $("submit23").textContent=signed?"Sync progress":create?"Create account":"Log in";
-  $("extra23").textContent=signed?"Log out":"Continue as guest";
+  $("submit23").textContent=removing?"Permanently delete":signed?"Sync progress":create?"Create account":"Log in";
+  $("extra23").textContent=removing?"Cancel":signed?"Log out":"Continue as guest";
   status.textContent=!hosted?"Accounts are available in the hosted game.":signed&&pending?"Progress is waiting to sync.":"";
   $("submit23").disabled=!hosted;
  }
@@ -7757,37 +7946,42 @@ const account23=(()=>{
   const name=$("name23").value.trim(),password=$("pass23").value;
   if(!member23&&!/^[A-Za-z0-9_]{3,14}$/.test(name))return status.textContent="Use 3–14 letters, numbers or underscores.";
   if(mode==="signup"&&password!==$("again23").value)return status.textContent="The passwords don’t match.";
-  busy(true);status.textContent=member23?"Syncing…":mode==="signup"?"Creating your golfer…":"Logging in…";
+  busy(true);status.textContent=mode==="delete"?"Deleting…":member23?"Syncing…":mode==="signup"?"Creating your golfer…":"Logging in…";
   try{
+   if(mode==="delete"&&member23){
+    const {id,name}=member23;
+    journey12.cancelSync();clearTimeout(timer);pending=false;
+    if(saving)try{await saving}catch{}
+    await request("delete",{id,name,password});
+    member23=null;clearMember(id);keep(null);
+    sv("up23.change",Date.now());location.reload();return;
+   }
    if(member23){
     saveSoon();await flush();
     const m=await request("session");if(m?.id!==member23.id)throw Error("Session expired. Log out and log in again.");
     apply(m);status.textContent="Progress synced.";return;
    }
-   const create=mode==="signup",guest=leagueKey(),data={name,password};
+   const create=mode==="signup",guest=leagueKey(),data={name,password,guest};
    if(create)Object.assign(data,{guest,progress:progress()});
    const m=await request(mode,data);
-   if((await request("session")).id!==m.id)throw Error("Allow cookies for this game, then log in.");
-   if(create){
-    for(const key of Object.keys(localStorage)){
-     if(["bg_name","league.v10.0","up12.shop.0","up12.wallet.0","up12.trail."+guest].includes(key)||key.startsWith(recordPrefix)||key.startsWith("up12.career."+guest+".")){
-      if(key.startsWith(recordPrefix+"ghost"))localStorage.setItem("up23.practice."+m.id+"."+key.slice(recordPrefix.length),localStorage.getItem(key));
-      if(key.startsWith("up12.career."+guest+"."))localStorage.setItem(key.replace(guest,m.id),localStorage.getItem(key));
-      localStorage.removeItem(key);
-     }
-    }
-   }
-   quit();apply(m);journey12.sync();dialog.close();showSetup();toast("Welcome, "+m.name+"!");
+   const confirmed=await request("session",{guest});
+   if(confirmed?.id!==m.id)throw Error("Allow cookies for this game, then log in. If you just signed up, use the same credentials.");
+   journey12.cancelSync();finishLink(confirmed);
+   quit();apply(confirmed);journey12.sync();dialog.close();showSetup();toast("Welcome, "+m.name+"!");
    sv("up23.change",Date.now());
-  }catch(err){status.textContent=err.message}
+  }catch(err){
+   if(mode==="delete"&&member23){saveSoon();journey12.sync()}
+   status.textContent=err.message;
+  }
   finally{busy(false)}
  };
  $("extra23").onclick=async()=>{
+  if(mode==="delete")return screen("account");
   if(!member23)return dialog.close();
   busy(true);status.textContent="Logging out…";
   try{
     try{await flush()}catch{}
-    await request("logout");keep(null);sv("up23.change",Date.now());location.reload();
+    journey12.cancelSync();await request("logout");keep(null);sv("up23.change",Date.now());location.reload();
   }catch(err){status.textContent=err.message;busy(false)}
  };
  $("login23").onclick=()=>screen("login");
@@ -7799,7 +7993,7 @@ const account23=(()=>{
  dialog.addEventListener("keydown",e=>e.stopPropagation());
  access.onclick=open;
  $("un").addEventListener("click",()=>{if(member23)open()});
- addEventListener("storage",e=>{if(e.key==="up23.change"){keep(null);location.reload()}});
+ addEventListener("storage",e=>{if(e.key==="up23.change"){journey12.cancelSync();clearTimeout(timer);pending=false;member23=null;keep(null);location.reload()}});
  return {open,restore,saveSoon};
 })();
 
@@ -7843,6 +8037,8 @@ addEventListener("load", async () => {
     loadingError(renderer ? "Couldn’t load the cave." : "Couldn’t start 3D graphics. Check WebGL.");
   }
 }, {once:true});
+
+$("privacyOpen23").onclick=()=>{$("privacy23").showModal();$("privacy23").scrollTop=0};
 </script>
 </body>
 </html>

@@ -1,11 +1,17 @@
 {
   "name": "underground-putt",
-  "version": "23.0.0",
+  "version": "23.1.0",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "build": "node prepare.cjs",
-    "test": "node prepare.cjs"
+    "test": "node prepare.cjs && node test/gameplay.cjs && node test/progress.cjs && node test/matches.cjs && node test/packaging.cjs",
+    "ios": "node ios/bundle.cjs",
+    "setup": "node tools/release.cjs setup",
+    "setup-web": "node tools/release.cjs setup-web",
+    "check-web": "node tools/release.cjs check-web",
+    "preflight": "node tools/release.cjs check",
+    "check-live": "node tools/release.cjs live"
   },
   "engines": {
     "node": ">=22.13 <27"

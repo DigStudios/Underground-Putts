@@ -3,9 +3,15 @@ const {DatabaseSync}=require("node:sqlite");
 const db=new DatabaseSync(process.env.PUTT_DB||(process.env.HOLE_MS?":memory:":"putt-v12.sqlite"));
 db.exec("CREATE TABLE IF NOT EXISTS rounds (id INTEGER PRIMARY KEY,player TEXT,name TEXT,course INTEGER,mode TEXT,strokes INTEGER,played INTEGER);CREATE INDEX IF NOT EXISTS byScore ON rounds(course,mode,strokes)");
 const insert=db.prepare("INSERT INTO rounds(player,name,course,mode,strokes,played) VALUES(?,?,?,?,?,?)");
-const best=db.prepare("SELECT player,name,min(strokes) AS strokes,count(*) AS rounds FROM rounds WHERE course=? AND mode IN (?,?) AND played>=? GROUP BY player ORDER BY strokes,player LIMIT 1000");
 function monthStart(){let d=new Date();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
-function board(course,mode,season=false){return best.all(course,mode,mode+"-18",season?monthStart():0)}
+// Keep legacy layouts in history and division calculations. Raw stroke
+// leaderboards compare only the current layout, within the requested scope.
+function board(course,mode,season=false,tags=null){
+ const filter=tags?" AND player IN ("+tags.map(()=>"?").join(",")+")":"";
+ return db.prepare(`SELECT player,name,min(strokes) AS strokes,count(*) AS rounds FROM rounds
+   WHERE course=? AND mode=? AND played>=? AND strokes IS NOT NULL${filter}
+   GROUP BY player ORDER BY strokes,player LIMIT 50`).all(course,mode+"-18",season?monthStart():0,...(tags||[]));
+}
 db.exec("CREATE TABLE IF NOT EXISTS scores12(id TEXT PRIMARY KEY,profile TEXT,updated INTEGER)");
 const upload=db.prepare("INSERT OR REPLACE INTO scores12 VALUES(?,?,?)");
 const get=db.prepare("SELECT profile FROM scores12 WHERE id=?");
@@ -56,29 +62,27 @@ function podium(r,writeLocal=true){
   const rows=players.map(p=>({id:p.id,name:p.name,score:score(p),place:players.findIndex(q=>score(q)===score(p))+1,coins:0}));
   if(halfway||(!r.public&&!r.match))return rows;
   const eligible=p=>p.account&&completed(p)&&(!cup||p.firstComplete);
-  const accounts=new Set(players.filter(eligible).map(p=>p.account));
-  const prizes=[25,15,10].slice(0,Math.max(0,accounts.size-1));
+  // Award by eligible position, retaining the full scorecard and raw places.
+  // Players are sorted, so the first eligible result per golfer is their best.
+  const accounts=new Set(),finalists=[];
+  for(const [i,p] of players.entries()){
+    if(!eligible(p)||accounts.has(p.account))continue;
+    accounts.add(p.account);
+    finalists.push({p,row:rows[i]});
+  }
+  const prizes=[25,15,10].slice(0,Math.max(0,finalists.length-1));
   if(!prizes.length)return rows;
-  const paid=new Set();
   if(writeLocal)db.exec("BEGIN IMMEDIATE");
   try{
-    for(let i=0;i<rows.length;){
+    for(let i=0;i<prizes.length;){
       let end=i+1;
-      while(end<rows.length&&rows[end].score===rows[i].score)end++;
-      if(i>=prizes.length)break;
-      const tied=[];
-      for(let j=i;j<end;j++){
-        const p=players[j];
-        if(!eligible(p)||paid.has(p.account))continue;
-        paid.add(p.account);
-        tied.push(j);
-      }
-      if(tied.length){
-        const share=Math.floor(prizes.slice(i,i+tied.length).reduce((a,b)=>a+b,0)/tied.length);
-        for(const j of tied)if(share){
-          if(writeLocal)credit.run(players[j].account,r.coinEvent,share,rows[j].place,Date.now());
-          rows[j].coins=share;
-        }
+      while(end<finalists.length&&finalists[end].row.score===finalists[i].row.score)end++;
+      const share=Math.floor(prizes.slice(i,end).reduce((a,b)=>a+b,0)/(end-i));
+      for(let j=i;j<end&&share;j++){
+        const {p,row}=finalists[j];
+        row.prizePlace=i+1;
+        row.coins=share;
+        if(writeLocal)credit.run(p.account,r.coinEvent,share,row.prizePlace,Date.now());
       }
       i=end;
     }

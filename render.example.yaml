@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: underground-putt-v12
+    runtime: node
+    # Paid example. Keep one instance because live rooms are in memory.
+    plan: starter
+    disk:
+      name: pending-results
+      mountPath: /var/data
+      sizeGB: 1
+    buildCommand: node prepare.cjs
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: PUTT_OUTBOX
+        value: /var/data/putt-pending.sqlite
+      - key: NODE_VERSION
+        value: "26.15.1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

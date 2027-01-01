@@ -1,0 +1,36 @@
+# Optional manual build. Requires an Apple team integration named UndergroundPutt.
+# A successful run uploads to App Store Connect. Submit for review manually.
+workflows:
+  iphone-upload:
+    name: Underground Putt iPhone upload
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: UndergroundPutt
+    environment:
+      xcode: latest
+      node: v26.15.1
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: PUBLIC_BUNDLE_ID
+    scripts:
+      - name: Check release and hosted game
+        script: |
+          set -eu
+          npm test
+          npm run ios
+          npm run check-live
+          plutil -lint ios/PrivacyInfo.xcprivacy
+      - name: Apply distribution profile
+        script: xcode-project use-profiles
+      - name: Archive iPhone app
+        script: |
+          xcode-project build-ipa --project "ios/UndergroundPutt.xcodeproj" --scheme "UndergroundPutt"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

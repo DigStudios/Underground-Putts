@@ -1,14 +1,20 @@
-# Underground Putt V23
+# Underground Putt V23.1
+
+**Windows and Render** — The public game address, publisher Underground Putt and contact undergroundputthelp@gmail.com are already set in release.json. The web build is ready to upload. Open START-HERE.html for GitHub instructions. Keep your existing Render service, Turso database and private settings. The hosting example in tools is for reference only. After deploying, use npm run check-web to compare the hosted game with this build.
+
+Open START-HERE.html for the Windows or Mac walkthrough. Store-listing.txt contains draft App Store fields. RELEASE.md records the earlier audit fixes and limitations. Run npm test from the extracted root using Node 26.15.1. The test suite uses local fixtures. No package download is needed.
+
+Use npm run setup for public configuration. This also sets the Bundle ID and build number and runs the iPhone resource generator. npm run preflight checks local consistency. npm run check-live contacts the configured service to check public pages, storage status, release version and socket opening. It expects the supplied hosted Turso configuration. Do not run it on a domain you do not operate. Neither command signs, uploads or submits the game.
 
 ## Golfer accounts
 
 Run the included Node server. Use http://localhost:8080 for local testing and HTTPS for a public site. The frontend, account endpoints and game sockets share the same origin. File previews and static hosting support guest play only. Keep the server database private. Do not upload local SQLite files to the repository.
 
-Use Log in on the main menu to sign up or return. Choose a unique username of 3–14 letters, numbers or underscores and a password of 15–128 characters. Usernames are public and case insensitive. Save your password in a password manager. There is no email or forgotten-password recovery in this release.
+Use Log in on the main menu to sign up or return. Choose a unique username of 3–14 letters, numbers or underscores and a password of 15–128 characters. Sign-in names are case insensitive. The server displays numbered golfer labels in matches and standings. Save your password in a password manager. There is no email or forgotten-password recovery in this release.
 
 Sign up on the device with your guest golfer. This links the golfer, wallet and ball collection and moves the guest progress into the new account. To use a former golfer key, restore it through Online → Sync golfer before signing up. After linking, that key alone cannot access the account. Logging in to a different existing account keeps guest progress separate.
 
-Career results and practice bests sync automatically. Account → Sync progress refreshes them manually. Coins and balls continue to come from the server. Replays and settings stay local. Sessions last up to 14 days. Choose Account → Log out on shared devices. Offline play uses a guest golfer.
+Career results and practice bests sync automatically. Account → Sync progress refreshes them manually. Coins and balls continue to come from the server. Replays and settings stay local. Sessions last up to 14 days. Choose Account → Log out on shared devices. When the server is unreachable, retry or explicitly continue as a guest. To permanently erase the account, finish or leave active games and wait for pending results, then use Account → Delete account and confirm with the password.
 
 The server adds up23_users and up23_sessions to the same SQLite or Turso database. Preserve your existing database and take a backup before updating. Deploy both client and server together. Players with an old tab should use Restart now.
 
@@ -21,11 +27,11 @@ The default playing view rides low behind the ball. Pinch or use the mouse wheel
 
 Stopped balls settle on the nearer ferry bank. Moving obstacles already touching the ball at release can strike it again once clear. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers, larger ball and original cup. Previous career shot proofs remain supported.
 
-Extract the ZIP and upload all 50 files together at the repository root. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
+Extract the complete ZIP with its subdirectories. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
 **Before deploying** — If players have earned coins on an existing local database, preserve a copy before pushing to GitHub. An automatic deploy may erase local data. See Existing SQLite balances below. This build requires both Turso variables on Render.
 
-Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Tournaments shows Opening Soon. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
+Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour. Online supports up to 12 players. Shop opens the ball collection and store. Use Learn for the tutorial or Practice a hole. Settings contains display, sound and control options. For hosting, run node server.js and open http://localhost:8080.
 
 ## Course flyovers
 
@@ -63,7 +69,7 @@ Deploy to the same HTTPS address to keep existing players connected to updates. 
 
 From V14 onward, visible tabs check about every 45 seconds and when players return or reconnect. On HTTPS and localhost, the game downloads the new release into a separate cache before offering **Restart now**. Players can choose **Later** to keep playing. On small screens the reminder returns when players pause or go back to the menu. Each tab restarts independently. Saved progress stays in browser storage. Finish the current hole first to avoid losing an unfinished attempt.
 
-The Node build and server startup both generate matching versions of index.html, sw.js and version.json. For static hosting, run `node prepare.cjs` before publishing the complete folder. Serve sw.js and version.json without HTTP caching and revalidate other files. Browsers without service worker support use version.json and need a connection to restart. Opening the extracted index.html directly supports local play only and skips update checks.
+The Node build and server startup both generate matching versions of index.html, sw.js and version.json. For offline guest web builds, run `node prepare.cjs` and publish only the public assets listed in sw.js, sw.js itself and version.json. Serve sw.js and version.json without HTTP caching and revalidate other files. Browsers without service worker support use version.json and need a connection to restart. Opening the extracted index.html directly supports local play only and skips update checks.
 
 ## Career and Crystal Trail
 
@@ -93,7 +99,7 @@ The name bar shows the last confirmed balance. Opening Online refreshes it. Only
 
 ## Online and backups
 
-Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine posts the nickname and score, including private matches. Use a nickname suitable for public display.
+Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine can publish the numbered golfer label and score, including in private matches.
 
 Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter results. Guest golfers can still transfer progress by uploading it and entering the private key on another device before signing up. Keep guest keys private.
 
@@ -101,7 +107,7 @@ Monthly divisions use the last 12 qualifying rounds relative to par. Follow play
 
 Do not commit a ZIP or private SQLite files.
 
-Use a Render **Web Service** with the Node runtime. Select the branch containing these files. Leave Root Directory blank if they are at the repository root. Set NODE_VERSION to 26.15.1.
+The supplied tools/render.example.yaml is a paid example with one always-on Starter service and a 1 GB persistent disk. Review pricing and backups before applying it. For another host, provide equivalent storage. Mount the private volume at /var/data and set PUTT_OUTBOX to /var/data/putt-pending.sqlite. Use a Render **Web Service** with the Node runtime. Select the branch containing these files. Leave Root Directory blank if they are at the repository root. Set NODE_VERSION to 26.15.1.
 
 - Build command — `node prepare.cjs`
 - Start command — `node server.js`
@@ -119,7 +125,7 @@ On Render, both settings are required. The server verifies the connection and cr
 
 After deployment open /health/storage. Expect storage "turso", connected true and pendingSaves 0. This shows the last database request status. Use Account → Sync progress and check for a confirmation. Reopen Online after a restart to verify the same wallet. The service does not send or store raw golfer keys in Turso. Local replays, settings and friend lists stay on the device.
 
-A podium is confirmed only after the match write succeeds. The server retries interrupted match saves while it runs. Avoid redeploying when pendingSaves is above zero. If Turso is unavailable, pending writes cannot survive a server restart until they have been confirmed. Monitor your Turso usage and keep database backups.
+A podium is confirmed only after the match write succeeds. The server retries interrupted match saves while it runs. Avoid redeploying when pendingSaves is above zero. The queue replays unconfirmed results on restart from PUTT_OUTBOX. Without a writable persistent disk a restart can lose those results. A disk warning in the server log calls for immediate action. Live rooms are still held in memory. Monitor your Turso usage and keep database backups.
 
 ### Existing SQLite balances
 
@@ -127,10 +133,10 @@ Deploying a new version can erase the old local database on a free Render servic
 
     node turso.cjs import "PATH_TO_BACKUP"
 
-The import reads a trusted V12 SQLite backup, preserves credits and qualifying leaderboard entries, and skips newer cloud profiles. Running the same import again is safe. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
+Use a clean staging database for import. V12 and V23 backups can supply credits, leaderboard entries, guest profiles, accounts, purchases and equipped balls. Sessions are omitted. Expect to sign in again. Test a repeat import before switching and reconcile accounts and balances against the backup. Do not merge active player databases with this tool. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
 
 
 
 ## Ball Shop
 
-Basketball, Football, Baseball, Dartball, 8 Ball and Bowling Ball each cost 500 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls and up12_equipped on startup. The existing credit history stays intact. Use the same login to restore the collection on another device.
+Basketball, Football, Baseball, Dartball, 8 Ball, Bowling Ball and King Smiley each cost 500 coins. Flashpoint, Riptide, Nightfall, Sun Koi, Frost Moth and Ember Wing each cost 750 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls, up12_anime_balls and up12_equipped on startup. The existing credit history stays intact. Use the same login to restore the collection on another device.

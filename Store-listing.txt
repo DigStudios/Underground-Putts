@@ -1,0 +1,56 @@
+UNDERGROUND PUTT   /   APP STORE CONNECT   /   ENGLISH
+Draft for the publisher. Copy only the text beneath each heading. Review it against your signed build. Leave private reviewer information out of this file.
+
+NAME
+Underground Putt
+
+SUBTITLE
+3D Mini Golf With Friends
+
+PROMOTIONAL TEXT
+Take a shortcut through a portal, time a jump over lava or challenge friends to a round. Play 45 holes across five underground courses.
+
+KEYWORDS
+putting,arcade,sports,multiplayer,online,solo,precision,caves,challenge,leaderboard,physics
+
+DESCRIPTION
+Can you get past the minecart in one shot? Pick a line, set your power and see where the ball lands.
+
+Play 45 holes across Crystal Caves, Forgotten Mines, The Lost Kingdom, The Molten Core and Cavern Clash. Line up a bank shot, time a moving platform or try a shortcut through a portal.
+
+PLAY YOUR WAY
+Start with a quick lesson, practise a tricky hole or earn stars across five Career tours. Use the course map to plan a shot, then watch the replay to see where you can save a stroke.
+
+PLAY TOGETHER
+Create a room for up to 12 players or find a division match. Play a casual round, compare ranked scores or take on a two-course Cup. Ranked and Cup scores can appear on public leaderboards under a numbered golfer label, even in private rooms.
+
+MAKE EACH SHOT COUNT
+Choose Hold or Pull controls, adjust the aim wheel and earn coins through Career checkpoints and eligible multiplayer finishes. Spend your coins on different golf balls.
+
+Play as a guest or create an optional account to sync Career progress and practice bests. Online matches, account sync and server-verified rewards require an internet connection.
+
+WHAT TO TEST IN TESTFLIGHT
+Play one complete round. Rotate the phone during play, try Hold and Pull and check the aim wheel near the home indicator. Try guest play in airplane mode. Reconnect, create a test account, save progress and sign in again. Play an online match with a second phone, briefly switch apps and rejoin. Check the result and coin balance. Delete only a disposable account. Report your phone model, iOS version and steps to reproduce. Never include passwords or guest keys.
+
+APP REVIEW NOTES
+Underground Putt is a 3D mini golf game with 45 holes. The courses, game logic, artwork and audio are bundled with the app. The online service runs multiplayer matches and handles account sync, leaderboards and earned rewards.
+
+For a quick round, choose Learn, then Practice a hole. Select a course and hole and choose Just this hole. Drag to aim, hold to charge and release to shoot. Career begins with Rookie Tour. If a session lookup fails, retry or choose guest play for offline practice.
+
+Accounts are optional. Use Log in / Sign up on the main menu to access the supplied review account. Account settings include Sync progress, Log out and Delete account. Deletion requires the password. Please create a separate disposable account to test deletion.
+
+To test multiplayer, open Online, create a private lobby and join from another device using the room code. Ready the second player, then start as host. Public labels are numbered. In-match chat uses preset messages. Ranked and Cup scores can appear publicly, including for private rooms. The Shop uses coins earned through gameplay. There is no real-money checkout.
+
+The privacy policy is available from Privacy on the main menu.
+
+PUBLISHER CHECKLIST   /   DO NOT PASTE THIS SECTION INTO REVIEW NOTES
+• Public brand — Underground Putt
+• Support email — undergroundputthelp@gmail.com
+• Privacy policy URL — https://underground-putts.onrender.com/privacy.html
+• Support URL — https://underground-putts.onrender.com/support.html
+• Check both links after deploying and confirm the inbox receives messages. Apple determines the seller name from your enrollment.
+• Suggested primary category Games, with Sports and Casual as candidate subcategories. Check the name is available.
+• Confirm price, territories, copyright year and rights holder. Use the real privacy and support links printed by npm run preflight.
+• Enter a monitored review contact name, email and international phone number in App Store Connect. Give Apple dedicated working demo credentials in the private access fields, with no personal data. Verify access after deploying. Keep the server online and the credentials valid throughout review.
+• Leave What’s New blank on a first release. For an existing listing, update the version, build number and release notes to match its history.
+• Verify the exact labels above against the final iPhone interface. No screenshot, policy, metadata or age rating has been submitted.

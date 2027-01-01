@@ -23,26 +23,49 @@ function cookie(req){
  return token?hash(token):null;
 }
 const idFor=g=>"member."+g.slice(0,24);
+function validProof(run){
+ return Array.isArray(run)&&run.length>0&&run.length<=8&&run.every(s=>Array.isArray(s)&&
+   (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=8))&&s.every(Number.isFinite));
+}
 function combine(a,b){
  const progress={trail:[],best:{}};
  for(const data of [a,b]){
   if(!data)continue;
   if(Array.isArray(data.trail))for(const [i,row] of data.trail.slice(0,72).entries()){
    if(!Array.isArray(row)||!Number.isInteger(row[0])||row[0]<1||row[0]>8)break;
-   const prev=progress.trail[i];
-   if(!prev||prev[0]>row[0]||prev[0]===row[0]&&!prev[1])progress.trail[i]=[row[0],Array.isArray(row[1])?row[1]:null];
+   const prev=progress.trail[i],proof=validProof(row[1])?row[1]:null;
+   // A replay can qualify for a checkpoint even though it didn't beat the record.
+   const run=proof&&(!prev?.[1]||proof.length<=prev[1].length)?proof:prev?.[1]??null;
+   progress.trail[i]=[Math.min(prev?.[0]??9,row[0]),run];
   }
-  for(const [key,v] of Object.entries(data.best||{}))if(/^[0-4]\.[0-8]$/.test(key)&&Number.isInteger(v)&&v>0&&v<=12)
-    progress.best[key]=Math.min(progress.best[key]||13,v);
+  for(const [key,v] of Object.entries(data.best||data.data||{})){
+   const k=data.best?key:key.startsWith("best18.")?key.slice(7):"";
+   if(/^[0-4]\.[0-8]$/.test(k)&&Number.isInteger(v)&&v>0&&v<=12)
+    progress.best[k]=Math.min(progress.best[k]||13,v);
+  }
  }
  const text=JSON.stringify(progress);
  if(Buffer.byteLength(text)>110000)throw Error("profile too large");
  return text;
 }
-function open(storage,revoke){
+function open(storage,revoke,canDelete=()=>true){
  const query=storage.accountQuery;
  const rows=async(sql,...args)=>(await query([[sql,args]]))[0];
- const ready=()=>query(schema.map(sql=>[sql,[]]));
+ const deleting=new Set();
+ // All dependent rows are removed in the same statement as the account.
+ // The two storage backends have distinct names for results, credits and guest saves.
+ const cascade=`CREATE TRIGGER IF NOT EXISTS up23_delete_all AFTER DELETE ON up23_users BEGIN
+  DELETE FROM up23_sessions WHERE golfer=OLD.golfer;
+  DELETE FROM up12_balls WHERE golfer=OLD.golfer;
+  DELETE FROM up12_anime_balls WHERE golfer=OLD.golfer;
+  DELETE FROM up12_equipped WHERE golfer=OLD.golfer;
+  ${storage.profile?`DELETE FROM up12_profiles WHERE golfer=OLD.golfer;
+   DELETE FROM up12_results WHERE golfer=OLD.golfer OR player=substr(OLD.golfer,1,12);`:
+   `DELETE FROM scores12 WHERE id=OLD.golfer;
+   DELETE FROM podium_credits WHERE golfer=OLD.golfer;
+   DELETE FROM rounds WHERE player=substr(OLD.golfer,1,12);`}
+ END`;
+ const ready=()=>query([...schema,cascade].map(sql=>[sql,[]]));
  const session=async digest=>digest?(await rows("SELECT u.golfer,username,progress,rev,expires FROM up23_sessions s JOIN up23_users u ON s.golfer=u.golfer WHERE digest=? AND expires>?",digest,Date.now()))[0]:null;
  const claimed=async g=>!!(await rows("SELECT 1 FROM up23_users WHERE golfer=?",g))[0];
  const limits=new Map();
@@ -76,7 +99,8 @@ function open(storage,revoke){
   }
   async function result(user){
    const inv=await storage.inventory(user.golfer);
-   return reply(200,{name:user.username,id:idFor(user.golfer),progress:JSON.parse(user.progress),...inv});
+   const linked=typeof m.guest==="string"&&/^[0-9a-f]{48}$/.test(m.guest)&&hash(m.guest)===user.golfer;
+   return reply(200,{name:user.username,id:idFor(user.golfer),linked,progress:JSON.parse(user.progress),...inv});
   }
   if(action==="session"||action==="save"){
    let user=await session(digest);
@@ -90,7 +114,7 @@ function open(storage,revoke){
    }
    return fail(409,"Please sync again.");
   }
-  if(!["login","signup"].includes(action))return fail(404,"Unknown action.");
+  if(!["login","signup","delete"].includes(action))return fail(404,"Unknown action.");
   const name=typeof m.name==="string"?m.name.trim():"",pass=m.password;
   if(!/^[A-Za-z0-9_]{3,14}$/.test(name))return fail(400,"Use 3–14 letters, numbers or underscores.");
   if(typeof pass!=="string"||[...pass].length<15||[...pass].length>128||!pass.trim())return fail(400,"Use a password of 15–128 characters.");
@@ -99,6 +123,21 @@ function open(storage,revoke){
   let user;
   busy++;
   try{
+   if(action==="delete"){
+    const current=await session(digest);
+    if(!current||m.id!==idFor(current.golfer)||current.username!==name)return fail(401,"Log in again before deleting your account.");
+    const g=current.golfer;
+    const [record]=await rows("SELECT salt,verifier FROM up23_users WHERE golfer=?",g);
+    if(!record||!crypto.timingSafeEqual(await derive(pass,record.salt),Buffer.from(record.verifier,"hex")))return fail(401,"Incorrect password.");
+    if(deleting.has(g)||!canDelete(g))return fail(409,"Finish or leave all matches and let any pending saves complete, then try again.");
+    deleting.add(g);
+    try{
+     revoke(null,g);
+     await rows("DELETE FROM up23_users WHERE golfer=? AND EXISTS(SELECT 1 FROM up23_sessions WHERE digest=? AND golfer=? AND expires>?)",g,digest,g,Date.now());
+     if(await claimed(g))return fail(409,"The account was not deleted. Log in and try again.");
+     setCookie("");return reply(200,{ok:true});
+    }finally{deleting.delete(g)}
+   }
    if(action==="signup"){
     if(typeof m.guest!=="string"||!/^[0-9a-f]{48}$/.test(m.guest))return fail(400,"Guest golfer missing.");
     const golfer=hash(m.guest),salt=random(16),verifier=(await derive(pass,salt)).toString("hex");
@@ -115,10 +154,10 @@ function open(storage,revoke){
    }
   }finally{busy--}
   const token=random(32);
-  await query([["DELETE FROM up23_sessions WHERE expires<=? OR digest=?",[Date.now(),digest]],["INSERT INTO up23_sessions VALUES(?,?,?)",[hash(token),user.golfer,Date.now()+life*1000]]]);
+  await query([["DELETE FROM up23_sessions WHERE expires<=? OR digest=?",[Date.now(),digest]],["INSERT INTO up23_sessions SELECT ?,golfer,? FROM up23_users WHERE golfer=? AND username=? ON CONFLICT(digest) DO NOTHING",[hash(token),Date.now()+life*1000,user.golfer,user.username]]]);
   if(digest)revoke(digest);
   setCookie(token);return result(user);
  }
- return {ready,session,claimed,origin,cookie,idFor,handle(req,res){handle(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end(JSON.stringify({error:"Unable to reach account storage. Try again."}))})}};
+ return {ready,session,claimed,origin,cookie,idFor,deleting:g=>deleting.has(g),handle(req,res){handle(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end(JSON.stringify({error:"Unable to reach account storage. Try again."}))})}};
 }
-module.exports={open};
+module.exports={open,combine};
