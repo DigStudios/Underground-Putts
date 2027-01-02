@@ -1,4 +1,5 @@
 "use strict";
+const podiumPrizes=Object.freeze([35,25,15]);
 const anime=["flashpoint","riptide","nightfall","sun-koi","frost-moth","ember-wing"];
 const skins=["basketball","football","baseball","dartball","8ball","bowling","king-smiley",...anime,"eyeball"];
 const priceOf=skin=>skin==="eyeball"||anime.includes(skin)?750:500;
@@ -12,7 +13,7 @@ const schema=[
 // Each verified three-hole group has one immutable event per golfer. The
 // final groups of Rookie, Amateur, Professional, Elite and Championship
 // also carry the tour bonus. This includes existing finishes without a
-// migration, a second claim or a change to SQLite's 25-coin row limit.
+// migration, a second claim or a change to the original checkpoint rows.
 const tourRewards=[175,400,600,800,1200].map((total,i)=>{
  const groups=i===4?12:3;
  return {end:i===4?24:3*(i+1),total,bonus:total-groups*25};
@@ -53,4 +54,4 @@ function shop(ledger, query){
  }
  return {inventory,read,decode,balanceSQL};
 }
-module.exports={shop,schema,skins,priceOf,tourRewards};
+module.exports={shop,schema,skins,priceOf,tourRewards,podiumPrizes};

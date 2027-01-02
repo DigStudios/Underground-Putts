@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23.8 · Career Tours</title>
+    <title>Underground Putt · V23.9 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="4dc4b3f786a27c3d71e4">
+    <meta name="putt-build" content="f50286c79524fd30b55e">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -3902,6 +3902,7 @@ async function sendInvite(code, share) {
 
   <script data-source="26-multiplayer">
 // 26-multiplayer.js - Online play: lobby, prediction of your ball, interpolation of everyone else's
+const podiumPrizes=[35,25,15];
 const net = { on: false, ws: null, id: 0, room: null, me: null, buf: [], off: null, goAt: 0, left: 0, acc: 0, spec: 0, seen: 0, sess: null };
 const URL_WS = location.protocol.startsWith("http") ? location.origin.replace(/^http/, "ws") : "ws://localhost:8080";
 const soloPhysics = physics, soloNext = nextTurn, netTick = tick;
@@ -4101,7 +4102,7 @@ function lobbyView() {
    <div class="vArt" style='background-image:${art12(s.course||0)}'><select id="cs" aria-label="Course" ${dis}>${ONLINE_COURSES.map((c,i)=>`<option value="${i}" ${i===(s.course||0)?"selected":""}>${c.name}</option>`).join("")}</select><small>9 holes · Par ${coursePar(s.course||0)}</small></div>
    <div class="vLimits">${matchOption("limit","Strokes",[6,8,10,12],s.limit,dis)}${matchOption("timer","Seconds",[60,90,120,180],s.seconds,dis)}</div>
    <label>Ball collisions<input type="checkbox" id="sc" ${s.collide?"checked":""} ${dis}></label>
-   <div class="vRibbon">${prizes?"1st +25　·　2nd +15　·　3rd +10 coins":"Private match · No coins"}</div>
+   <div class="vRibbon">${prizes?"1st +"+podiumPrizes[0]+"　·　2nd +"+podiumPrizes[1]+"　·　3rd +"+podiumPrizes[2]+" coins":"Private match · No coins"}</div>
   </div>
  </div>
  <div class="vBar">${readiness(R)}<button data-a="details" aria-expanded="${!!opened}">Match details</button></div>

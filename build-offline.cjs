@@ -12,8 +12,9 @@ const names = fs.readdirSync(__dirname).sort();
 const files = names.filter(f => /^(index\.html|privacy\.html|support\.html|updates\.js|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2|cave(?:960|1672)\.webp|icon\d+\.png|game\.webmanifest)$/.test(f));
 const marker = /name="putt-build" content="[^"]+"/;
 // Share the server payout schedule with the web page and the bundled iPhone game.
-const tourRewards=require("./shop-store.cjs").tourRewards;
+const {tourRewards,podiumPrizes}=require("./shop-store.cjs");
 const html = read("index.html").toString()
+ .replace(/const podiumPrizes=\[.*?\];/,"const podiumPrizes="+JSON.stringify(podiumPrizes)+";")
  .replace(/const tourRewards=\[.*?\];/,"const tourRewards="+JSON.stringify(tourRewards)+";")
  .replace(/<!--policy-start-->[\s\S]*?<!--policy-end-->/,()=>"<!--policy-start-->"+policy.body+"<!--policy-end-->");
 if (!marker.test(html)) throw Error("Missing putt-build tag");

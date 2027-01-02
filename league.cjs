@@ -38,7 +38,7 @@ module.exports.close=()=>db.close();
 
 // Immutable credits. The WebSocket client can request its own total, never set it.
 db.exec(`CREATE TABLE IF NOT EXISTS podium_credits(
-  golfer TEXT NOT NULL, event TEXT NOT NULL, coins INTEGER NOT NULL CHECK(coins BETWEEN 1 AND 25),
+  golfer TEXT NOT NULL, event TEXT NOT NULL, coins INTEGER NOT NULL CHECK(coins BETWEEN 1 AND 35),
   place INTEGER NOT NULL CHECK(place BETWEEN 1 AND 3), played INTEGER NOT NULL,
   PRIMARY KEY(golfer,event)
 ) WITHOUT ROWID`);
@@ -48,6 +48,14 @@ const shop=shopStore.shop("podium_credits",ops=>ops.map(([sql,args])=>db.prepare
 module.exports.inventory=shop.inventory;
 const totalCoins=db.prepare(shop.balanceSQL);
 const credit=db.prepare("INSERT INTO podium_credits VALUES(?,?,?,?,?) ON CONFLICT(golfer,event) DO NOTHING");
+// Older SQLite ledgers cap each row at 25. Keep old receipts intact and
+// write any excess under a separate unique key in the same transaction.
+const legacyCap=/coins\s+BETWEEN\s+1\s+AND\s+25\b/i.test(db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='podium_credits'").get().sql);
+function payPodium(account,event,coins,place){
+ const played=Date.now(),base=legacyCap?Math.min(25,coins):coins;
+ const {changes}=credit.run(account,event,base,place,played);
+ if(changes&&coins>base)credit.run(account,"podium-extra-"+event,coins-base,place,played);
+}
 function balance(account){return account ? totalCoins.get(account,account).coins : 0}
 function completed(p){
   return p.outcomes.length===9 && p.sc.length===9 && p.outcomes.every(o=>o==="holed"||o==="limit");
@@ -70,7 +78,7 @@ function podium(r,writeLocal=true){
     accounts.add(p.account);
     finalists.push({p,row:rows[i]});
   }
-  const prizes=[25,15,10].slice(0,Math.max(0,finalists.length-1));
+  const prizes=shopStore.podiumPrizes.slice(0,Math.max(0,finalists.length-1));
   if(!prizes.length)return rows;
   if(writeLocal)db.exec("BEGIN IMMEDIATE");
   try{
@@ -82,7 +90,7 @@ function podium(r,writeLocal=true){
         const {p,row}=finalists[j];
         row.prizePlace=i+1;
         row.coins=share;
-        if(writeLocal)credit.run(p.account,r.coinEvent,share,row.prizePlace,Date.now());
+        if(writeLocal)payPodium(p.account,r.coinEvent,share,row.prizePlace);
       }
       i=end;
     }
