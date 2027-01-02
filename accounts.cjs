@@ -7,6 +7,7 @@ const random=n=>crypto.randomBytes(n).toString("hex");
 const derive=(password,salt)=>scrypt(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
 const life=14*24*3600;
 const schema=[
+ "CREATE TABLE IF NOT EXISTS up_admin_ban(golfer TEXT PRIMARY KEY)",
  "CREATE TABLE IF NOT EXISTS up23_users (golfer TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL COLLATE NOCASE, salt TEXT NOT NULL, verifier TEXT NOT NULL, progress TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 0)",
  "CREATE TABLE IF NOT EXISTS up23_sessions (digest TEXT PRIMARY KEY, golfer TEXT NOT NULL, expires INTEGER NOT NULL)",
  "CREATE INDEX IF NOT EXISTS up23_expiry ON up23_sessions(expires)"
@@ -69,7 +70,7 @@ function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
    DELETE FROM rounds WHERE player=substr(OLD.golfer,1,12);`}
  END`;
  const ready=async()=>{await query([...schema,cascade,...recovery.schema].map(sql=>[sql,[]]));await weekly.ready()};
- const session=async digest=>digest?(await rows("SELECT u.golfer,username,progress,rev,expires FROM up23_sessions s JOIN up23_users u ON s.golfer=u.golfer WHERE digest=? AND expires>?",digest,Date.now()))[0]:null;
+ const session=async digest=>digest?(await rows("SELECT u.golfer,username,progress,rev,expires FROM up23_sessions s JOIN up23_users u ON s.golfer=u.golfer WHERE digest=? AND expires>? AND NOT EXISTS(SELECT 1 FROM up_admin_ban b WHERE b.golfer=u.golfer)",digest,Date.now()))[0]:null;
  const claimed=async g=>!!(await rows("SELECT 1 FROM up23_users WHERE golfer=?",g))[0];
  const limits=new Map();
  function excess(key,limit){
@@ -200,6 +201,7 @@ function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
     [user]=await rows("SELECT golfer,username,salt,verifier,progress FROM up23_users WHERE username=?",name);
     const proof=await derive(pass,user?.salt||random(16));
     if(!user||!crypto.timingSafeEqual(proof,Buffer.from(user.verifier,"hex")))return fail(401,"Incorrect username or password.");
+    if((await rows("SELECT 1 FROM up_admin_ban WHERE golfer=?",user.golfer)).length)return fail(403,"This account has been banned.");
    }
   }finally{busy--}
   const token=random(32);

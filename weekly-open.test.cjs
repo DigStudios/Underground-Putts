@@ -74,17 +74,17 @@ async function run(storage,cloud=false){
  now=end;
  await Promise.all([engine.roll(),mirror.roll()]);
  assert.ok((await play(enter)).error);
- const expected=[350,225,150,100,75,50,25];
+ const expected=[750,500,350,200,150,100,75];
  for(const [i,n] of [1,2,3,4,10,20,21].entries()){
    assert.equal(await storage.balance("extra"+n),expected[i]);
    assert.equal((await storage.inventory("extra"+n)).coins,expected[i]);
  }
  assert.equal(await storage.balance("unfinished"),0);
- assert.equal(await storage.balance(who.golfer),25);
+ assert.equal(await storage.balance(who.golfer),75);
  const fresh=await play({op:"board"});
- assert.equal(fresh.completed,null);assert.equal(fresh.rows.length,0);assert.equal(fresh.previous.coins,25);
+ assert.equal(fresh.completed,null);assert.equal(fresh.rows.length,0);assert.equal(fresh.previous.coins,75);
  await open(query,()=>now).ready();
- assert.equal(await storage.balance("extra1"),350);
+ assert.equal(await storage.balance("extra1"),750);
  await query([["DELETE FROM up23_users WHERE golfer LIKE 'extra%' OR golfer IN ('openplayer','unfinished')",[]]]);
  assert.equal(await storage.balance("extra1"),0);
  console.log("Passed Underground Open on "+(cloud?"simulated Turso":"SQLite")+": 18 holes, 216 strokes, device race, resume, cutoff, all seven prizes, no duplicate payments, deletion.");

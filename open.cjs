@@ -3,7 +3,7 @@ const {randomInt,randomUUID}=require("node:crypto");
 const simulate=require("./sim.js");
 const WEEK=604800000;
 const monday=t=>Math.floor((t+259200000)/WEEK)*WEEK-259200000;
-const prizes=[350,225,150,100,75,50,25];
+const prizes=[750,500,350,200,150,100,75];
 function shuffle(a){
  for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}
  return a;
@@ -31,8 +31,8 @@ const schema=[
 const ranked="SELECT golfer,total,row_number() OVER (ORDER BY total,tie,finished,golfer) AS pos,count(*) OVER () AS n FROM up_open_entry WHERE week=? AND total IS NOT NULL";
 const awardSQL=`WITH ranks AS (${ranked})
  INSERT OR IGNORE INTO up_open_award(week,golfer,place,coins)
- SELECT ?,golfer,pos,CASE WHEN pos=1 THEN 350 WHEN pos=2 THEN 225 WHEN pos=3 THEN 150
- WHEN pos*10<=n THEN 100 WHEN pos*4<=n THEN 75 WHEN pos*2<=n THEN 50 ELSE 25 END FROM ranks`;
+ SELECT ?,golfer,pos,CASE WHEN pos=1 THEN 750 WHEN pos=2 THEN 500 WHEN pos=3 THEN 350
+ WHEN pos*10<=n THEN 200 WHEN pos*4<=n THEN 150 WHEN pos*2<=n THEN 100 ELSE 75 END FROM ranks`;
 function open(query,now=Date.now){
  const sql=async(s,...args)=>(await query([[s,args]]))[0];
  let weekCache,refresh,engines=[],working=0;
