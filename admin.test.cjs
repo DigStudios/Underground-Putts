@@ -18,6 +18,11 @@ server.stdout.once("data",async()=>{
   assert.equal((await admin({op:"coins",name:"Player",amount:500})).data.coins,500);
   assert.equal((await admin({op:"coins",name:"Player",amount:-200})).data.coins,300);
   assert.equal((await admin({op:"coins",name:"Player",amount:-900})).status,409);
+  const live=await post("/api/admin",{op:"status",stamp:0},other.cookie);
+  assert.equal(live.data.wallet.coins,300);
+  assert.equal((await post("/api/admin",{op:"status",stamp:live.data.stamp},other.cookie)).data.wallet,undefined);
+  assert.equal((await admin({op:"mute",name:"Player",muted:true})).data.muted,true);
+  assert.equal((await admin({op:"mute",name:"Player",muted:false})).data.muted,false);
   assert.equal((await admin({op:"score",name:"Player",removed:true})).status,200);
   await admin({op:"announce",text:"Restarting soon"});
   assert.equal((await post("/api/admin",{op:"status"})).data.notice.text,"Restarting soon");
@@ -25,6 +30,7 @@ server.stdout.once("data",async()=>{
   assert.equal((await admin({op:"ban",name:"Boss",banned:true})).status,409);
   await admin({op:"ban",name:"Player",banned:true});
   assert.equal((await post("/api/session",{},other.cookie)).data.id,null);
+  assert.equal((await post("/api/admin",{op:"status"},other.cookie)).data.banned,true);
   assert.equal((await post("/api/login",{name:"Player",password:"long-password-1"})).status,403);
   await admin({op:"ban",name:"Player",banned:false});
   assert.equal((await post("/api/login",{name:"Player",password:"long-password-1"})).status,200);

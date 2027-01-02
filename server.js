@@ -48,7 +48,7 @@ const auth=require("./accounts.cjs").open(storage,(digest,golfer)=>{
 const admin=require("./admin.cjs").open(storage,auth,()=>({online:[...wss.clients].filter(w=>w.readyState===1).length,
   lobbies:[...rooms.values()].map(r=>({code:r.code,phase:r.phase,players:[...r.players.values()].map(p=>p.name)}))}),
   golfer=>{for(const ws of wss.clients)if(ws.golfer23===golfer)ws.close(4003,"Account changed")});
-const {switches}=require("./admin.cjs");
+const {switches,muted}=require("./admin.cjs");
 const assetTags=new Map();
 const web = http.createServer((req, res) => {
   if(req.url==="/api/admin")return admin.handle(req,res);
@@ -497,6 +497,7 @@ wss.on("connection", (ws,req) => {
       return ws.send(JSON.stringify({t:"standings",rows,tag}))
     }
     if(p&&m.t==="emote"&&Number.isInteger(m.index)&&m.index>=0&&m.index<6&&Date.now()-(p.lastEmote||0)>2200){
+      if(muted.has(account))return err("You have been muted.");
       p.lastEmote=Date.now();all(r,{t:"emote",name:p.name,index:m.index});return;
     }
     if (m.t == "list") return ws.send(JSON.stringify({ t: "list", rooms: [...rooms.values()].filter((q) => q.public && q.phase == "lobby" && q.players.size < MAX)

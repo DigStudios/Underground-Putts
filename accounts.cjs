@@ -8,6 +8,7 @@ const derive=(password,salt)=>scrypt(password,salt,64,{N:32768,r:8,p:3,maxmem:64
 const life=14*24*3600;
 const schema=[
  "CREATE TABLE IF NOT EXISTS up_admin_ban(golfer TEXT PRIMARY KEY)",
+ "CREATE TABLE IF NOT EXISTS up_admin_mute(golfer TEXT PRIMARY KEY)",
  "CREATE TABLE IF NOT EXISTS up23_users (golfer TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL COLLATE NOCASE, salt TEXT NOT NULL, verifier TEXT NOT NULL, progress TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 0)",
  "CREATE TABLE IF NOT EXISTS up23_sessions (digest TEXT PRIMARY KEY, golfer TEXT NOT NULL, expires INTEGER NOT NULL)",
  "CREATE INDEX IF NOT EXISTS up23_expiry ON up23_sessions(expires)"

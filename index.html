@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="b9b288ff53ab59347841">
+    <meta name="putt-build" content="dab4e44c7d367f643eb5">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=b9b288ff53ab59347841"></script>
-    <link rel="stylesheet" href="styles.css?v=b9b288ff53ab59347841" />
+    <script defer src="updates.js?v=dab4e44c7d367f643eb5"></script>
+    <link rel="stylesheet" href="styles.css?v=dab4e44c7d367f643eb5" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -261,7 +261,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=b9b288ff53ab59347841"></script>
+    <script src="three.min.js?v=dab4e44c7d367f643eb5"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -9277,7 +9277,7 @@ window.weeklyOpen=(()=>{
 </script>
 
 <script data-source="44-admin">
-// Announcements for everyone, and the Control Room button for the admin account.
+// Control Room for the admin account, plus live announcements, coins and bans for everyone.
 (()=>{
   if(location.protocol==="file:")return;
   const call=async body=>{
@@ -9286,46 +9286,73 @@ window.weeklyOpen=(()=>{
   };
   const el=(tag,text,props)=>Object.assign(document.createElement(tag),{textContent:text||""},props);
   const button=el("button","Control Room",{id:"adminOpen",hidden:true});
-  const dialog=el("dialog","",{id:"adminRoom"}),body=el("div"),status=el("p","",{role:"status"});
+  const dialog=el("dialog","",{id:"adminRoom"}),title=el("h2","Control Room"),body=el("div","",{className:"adminBody"}),status=el("p","",{role:"status"});
   const maps=["Crystal Caves","Forgotten Mines","The Lost Kingdom","The Molten Core","Cavern Clash"];
-  dialog.append(el("button","Close",{onclick:()=>dialog.close()}),el("h2","Control Room"),status,body);
+  let page="";
+  const head=el("header");
+  head.append(el("button","\u2039 Back",{onclick:()=>{status.textContent="";if(page){page="";draw()}else dialog.close()}}),title,el("span"));
+  dialog.append(head,status,body);
   document.body.append(button,dialog);
   dialog.addEventListener("keydown",e=>e.stopPropagation());
   dialog.addEventListener("keyup",e=>e.stopPropagation());
   const run=async(m,done)=>{try{const d=await call(m);status.textContent="Done.";done?.(d)}catch(e){status.textContent=e.message}};
   const act=(text,fn)=>el("button",text,{onclick:fn});
-  const section=(title,...kids)=>{const s=el("section");s.append(el("h3",title),...kids);body.append(s)};
+  const icon=id=>{const g=$(id)?.querySelector("svg,img");if(!g)return "";const c=g.cloneNode(true);c.removeAttribute("id");c.removeAttribute("class");return c};
+  const section=(...kids)=>{const s=el("section");s.append(...kids);body.append(s)};
+  const pages={
+    Dashboard(d){section(el("h3","Lobbies"),...d.lobbies.map(l=>el("p",l.code+" ("+l.phase+"): "+l.players.join(", "))),el("p",d.lobbies.length?"":"No lobbies open."),act("Refresh",draw))},
+    Players(){
+      const name=el("input","",{placeholder:"Username",autocapitalize:"none"}),amount=el("input","",{type:"number",placeholder:"Coins"}),info=el("p");
+      const show=p=>info.textContent=p.name+" \u00b7 "+p.coins+" coins \u00b7 balls: "+(p.balls.join(", ")||"none")+(p.muted?" \u00b7 MUTED":"")+(p.banned?" \u00b7 BANNED":"");
+      const coins=sign=>{const n=sign*Math.abs(Math.trunc(+amount.value));if(confirm((sign>0?"Give ":"Remove ")+Math.abs(n)+" coins: "+name.value+"?"))run({op:"coins",name:name.value,amount:n},show)};
+      section(name,act("Search",()=>run({op:"player",name:name.value},show)),info,amount,act("Give coins",()=>coins(1)),act("Remove coins",()=>coins(-1)),el("br"),
+        act("Mute",()=>run({op:"mute",name:name.value,muted:true},show)),act("Unmute",()=>run({op:"mute",name:name.value,muted:false},show)),
+        act("Ban",()=>{if(confirm("Ban "+name.value+"?"))run({op:"ban",name:name.value,banned:true},show)}),
+        act("Unban",()=>run({op:"ban",name:name.value,banned:false},show)));
+    },
+    Tournament(d){section(el("p",d.entries.length?"This week\u2019s scores":"No entries yet."),...d.entries.map(e=>{
+      const row=el("p",e.username+" \u00b7 "+(e.total??"playing")+(e.removed?" \u00b7 removed ":" "));
+      row.append(act(e.removed?"Restore":"Remove",()=>{if(confirm((e.removed?"Restore ":"Remove ")+e.username+"?"))run({op:"score",name:e.username,removed:!e.removed},draw)}));return row}))},
+    Announce(){const text=el("input","",{maxLength:140,placeholder:"Restarting in 5 minutes"});
+      section(text,act("Send",()=>run({op:"announce",text:text.value})),act("Clear",()=>run({op:"announce",text:""})))},
+    Switches(d){
+      const check=(label,on,change)=>{const l=el("label"),c=el("input","",{type:"checkbox",checked:on});c.onchange=()=>change(c.checked);l.append(c," "+label);return l};
+      section(check("Close online play",d.switches.closed,v=>run({op:"switches",closed:v},draw)),
+        ...maps.map((m,i)=>check(m+" in online votes",!d.switches.off.includes(i),v=>run({op:"switches",off:v?d.switches.off.filter(x=>x!==i):[...d.switches.off,i]},draw))));
+    },
+    History(d){section(...d.log.map(x=>el("p",new Date(x.at).toLocaleString()+" \u00b7 "+x.action+" \u00b7 "+x.detail)),el("p",d.log.length?"":"Nothing yet."))}
+  };
   async function draw(){
     let d;try{d=await call({op:"dashboard"})}catch(e){status.textContent=e.message;return}
-    body.replaceChildren();
-    section("Dashboard",el("p",d.online+" connected · "+d.accounts+" accounts · "+d.entries.length+" tournament entries"),
-      ...d.lobbies.map(l=>el("p","Lobby "+l.code+" ("+l.phase+"): "+l.players.join(", "))),act("Refresh",draw));
-    const name=el("input","",{placeholder:"Username",autocapitalize:"none"}),amount=el("input","",{type:"number",placeholder:"Coins"}),info=el("p");
-    const show=p=>info.textContent=p.name+" · "+p.coins+" coins · balls: "+(p.balls.join(", ")||"none")+(p.banned?" · BANNED":"");
-    const coins=sign=>{const n=sign*Math.abs(Math.trunc(+amount.value));if(confirm((sign>0?"Give ":"Remove ")+Math.abs(n)+" coins: "+name.value+"?"))run({op:"coins",name:name.value,amount:n},show)};
-    section("Players",name,act("Search",()=>run({op:"player",name:name.value},show)),info,amount,act("Give",()=>coins(1)),act("Remove",()=>coins(-1)),
-      act("Ban",()=>{if(confirm("Ban "+name.value+"?"))run({op:"ban",name:name.value,banned:true},show)}),
-      act("Unban",()=>run({op:"ban",name:name.value,banned:false},show)));
-    section("This week\u2019s tournament",...d.entries.map(e=>{
-      const row=el("p",e.username+" · "+(e.total??"playing")+(e.removed?" · removed ":" "));
-      row.append(act(e.removed?"Restore":"Remove",()=>{if(confirm((e.removed?"Restore ":"Remove ")+e.username+"?"))run({op:"score",name:e.username,removed:!e.removed},draw)}));return row}));
-    const text=el("input","",{maxLength:140,placeholder:"Restarting in 5 minutes"});
-    section("Announcement",text,act("Send",()=>run({op:"announce",text:text.value})),act("Clear",()=>run({op:"announce",text:""})));
-    const check=(label,on,change)=>{const l=el("label"),c=el("input","",{type:"checkbox",checked:on});c.onchange=()=>change(c.checked);l.append(c," "+label);return l};
-    section("Switches",check("Close online play",d.switches.closed,v=>run({op:"switches",closed:v},draw)),
-      ...maps.map((m,i)=>check(m+" in online votes",!d.switches.off.includes(i),v=>run({op:"switches",off:v?d.switches.off.filter(x=>x!==i):[...d.switches.off,i]},draw))));
-    section("Recent actions",...d.log.map(x=>el("p",new Date(x.at).toLocaleString()+" · "+x.action+" · "+x.detail)));
+    body.replaceChildren();title.textContent=page||"Control Room";
+    if(page)return pages[page](d);
+    const stats=el("div","",{className:"adminStats"}),grid=el("div","",{className:"adminGrid"});
+    for(const [n,label] of [[d.online,"Online now"],[d.lobbies.length,"Lobbies"],[d.accounts,"Accounts"],[d.entries.length,"Open entries"]]){
+      const s=el("div");s.append(el("b",String(n)),el("small",label));stats.append(s)}
+    for(const [name,sub,from] of [["Dashboard","Live lobbies","playOnline"],["Players","Coins \u00b7 mute \u00b7 ban","career"],["Tournament","This week","tournaments"],["Announce","Message everyone","playOnline"],["Switches","Maintenance \u00b7 maps","shop"],["History","Recent actions","career"]]){
+      const t=act("",()=>{page=name;status.textContent="";draw()});t.className="adminTile "+name;
+      const i=el("i");i.append(icon(from));t.append(i,el("b",name),el("small",sub));grid.append(t)}
+    body.append(stats,grid);
   }
-  button.onclick=()=>{status.textContent="";dialog.showModal();draw()};
-  let seen=0;
+  button.onclick=()=>{page="";status.textContent="";dialog.style.fontFamily=getComputedStyle($("career")).fontFamily;dialog.showModal();draw()};
+  let seen=0,stamp=0,timer;
   async function poll(){
+    clearTimeout(timer);
     try{
-      const s=await call({op:"status"});
+      const s=await call({op:"status",stamp});
       button.hidden=!s.admin||state!=="menu";
       if(s.notice&&s.notice.id!==seen){seen=s.notice.id;toast(s.notice.text,8000)}
+      if(s.wallet){const first=!stamp;stamp=s.stamp;window.shop12?.sync(s.wallet);if(!first||Date.now()-stamp<20000)toast("Your coins: "+s.wallet.coins,4000)}
+      if(s.banned){
+        toast("This account has been banned.",8000);
+        await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+        setTimeout(()=>location.reload(),3000);return;
+      }
     }catch{}
+    timer=setTimeout(poll,4000);
   }
-  poll();setInterval(poll,15000);
+  poll();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
 })();
 </script>
 <script data-source="42-startup">
