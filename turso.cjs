@@ -113,7 +113,7 @@ function open({endpoint,token}){
     const rows=[],played=Date.now();
     for(const p of r.players.values()){
       const award=podium.find(row=>row.id===p.id);
-      const ranked=r.set.mode!=="stroke"&&p.sc.length===9&&p.sc.every(n=>Number.isInteger(n)&&n>=1&&n<=8)&&p.outcomes.filter(o=>o==="holed").length===9;
+      const ranked=r.set.mode!=="stroke"&&p.sc.length===9&&p.sc.every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&p.outcomes.filter(o=>o==="holed").length===9;
       const aces=r.set.mode==="stroke"?0:p.sc.filter((s,i)=>s===1&&p.outcomes[i]==="holed").length;
       if(aces)rows.push([r.coinEvent+"-"+(r.set.leg||0)+"-"+p.id+"-ace",r.coinEvent,
         null,0,null,p.tag,p.name,r.set.course,"ace",aces,played]);

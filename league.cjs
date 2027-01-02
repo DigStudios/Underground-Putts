@@ -28,7 +28,7 @@ function record(r){
  for(const p of r.players.values()){
   const aces=p.sc.filter((s,i)=>s===1&&p.outcomes[i]==="holed").length;
   if(aces)insert.run(p.tag,p.name,r.set.course,"ace",aces,Date.now());
-  if(p.sc.some(s=>!Number.isInteger(s)||s<1||s>8)||p.sc.length!==9||p.outcomes.filter(x=>x==="holed").length!==9)continue;
+  if(p.sc.some(s=>!Number.isInteger(s)||s<1||s>12)||p.sc.length!==9||p.outcomes.filter(x=>x==="holed").length!==9)continue;
   const strokes=p.sc.reduce((a,b)=>a+b,0);
   insert.run(p.tag,p.name,r.set.course,r.set.mode+"-18",strokes,Date.now())
  }

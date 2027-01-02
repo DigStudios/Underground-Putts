@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="61f2997d569df8c78d22">
+    <meta name="putt-build" content="8c9744775ac62f250484">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=61f2997d569df8c78d22"></script>
-    <link rel="stylesheet" href="styles.css?v=61f2997d569df8c78d22" />
+    <script defer src="updates.js?v=8c9744775ac62f250484"></script>
+    <link rel="stylesheet" href="styles.css?v=8c9744775ac62f250484" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -261,7 +261,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=61f2997d569df8c78d22"></script>
+    <script src="three.min.js?v=8c9744775ac62f250484"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -548,7 +548,7 @@ function flightRoute(h){
 
 const fixes21=true;
 const solidRotors=true;
-const DEFAULT_LIMIT = 8;
+const DEFAULT_LIMIT = 12;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
   return player.outcome === "holed" ? player.st : limit + 1;
@@ -4520,7 +4520,7 @@ function resetRecording(){
   $("stopFilm").hidden=true;
   if(net.on||P.length!==1)return;
   const saved=ls(ghostKey(),null);
-  if(Array.isArray(saved)&&saved.length<=8&&saved.every(s=>Array.isArray(s.frames)&&s.frames.length>1&&s.frames.every(f=>Array.isArray(f)&&f.length===4&&f.every(Number.isFinite))))comparison=saved;
+  if(Array.isArray(saved)&&saved.length<=12&&saved.every(s=>Array.isArray(s.frames)&&s.frames.length>1&&s.frames.every(f=>Array.isArray(f)&&f.length===4&&f.every(Number.isFinite))))comparison=saved;
   if(!ghostMesh){
     ghostMesh=add(new THREE.SphereGeometry(BALL,18,12),new THREE.MeshBasicMaterial({color:0x83fffe,transparent:true,opacity:.5,depthWrite:false}),0,0,0,scene,false);
   }
@@ -5147,7 +5147,7 @@ function flightRoute(h){
 
 const fixes21=true;
 const solidRotors=true;
-const DEFAULT_LIMIT = 8;
+const DEFAULT_LIMIT = 12;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
   return player.outcome === "holed" ? player.st : limit + 1;
@@ -7962,7 +7962,7 @@ function clean(raw){
  if(Array.isArray(raw))for(const row of raw.slice(0,72)){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
-  if(!Number.isInteger(n)||n<1||n>8)break;
+  if(!Number.isInteger(n)||n<1||n>12)break;
   const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=10))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>goldLimit(list.length-1))break;
@@ -7977,7 +7977,7 @@ function count(){
 function mergeRows(rows){
  clean(rows).forEach(([n,proof],i)=>{
   const prev=book[i],prior=prev?.[1];
-  book[i]=[Math.min(n,prev?.[0]??9),proof&&(!prior||proof.length<prior.length)?proof:prior??null];
+  book[i]=[Math.min(n,prev?.[0]??13),proof&&(!prior||proof.length<prior.length)?proof:prior??null];
  });
 }
 function reconcile(){
@@ -8224,7 +8224,7 @@ function finish(p){
  const improved=!!shots&&shots<(best[selected]||9);
  if(k<=cleared&&(improved||(success&&!book[k]?.[1]&&k>=paid*3))){
   const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,10]):null;
-  book[k]=[Math.min(shots,book[k]?.[0]??9),proof||book[k]?.[1]||null];save();
+  book[k]=[Math.min(shots,book[k]?.[0]??13),proof||book[k]?.[1]||null];save();
  }
  result={shots,first,success,improved};
  if(success)sync();

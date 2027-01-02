@@ -455,7 +455,7 @@ wss.on("connection", (ws,req) => {
       if (rooms.size >= 200) return err("Server is full");
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
-      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:8, seconds:120 }, sim: sim(), ticks: 0 };
+      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:12, seconds:120 }, sim: sim(), ticks: 0 };
       if(matchedDivision!==undefined){room.match=true;room.div=matchedDivision;room.set.mode="ranked";room.set.collide=false;room.set.course=new Date().getUTCMonth()%4}
       rooms.set(code, room);
       return enter(room);
@@ -503,7 +503,7 @@ wss.on("connection", (ws,req) => {
         mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),course:allowed([0,1,2,3,4],m.course,r.set.course),
         limit:allowed([6,8,10,12],m.limit,r.set.limit),
         seconds:allowed([60,90,120,180],m.seconds,r.set.seconds)};
-      if(r.set.mode!=="stroke")Object.assign(r.set,{collide:false,limit:8,seconds:120});
+      if(r.set.mode!=="stroke")Object.assign(r.set,{collide:false,limit:12,seconds:120});
       r.players.forEach(q=>q.ready=false);
       info(r);
     } else if (m.t == "start" && host && (r.phase == "lobby" || r.phase == "end")) {

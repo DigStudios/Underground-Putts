@@ -25,7 +25,7 @@ function cookie(req){
 }
 const idFor=g=>"member."+g.slice(0,24);
 function validProof(run){
- return Array.isArray(run)&&run.length>0&&run.length<=8&&run.every(s=>Array.isArray(s)&&
+ return Array.isArray(run)&&run.length>0&&run.length<=12&&run.every(s=>Array.isArray(s)&&
    (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=10))&&s.every(Number.isFinite));
 }
 function combine(a,b){
@@ -33,11 +33,11 @@ function combine(a,b){
  for(const data of [a,b]){
   if(!data)continue;
   if(Array.isArray(data.trail))for(const [i,row] of data.trail.slice(0,72).entries()){
-   if(!Array.isArray(row)||!Number.isInteger(row[0])||row[0]<1||row[0]>8)break;
+   if(!Array.isArray(row)||!Number.isInteger(row[0])||row[0]<1||row[0]>12)break;
    const prev=progress.trail[i],proof=validProof(row[1])?row[1]:null;
    // A replay can qualify for a checkpoint even though it didn't beat the record.
    const run=proof&&(!prev?.[1]||proof.length<=prev[1].length)?proof:prev?.[1]??null;
-   progress.trail[i]=[Math.min(prev?.[0]??9,row[0]),run];
+   progress.trail[i]=[Math.min(prev?.[0]??13,row[0]),run];
   }
   for(const [key,v] of Object.entries(data.best||data.data||{})){
    const k=data.best?key:key.startsWith("best18.")?key.slice(7):"";
