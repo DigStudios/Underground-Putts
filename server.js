@@ -510,7 +510,7 @@ wss.on("connection", (ws,req) => {
       if (rooms.size >= 200) return err("Server is full");
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
-      const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:12, seconds:120 }, sim: sim(), ticks: 0 };
+      const room = { code, public: matchedDivision===undefined, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:12, seconds:120 }, sim: sim(), ticks: 0 };
       if(matchedDivision!==undefined){room.match=true;room.div=matchedDivision;room.set.mode="ranked";room.set.collide=false}
       rooms.set(code, room);
       return enter(room);

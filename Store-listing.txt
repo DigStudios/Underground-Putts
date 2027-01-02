@@ -22,7 +22,7 @@ PLAY YOUR WAY
 Start with a quick lesson, practise a tricky hole or earn stars across five Career tours. Use the course map to plan a shot, then watch the replay to see where you can save a stroke.
 
 PLAY TOGETHER
-Create a room for up to 12 players or find a division match. Play a casual round, compare ranked scores or take on a two-course Cup. Holes in one from Ranked and Cup matches can appear on a public leaderboard under a numbered golfer label, even in private rooms.
+Create a room for up to 12 players or find a division match. Play a casual round, compare ranked scores or take on a two-course Cup. Holes in one from Ranked and Cup matches can appear on a public leaderboard under a numbered golfer label, in any lobby.
 
 MAKE EACH SHOT COUNT
 Choose Hold or Pull controls, adjust the aim wheel and earn coins through Career checkpoints and eligible multiplayer finishes. Spend your coins on different golf balls.
@@ -39,7 +39,7 @@ For a quick round, choose Play as guest on the welcome screen, then Learn and Pr
 
 Accounts are optional. Choose Log in on the welcome screen to access the supplied review account. Create account offers a one-time recovery code. Save it privately. Account settings include Sync progress, Log out and Delete account. Deletion requires the password. Please create a separate disposable account to test deletion.
 
-To test multiplayer, open Online, create a private lobby and join from another device using the room code. Ready the second player, then start as host. Public labels are numbered. In-match chat uses preset messages. Ranked and Cup scores can appear publicly, including for private rooms. The Shop uses coins earned through gameplay. There is no real-money checkout.
+To test multiplayer, open Online, create a lobby and join it from another device in the public lobby list. Ready the second player, then start as host. Public labels are numbered. In-match chat uses preset messages. Ranked and Cup scores can appear publicly, including for private rooms. The Shop uses coins earned through gameplay. There is no real-money checkout.
 
 The privacy policy is available from Privacy on the welcome screen and main menu.
 

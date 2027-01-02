@@ -180,7 +180,7 @@ async function cloudFixture(){
   const aceRows=remote.snapshot({...room,coinEvent:"ace",players:new Map([[9,ace]])},[{id:9,coins:0,place:1}])
   await remote.write(aceRows);await remote.write(aceRows)
   assert.deepEqual((await remote.board()).map(r=>[r.player,r.aces]),[["tag-9",1]])
-  assert.ok(block("35-league").includes("publicly, even in private rooms"))
+  assert.ok(block("35-league").includes("shown publicly. "))
   const finalists=[1,2,3,4].map(n=>golfer(n,n+1,"podium"+n))
   const round={...room,coinEvent:"four-player",players:new Map(finalists.map(p=>[p.id,p]))}
   const all=remote.snapshot(round,league.podium(round,false))

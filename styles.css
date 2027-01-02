@@ -1562,3 +1562,6 @@ body:has(#scoreCloud:not([hidden])) #toast,body:has(#panel:not([hidden])) #score
 @container(min-aspect-ratio:11/10) and (min-height:501px){#hub .modes{height:46.5cqh}}
 #hub #tournaments .liveTag{display:inline-flex;align-items:center;gap:.3em;margin-left:.5em;font-size:.6em;font-style:normal;text-transform:none;color:#7dff9a;vertical-align:middle;white-space:nowrap}
 #hub #tournaments .liveTag i{width:.6em;height:.6em;border-radius:50%;background:#35e05f;box-shadow:0 0 .5em #35e05f}
+
+/* No join-by-code box: the three play buttons share the column. */
+#netBox.onlineHome #onlineActions{grid-template-rows:repeat(3,1fr)}
