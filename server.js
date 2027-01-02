@@ -213,6 +213,20 @@ function step(r, now) {
     return;
   }
   if(now<r.go)return;
+  // At the deadline only confirmed drops may finish their one-second descent and result.
+  if(now>=r.end){
+    let pendingDrop=false;
+    for(const p of r.players.values()){
+      if(p.cup&&p.rest>0&&p.moving){
+        r.sim.step(p,12);
+        p.n++;
+        if(p.moving)pendingDrop=true;
+      }else p.moving=false;
+    }
+    if(!pendingDrop)finishHole(r);
+    else if(++r.ticks%2===0)snapshot(r);
+    return;
+  }
   // Check contacts at 240 Hz when collisions are enabled. Two full-power
   // shots can otherwise cross an entire ball diameter in one server tick.
   const parts=r.set.collide && r.players.size>1 ? 4 : 1;
@@ -232,7 +246,7 @@ function step(r, now) {
   if (++r.ticks % 2 == 0) snapshot(r);
   // a disconnected player never holds up the others
   const live = [...r.players.values()].filter((p) => p.ws);
-  if (now >= r.end || (live.length && live.every((p) => p.done && !p.moving))) finishHole(r);
+  if (live.length && live.every((p) => p.done && !p.moving)) finishHole(r);
 }
 let due = Date.now();
 setInterval(() => {
@@ -260,7 +274,7 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8 && version!==9)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8 && version!==9 && version!==10)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    const goldLimit=h.par-(k<9?0:1);
    if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;
@@ -281,8 +295,8 @@ async function verifyTrail(group,runs,ws){
         test.step(ball,360,true);
         await new Promise(resolve=>setImmediate(resolve));
       }
-      if(version===9 && test.time()>until+1e-6)return false;
-    }while(version===9 && test.wake(ball,until));
+      if(version>=9 && test.time()>until+1e-6)return false;
+    }while(version>=9 && test.wake(ball,until));
    }
    if(ball.outcome!=="holed"||ball.st!==shots.length||ball.st>goldLimit)return false;
   }
@@ -384,6 +398,9 @@ wss.on("connection", (ws,req) => {
       return;
     }
     if(!p&&m.t==="shop"&&(!account||!["buy","equip"].includes(m.action)||!(require("./shop-store.cjs").skins.includes(m.skin)||m.action==="equip"&&m.skin==="classic")))return err("Invalid shop request.");
+    // A cached V23.6 client still advertises Eyeball for 500. Never debit a higher price silently.
+    if(!p&&m.t==="shop"&&m.action==="buy"&&(m.price!==undefined||m.skin==="eyeball")&&m.price!==require("./shop-store.cjs").priceOf(m.skin))
+      return err("Price updated. Please restart the game.",false,{code:"SHOP_PRICE"});
     if(!p&&account&&(m.t==="balance"||m.t==="shop")){
       const inv=m.t==="shop"?await storage.inventory(account,m.action,m.skin):await storage.inventory(account);
       skin=inv.skin;

@@ -26,7 +26,7 @@ function cookie(req){
 const idFor=g=>"member."+g.slice(0,24);
 function validProof(run){
  return Array.isArray(run)&&run.length>0&&run.length<=8&&run.every(s=>Array.isArray(s)&&
-   (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=9))&&s.every(Number.isFinite));
+   (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=10))&&s.every(Number.isFinite));
 }
 function combine(a,b){
  const progress={trail:[],best:{}};

@@ -1474,3 +1474,22 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
 
 /* Programmatic gamepad focus also needs to be visible after a touch. */
 .padFocus :is(button,summary,select,input):focus{outline:3px solid #86ffef!important;outline-offset:-3px!important}
+
+/* Leave the centre of the cup clear, including on short landscape screens. */
+#scoreCloud{
+ position:fixed;pointer-events:none;z-index:36;left:50%;top:29%;
+ width:clamp(155px,min(62vw,48dvh),276px);aspect-ratio:300/138;
+ transform:translate(-50%,-50%);container-type:inline-size;
+ filter:drop-shadow(0 4px 0 #1913365e) drop-shadow(0 7px 9px #08091d42);
+ color:#241944;text-align:center;
+}
+#scoreCloud svg{width:100%;height:100%;display:block}
+#scoreCloud strong,#scoreCloud small{position:absolute;left:0;width:100%;line-height:1;white-space:nowrap}
+#scoreCloud strong{top:29%;font:400 12.6cqw/1 Menu,Impact,sans-serif;text-transform:uppercase;text-shadow:0 .5cqw #c6dcff}
+#scoreCloud.wide strong{font-size:10.2cqw;top:31%}
+#scoreCloud small{top:60%;font:800 4.75cqw/1 system-ui,sans-serif;letter-spacing:.04em;color:#435680;text-transform:uppercase}
+#scoreCloud:not([hidden]):not(.calm){animation:cloudPop .32s cubic-bezier(.2,.9,.4,1.21) both}
+@keyframes cloudPop{from{opacity:0;transform:translate(-50%,-30%) scale(.65)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+body:has(#scoreCloud:not([hidden])) #toast,body:has(#panel:not([hidden])) #scoreCloud,body:has(#hud[hidden]) #scoreCloud{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#scoreCloud{animation:none!important}}
+
