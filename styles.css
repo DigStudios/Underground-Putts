@@ -1493,3 +1493,9 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
 body:has(#scoreCloud:not([hidden])) #toast,body:has(#panel:not([hidden])) #scoreCloud,body:has(#hud[hidden]) #scoreCloud{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#scoreCloud{animation:none!important}}
 
+
+/* Minigames card on the Online menu */
+#netBox.onlineHome #onlinePlay{height:62cqh}
+#netBox.onlineHome #onlineActions{grid-template-rows:repeat(3,1fr) .94fr;gap:1.6cqh}
+#netBox.onlineHome .mini .inside{background:linear-gradient(115deg,#8b3fc4,#341357 75%)}
+@media (orientation:portrait){#netBox.onlineHome #onlinePlay{height:auto}#netBox.onlineHome #onlineActions{height:40cqh}}

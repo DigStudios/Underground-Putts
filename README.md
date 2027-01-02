@@ -139,7 +139,7 @@ The name bar shows the last confirmed balance. Opening Online refreshes it. Only
 
 ## Online and backups
 
-Choose Find a Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine can publish the numbered golfer label and score, including in private matches.
+Choose Ranked Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine can publish the numbered golfer label and score, including in private matches.
 
 Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter results. Guest golfers can still transfer progress by uploading it and entering the private key on another device before signing up. Keep guest keys private.
 

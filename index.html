@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="02f100050453b6d6ba7b">
+    <meta name="putt-build" content="61f2997d569df8c78d22">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=02f100050453b6d6ba7b"></script>
-    <link rel="stylesheet" href="styles.css?v=02f100050453b6d6ba7b" />
+    <script defer src="updates.js?v=61f2997d569df8c78d22"></script>
+    <link rel="stylesheet" href="styles.css?v=61f2997d569df8c78d22" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -261,7 +261,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=02f100050453b6d6ba7b"></script>
+    <script src="three.min.js?v=61f2997d569df8c78d22"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -3993,11 +3993,15 @@ function home() {
 <defs><pattern id="netCheck" width="19" height="19" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#fff3cd"/><path fill="#361d38" d="M0 0h9.5v9.5H0zM9.5 9.5H19V19H9.5z"/></pattern>
 <g id="netFlag"><path d="M56 19 120 104" stroke="#561b15" stroke-width="11"/><path d="M56 19 120 104" stroke="url(#gold)" stroke-width="7"/><path d="M58 22Q32 28 19 48L40 76Q55 54 80 52Z" fill="url(#netCheck)" stroke="#ffd269" stroke-linejoin="round" stroke-width="3"/><circle cx="54" cy="16" r="6" fill="url(#gold)"/></g></defs>
 <use href="#netFlag"/><use href="#netFlag" transform="translate(180 0) scale(-1 1)"/><circle cx="90" cy="67" r="24" fill="#ac2835" stroke="url(#gold)" stroke-width="5"/><use href="#star" transform="translate(90 66) scale(.98)"/></svg>
-        <span class="copy"><span class="title">Find a match</span><span class="sub">${member23?"Playing as "+esc(member23.name):"Match by division"}</span></span>
+        <span class="copy"><span class="title">Ranked match</span><span class="sub">${member23?"Playing as "+esc(member23.name):"Play your division"}</span></span>
         <svg class="arr"><use href="#arrow"/></svg></span></button>
       <button class="action create" data-a="create"><span class="inside"><span class="shine"></span>
         <svg class="badge" viewBox="0 0 140 120"><path d="M68 22L16 71l53 36 55-36z" fill="#193d49" stroke="#ffb94a" stroke-width="6"/><path d="M69 17L16 64l53 33 55-33z" fill="#41cc86" stroke="#fff2aa" stroke-width="4"/><ellipse cx="61" cy="68" rx="14" ry="6" fill="#172934"/><path d="M61 68V9" stroke="#fff" stroke-width="6"/><path d="M63 8l42 15-42 16z" fill="#ff3756" stroke="#ffaf68" stroke-width="2"/><circle cx="105" cy="84" r="23" fill="url(#gold)" stroke="#62233b" stroke-width="3"/><path d="M105 71v26M92 84h26" stroke="#612332" stroke-width="7"/></svg>
         <span class="copy"><span class="title">Create lobby</span><span class="sub">Public or private</span></span>
+        <svg class="arr"><use href="#arrow"/></svg></span></button>
+      <button class="action create mini" data-a="mini"><span class="inside"><span class="shine"></span>
+        <svg class="badge" viewBox="0 0 140 120"><circle cx="70" cy="60" r="50" fill="url(#gold)" stroke="#62233b" stroke-width="4"/><circle cx="70" cy="60" r="34" fill="#ac2835" stroke="#fff2aa" stroke-width="4"/><circle cx="70" cy="60" r="18" fill="#fff3cd"/><circle cx="70" cy="60" r="7" fill="#ac2835"/></svg>
+        <span class="copy"><span class="title">Minigames</span><span class="sub">Opening soon</span></span>
         <svg class="arr"><use href="#arrow"/></svg></span></button>
       <form class="roomCode">
         <label><span>Join by code</span><input id="jc" required maxlength="5" pattern="[a-zA-Z0-9]{5}" title="Enter a five-character room code" autocapitalize="characters" autocomplete="off" enterkeyhint="go" spellcheck="false" placeholder="Room code"></label>
@@ -4010,7 +4014,7 @@ function home() {
       <div id="rl" class="rooms" aria-busy="true"><p role="status">Connecting…</p></div>
     </section></div>
     <footer>
-      <button class="utility" id="boards10" data-a="board"><svg><use href="#rank"/></svg>Hole in one</button>
+      <button class="utility" id="boards10" data-a="board"><svg><use href="#rank"/></svg>Leaderboards</button>
       <button class="utility" data-a="sync"><svg><use href="#cloud"/></svg>Sync golfer</button>
     </footer>
     </div>`,true);
@@ -4126,6 +4130,7 @@ box.onclick = (e) => {
   else if(a==="create")chooseLobby12();
   else if(a==="match")connect({t:"match11",name:onlineName()});
   else if(a==="board")openBoard();
+  else if(a==="mini")openMinigames();
   else if(a==="sync")profile11();
   else if(a==="refresh")refreshRooms12();
   else if (a == "home") home();
@@ -6793,9 +6798,12 @@ function competitionOptions(s,host){
   m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Your golfer number and holes in one are shown publicly, even in private rooms. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
  }
 }
+function openMinigames(){
+ netView(head12("Mini","games",'<button data-a="home">‹　Back</button>')+'<div class="vFrame vCompact vSoon"><strong>Minigames</strong><h2 class="vRibbon">Opening Soon</h2></div>');
+}
 function openBoard(){
- netView(head12("Hole in","one",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vBoard" style="grid-template-columns:1fr">
- <div class="vFrame"><div class="vLine"><strong>Hole in one</strong><small class="vChip">Total aces</small></div><p>Ranked and Cup matches · All courses · All time</p><div id="scores10" aria-live="polite">Loading…</div></div></div>`);
+ netView(head12("Leader","boards",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vBoard" style="grid-template-columns:1fr">
+ <div class="vFrame"><div class="vLine"><strong>Standings</strong><small class="vChip">Holes in one</small></div><p>Ranked and Cup matches · All courses · All time</p><div id="scores10" aria-live="polite">Loading…</div></div></div>`);
  requestBoard();
 }
 function requestBoard(){connect({t:"standings"})}
