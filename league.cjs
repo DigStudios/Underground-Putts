@@ -6,16 +6,14 @@ const insert=db.prepare("INSERT INTO rounds(player,name,course,mode,strokes,play
 function monthStart(){let d=new Date();return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)}
 // Keep legacy layouts in history and division calculations. Raw stroke
 // leaderboards compare only the current layout, within the requested scope.
-function board(course,mode,season=false,tags=null){
- const filter=tags?" AND player IN ("+tags.map(()=>"?").join(",")+")":"";
- return db.prepare(`SELECT player,name,min(strokes) AS strokes,count(*) AS rounds FROM rounds
-   WHERE course=? AND mode=? AND played>=? AND strokes IS NOT NULL${filter}
-   GROUP BY player ORDER BY strokes,player LIMIT 50`).all(course,mode+"-18",season?monthStart():0,...(tags||[]));
+function board(){
+ return db.prepare(`SELECT player,name,sum(strokes) AS aces FROM rounds
+   WHERE mode='ace' GROUP BY player ORDER BY aces DESC,player LIMIT 50`).all();
 }
 db.exec("CREATE TABLE IF NOT EXISTS scores12(id TEXT PRIMARY KEY,profile TEXT,updated INTEGER)");
 const upload=db.prepare("INSERT OR REPLACE INTO scores12 VALUES(?,?,?)");
 const get=db.prepare("SELECT profile FROM scores12 WHERE id=?");
-const runs=db.prepare("SELECT strokes,course,mode FROM rounds WHERE player=? AND played>=? ORDER BY id DESC LIMIT 12");
+const runs=db.prepare("SELECT strokes,course,mode FROM rounds WHERE player=? AND played>=? AND mode<>'ace' ORDER BY id DESC LIMIT 12");
 function division(tag){
  const scores=runs.all(tag,monthStart());
  if(!scores.length)return 0;
@@ -28,6 +26,8 @@ function retrieve(id){return get.get(id)?.profile}
 function record(r){
  if(r.set.mode==="stroke")return;
  for(const p of r.players.values()){
+  const aces=p.sc.filter((s,i)=>s===1&&p.outcomes[i]==="holed").length;
+  if(aces)insert.run(p.tag,p.name,r.set.course,"ace",aces,Date.now());
   if(p.sc.some(s=>!Number.isInteger(s)||s<1||s>8)||p.sc.length!==9||p.outcomes.filter(x=>x==="holed").length!==9)continue;
   const strokes=p.sc.reduce((a,b)=>a+b,0);
   insert.run(p.tag,p.name,r.set.course,r.set.mode+"-18",strokes,Date.now())

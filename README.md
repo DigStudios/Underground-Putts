@@ -1,4 +1,4 @@
-# Underground Putt V23.3
+# Underground Putt V23.10
 
 **Windows and Render** — The public game address, publisher Underground Putt and contact undergroundputthelp@gmail.com are already set in release.json. The web build is ready to upload. Open START-HERE.html for GitHub instructions. Keep your existing Render service, Turso database and private settings. The hosting example in tools is for reference only. After deploying, use npm run check-web to compare the hosted game with this build.
 
@@ -6,11 +6,23 @@ Open START-HERE.html for the Windows or Mac walkthrough. Store-listing.txt conta
 
 Use npm run setup for public configuration. This also sets the Bundle ID and build number and runs the iPhone resource generator. npm run preflight checks local consistency. npm run check-live contacts the configured service to check public pages, storage status, release version and socket opening. It expects the supplied hosted Turso configuration. Do not run it on a domain you do not operate. Neither command signs, uploads or submits the game.
 
+## Upload to GitHub and Render
+
+For a web-only update, extract Underground-Putt-V23.10-Render.zip into a fresh folder. On a branch of DigStudios/Underground-Putts, upload all extracted files together where package.json already lives. Keep existing Render configuration, database settings and secrets unchanged. Merge to main when ready. Live games end during restart. Use node prepare.cjs for the build and node server.js for startup. Verify https://underground-putts.onrender.com/version.json shows 8884ce8757ff94f08bce. Use the full GitHub ZIP for development, tests, iOS or the complete repository. Preserve its directory structure.
+
+If Render reports that recovery.cjs cannot find ../accounts.cjs, the test may have replaced the server module. The correct recovery.cjs has an additive schema comment near the top and exports schema, open, delivery and address. The test has been renamed to avoid another collision.
+
+## itch.io
+
+After Render is live, create an HTML game at https://itch.io/game/new and upload Underground-Putt-V23.5-itch.zip intact. Mark it for browser play. Select Mobile Friendly and Click to launch in fullscreen. Preview before making the page public. Include https://underground-putts.onrender.com/ in the description for account access and controller support if blocked in the embed. Guest progress may stay separate.
+
+The launcher loads the same Render site and needs a connection. New releases at the same URL load without another itch upload. To recreate the itch ZIP, copy tools/itch-launcher.html to an empty folder as index.html and zip that file at the top level. If your Render address changes, update both links in the launcher and upload the new ZIP.
+
 ## Golfer accounts
 
 Run the included Node server. Use http://localhost:8080 for local testing and HTTPS for a public site. The frontend, account endpoints and game sockets share the same origin. File previews and static hosting support guest play only. Keep the server database private. Do not upload local SQLite files to the repository.
 
-On the welcome screen, choose Log in, Create account or Play as guest. Signed-in players can continue as their golfer, switch accounts or play separately as a guest. Choose a unique username of 3–14 letters, numbers or underscores and a password of 8–128 characters. Sign-in names are case insensitive. The server displays numbered golfer labels in matches and standings. Save your password in a password manager. Save your one-time recovery code when it appears. If you have an existing session, open Account and choose Get recovery code. Forgot password? accepts your saved code or, when configured, a code sent to a previously verified email. See RECOVERY.md for setup and limitations.
+On the welcome screen, choose Log in, Create account or Play as guest. Signed-in players can continue as their golfer, switch accounts or play separately as a guest. Choose a unique username of 3–14 letters, numbers or underscores and a password of 8–128 characters. Sign-in names are case insensitive. Signed-in players appear by their verified username in lobbies, matches, quick chat and results. Guests have numbered labels. Your own leaderboard row shows your username when signed in. Other leaderboard entries stay numbered. Save your password in a password manager. Save your one-time recovery code when it appears. If you have an existing session, open Account and choose Get recovery code. Forgot password? accepts your saved code or, when configured, a code sent to a previously verified email. See RECOVERY.md for setup and limitations.
 
 Sign up on the device with your guest golfer. This links the golfer, wallet and ball collection and moves the guest progress into the new account. To use a former golfer key, restore it through Online → Sync golfer before signing up. After linking, that key alone cannot access the account. Logging in to a different existing account keeps guest progress separate.
 
@@ -36,6 +48,10 @@ Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour.
 ## Course flyovers
 
 The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Opening flights cannot be skipped by tapping. Reduce Motion remains available for solo play. Online, the server waits for connected golfers to load, starts the group flight, then waits for cameras to land before counting down. A stalled client gets up to 15 seconds to load and 8 extra seconds to land. Disconnected golfers do not block a start. COUNT_MS can extend the final countdown beyond three seconds.
+
+## Main menu
+
+Tournaments is locked between Online and Shop. Select it to see Opening Soon and choose Back to return to the menu.
 
 ## Ball size and obstacles
 
@@ -69,7 +85,7 @@ The cave artwork stretches to the full viewport. The bar counts completed startu
 
 Deploy to the same HTTPS address to keep existing players connected to updates. Players coming from V13 need to reopen the game after the new worker installs. Already open V13 pages lack the prompt.
 
-From V14 onward, visible tabs check about every 45 seconds and when players return or reconnect. On HTTPS and localhost, the game downloads the new release into a separate cache before offering **Restart now**. Players can choose **Later** to keep playing. On small screens the reminder returns when players pause or go back to the menu. Each tab restarts independently. Saved progress stays in browser storage. Finish the current hole first to avoid losing an unfinished attempt.
+V23.10 checks for updates on opening, on return, after reconnecting and every 10 seconds while visible and online. When a new release is live, refresh once or choose **Restart now**. The prompt can appear while offline files are still downloading. Use **Later** to finish your hole. If the server is unavailable, the last complete offline version can still load. Tabs running V23.9 or earlier use their old update process until this version has loaded once.
 
 The Node build and server startup both generate matching versions of index.html, sw.js and version.json. For offline guest web builds, run `node prepare.cjs` and publish only the public assets listed in sw.js, sw.js itself and version.json. Serve sw.js and version.json without HTTP caching and revalidate other files. Browsers without service worker support use version.json and need a connection to restart. Opening the extracted index.html directly supports local play only and skips update checks.
 
@@ -79,7 +95,17 @@ Start on hole 1 in Rookie Tour. Make par or better for three stars on Rookie. Fr
 
 Earn 27 stars in each nine-hole tour to open the next one. The order is Rookie in Crystal Caves, Amateur in Forgotten Mines, Professional in The Lost Kingdom and Elite in The Molten Core. Championship revisits these four courses in order, with its own progress for each nine-hole leg. Complete them all to earn Career champion.
 
-Clearing holes 3, 6 and 9 in each set of nine earns 25 coins per checkpoint, once per golfer. Completing each named tour also earns 100 coins once. Rookie, Amateur, Professional and Elite each pay 175 coins in total. Championship pays 300 checkpoint coins over four legs and the 100-coin bonus after the last leg. All five tours together pay 1,100 coins.
+Clearing holes 3, 6 and 9 in each set of nine earns 25 coins per checkpoint, once per golfer. The completion bonus is paid once on the last checkpoint of each tour.
+
+| Tour | Checkpoints | Completion bonus | Total |
+|---|---:|---:|---:|
+| Rookie | 75 | 100 | 175 |
+| Amateur | 75 | 325 | 400 |
+| Professional | 75 | 525 | 600 |
+| Elite | 75 | 725 | 800 |
+| Championship (all four legs) | 300 | 900 | 1,200 |
+
+Amateur through Championship pay 3,000 coins combined. The full career pays 3,175 coins including Rookie.
 
 Existing server-verified tour finishes qualify automatically. The server includes each bonus in the value of the unique final checkpoint when calculating balances and purchases. Keep the existing database. Offline rewards stay pending until the server verifies the shots. Reopen Career on the same server when online to sync. Career saves automatically in this browser. Online → Sync golfer → Upload progress also backs up your Career record and checkpoint shot inputs. Full replay footage stays on this device. Practice and online scores are separate.
 
@@ -93,9 +119,21 @@ Drag to turn. Hold and release to shoot, or select Pull. Slide up to cancel a ho
 
 Use the pause menu for side spin and backspin. Spin resets each hole and is off in online games. Settings includes a one-hand aim wheel, button placement, opacity, zoom gestures, camera speed, vibration, contrast, palettes, reduced motion and audio levels. Standard gamepads use the left stick to aim, A to hold, B to cancel and Start to pause. In menus use D-pad up/down for focus, left/right to adjust values and A to select. Text entry needs a keyboard or touch input.
 
+### Playing with a PS5 DualSense on a phone
+
+With the controller off and unplugged, hold Create and PS together until the light flashes. Select the controller in the phone’s Bluetooth menu. Open the live site in a browser with standard gamepad support. Tap inside the game and press a button once to wake the controller. Use touch for account text and room codes.
+
+- Use the D-pad or left stick in menus. Cross selects and Circle goes back.
+- Aim with the left stick. Hold L1 for finer aim or use D-pad left and right.
+- Hold Cross to charge and release to shoot. Circle cancels before release.
+- Square opens the map. Triangle switches the camera. Right stick up and down zooms on the course. Options opens or closes the pause menu. Online timers keep running.
+- After a disconnect, release the controls and reconnect. Try the direct Render link if the itch.io frame doesn't see the controller.
+
+[Pairing instructions](https://www.playstation.com/en-us/support/hardware/pair-dualsense-controller-bluetooth/) · [itch.io HTML guide](https://itch.io/docs/creators/html5) · [Render deployments](https://render.com/docs/deploys)
+
 ## Podium coins
 
-Public and division matches pay 25 coins for first, 15 for second and 10 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play earn no podium prizes. Career checkpoints pay separately. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
+Public and division matches pay 35 coins for first, 25 for second and 15 for third. Two distinct finishers pay the winner. Three pay the top two and four or more pay all three. Private games, practice and solo play earn no podium prizes. Career checkpoints pay separately. A stroke-limit pickup counts as completing a hole. A timeout does not. Finish both Cup courses to qualify for a single payout on the combined score. Ties split the prizes for the occupied places, rounded down to whole coins. Only one award per account per event is possible.
 
 The name bar shows the last confirmed balance. Opening Online refreshes it. Only verified server rewards can increase a balance. Registered players log in to retrieve their golfer. Guests can back up their private key using Online → Sync golfer → Show my key.
 
@@ -141,4 +179,4 @@ Use a clean staging database for import. V12 and V23 backups can supply credits,
 
 ## Ball Shop
 
-Basketball, Football, Baseball, Dartball, 8 Ball, Bowling Ball and King Smiley each cost 500 coins. Flashpoint, Riptide, Nightfall, Sun Koi, Frost Moth and Ember Wing each cost 750 coins. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls, up12_anime_balls and up12_equipped on startup. The existing credit history stays intact. Use the same login to restore the collection on another device.
+Basketball, Football, Baseball, Tennis Ball, Volleyball, Cricket Ball, Dartball, 8 Ball, Bowling Ball and King Smiley each cost 500 coins. Flashpoint, Riptide, Nightfall, Sun Koi, Frost Moth, Ember Wing and Eyeball each cost 750 coins. Existing owners keep their original receipts. Classic is free. Purchases are cosmetics. Open Shop, select a ball and confirm Buy & equip. Use My collection to switch at no charge. The server checks your balance and stores ownership and equipment by golfer. If Turso is configured, keep the same database and credentials on redeploy. The server creates up12_balls, up12_anime_balls and up12_equipped on startup. The existing credit history stays intact. Use the same login to restore the collection on another device.

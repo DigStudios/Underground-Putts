@@ -1,6 +1,42 @@
-# Underground Putt V23.3 • Release notes
+# Underground Putt V23.10 • Release notes
 
 **Hold the App Store submission.** This is a complete game source ZIP with the web game, Node service, regression tests and an unsigned iPhone project. The public publisher, support address and HTTPS game origin are configured. The App Store upload still needs an Apple Bundle ID, device testing, signing and validation. No service was provisioned, no live player data was touched and no build was submitted.
+
+## V23.10 web updates, Sports and online names
+
+V23.10 checks for updates on opening, on return, after reconnecting and every 10 seconds while visible and online. When a new release is live, refresh once or choose **Restart now**. The prompt can appear while offline files are still downloading. Use **Later** to finish your hole. If the server is unavailable, the last complete offline version can still load. Tabs running V23.9 or earlier use their old update process until this version has loaded once.
+
+The shop has 17 unlockable balls. Tennis Ball, Volleyball and Cricket Ball cost 500 coins each. Tabs are accessible from category and ball views. Existing purchases and match payouts are unchanged.
+
+Signed-in players appear by their verified username in lobbies, matches, quick chat and results. Guests have numbered labels. Your own leaderboard row shows your username when signed in. Other leaderboard entries stay numbered.
+
+## V23.9 online podium rewards
+
+New public and division finishes pay 35 coins for first place, 25 for second and 15 for third. Existing eligibility and tie rules still apply. Previously paid matches retain their original credits. The career total stays at 3,175 coins.
+
+## V23.8 career coins
+
+Rookie remains at 175 coins. Amateur pays 400, Professional 600, Elite 800 and Championship 1,200. The last four tours pay 3,000 combined. Each checkpoint still pays 25 coins. Existing verified finishes receive the higher bonuses automatically on the next wallet sync. No replay or import is needed.
+
+## V23.7 cups, results and pricing
+
+Putts slow slightly sooner at low speeds. Softer rail hits retain less rebound speed. The cup diameter grows by 20% from 46.6 cm to 55.92 cm. The liner and base are white with cool shadows. Once the ball drops below the rim, play waits one second before showing the golf result in a white cloud. Older career shots retain their original cup size for verification.
+
+Sports and Arcade cost 500 coins each. Anime and Spooky cost 750 coins each. Previous Eyeball purchases stay at their original cost. Restart older tabs after the update.
+
+## V23.6 shop update
+
+Spooky introduces Eyeball for 500 coins. Dartball now wraps the board across both hemispheres. Previously purchased Dartballs keep the same ID and require no repurchase. Both designs roll with the ball. The shop has 14 unlockable balls plus Classic. The existing itch.io launcher still works.
+
+## V23.5 phone controllers and Render uploads
+
+The controller can occupy any gamepad slot. Menus support the left stick and D-pad. Controller shots cancel on disconnect. Touch remains available if the browser denies gamepad access. See README.md for controls and the itch.io launcher.
+
+The server still uses recovery.cjs. Its test is now test/account-recovery.test.cjs. This avoids a filename collision on upload. A build check catches stale test code at the root. No storage migration or change to the Render commands is required for this fix.
+
+## V23.4 menu update
+
+Restored the original locked Tournaments button between Online and Shop. It opens the Opening Soon panel. Tournaments are unavailable. Review the placeholder before App Store submission. On the itch.io embed, account buttons open the main site in a separate tab. Guest saves may be separate.
 
 ## V23.3 gameplay fixes
 
@@ -29,7 +65,7 @@ This kit adds /support.html, a shared Xcode scheme, a preliminary Product Intera
 1. **Back up the existing database before any push that could deploy automatically.** Keep the same production domain and database where possible. Back up any local pending-result database too. Wait for pending saves to drain. If switching from SQLite, use the README procedure against a clean staging database. Verify sign-in, Career, credits, spending, ownership and equipped balls against the backup. Sessions are deliberately excluded from import. Avoid overlapping writes during cutover.
 2. **Check release.json.** The service is https://underground-putts.onrender.com, the publisher is Underground Putt and the email is undergroundputthelp@gmail.com. Verify inbox access. Never put tokens or passwords in that file. Review policy.cjs against your real hosting, support process, log and backup retention, deletion and data use. Rebuild with `npm run build`. Verify the public /privacy.html page and the in-game Privacy screen when logged out. Use the policy URL and a working support URL in App Store Connect.
 3. **Stage the entire service.** The included tools/render.example.yaml would use a paid Starter service and a 1 GB disk. Review pricing before applying it. Use one always-on instance with HTTPS and secure WebSockets. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN privately on the server. Mount persistent storage for PUTT_OUTBOX. Test first with a separate Turso database. Run `node turso.cjs check` there. Verify /health and /health/storage, expecting turso, connected true and zero pending saves. Exercise registration, login, sync, prizes, purchases, deletion, a database outage and restart. Confirm a queued result settles exactly once and deleted data stays deleted. Keep rollback backups. Live games are in memory and end at server restart. Simultaneous disk and database failure can lose unconfirmed results.
-4. **Build the iPhone app on a Mac.** Use Node 26.15.1, run `npm test` and then `npm run ios` from the extracted root. This generates ios/Game.html, Notices.txt and Origin.txt. Origin.txt already points to https://underground-putts.onrender.com. Open ios/UndergroundPutt.xcodeproj. Set your Apple team, replace com.example.undergroundputt with your registered bundle ID and set the correct version and unique build number. The supplied target is iPhone only, iOS 16+, version 23.3 build 1. It uses the existing icon resized to 1024 pixels. Check the launch screen, icon, generated plist, privacy manifest and signing. Use a currently accepted Xcode and iOS SDK. Archive, validate and upload to TestFlight. Regenerate the bundled resources whenever client code or release settings change.
+4. **Build the iPhone app on a Mac.** Use Node 26.15.1, run `npm test` and then `npm run ios` from the extracted root. This generates ios/Game.html, Notices.txt and Origin.txt. Origin.txt already points to https://underground-putts.onrender.com. Open ios/UndergroundPutt.xcodeproj. Set your Apple team, replace com.example.undergroundputt with your registered bundle ID and set the correct version and unique build number. The supplied target is iPhone only, iOS 16+, version 23.10 build 1. It uses the existing icon resized to 1024 pixels. Check the launch screen, icon, generated plist, privacy manifest and signing. Use a currently accepted Xcode and iOS SDK. Archive, validate and upload to TestFlight. Regenerate the bundled resources whenever client code or release settings change.
 5. **Test a signed build on real iPhones.** Cover first launch, a complete round, small and notched screens in both orientations, left and right controls, Hold, Pull, aim wheel and a controller. Check audio, motion, heat and frame rate. Test airplane mode, a slow server, cookies through force quit and relaunch, logout, failed and successful deletion, switching accounts, guest backup and restore. Test invitations, two phones in one game, backgrounding, reconnect and Cup rematch. Verify same-origin account calls and WebSockets from WKWebView. Browser tests cannot prove that the native client works.
 6. **Complete App Store Connect.** Review the privacy answers and manifest against actual data collection, including linked identifiers and gameplay, and confirm age rating, support, screenshots, rights, export compliance and any moderation obligations. Provide review instructions and working access to account-only areas. Confirm Apple's minimum functionality and other review requirements. Allow time for review.
 
@@ -45,8 +81,8 @@ All 34 findings are tracked below. Items requiring service or Apple verification
 | A2 | Packaged scripts, images, font and audio locally and configured the server origin for online play. Tested the packaged page on a loopback server in Edge. Verify the native WebKit origin and sessions on device. |
 | A3 | Added password-confirmed account deletion including saves, sessions, purchases, rankings and credits. Tested rejection, successful removal and login refusal. Active games and pending results delay deletion. A failed attempt now resumes saving. |
 | A4 | Added an in-game policy and public page. Checked both render. The requested publisher and contact are set. Review the retention details and confirm inbox access. |
-| A5 | Public rooms and historical standings display numbered golfer labels. Sign-in names remain private and quick chat uses presets. Checked aliases and reviewed display paths. |
-| A6 | Hid the unfinished Tournaments entry. Verified the main menu. |
+| A5 | Signed-in players appear by their verified username in lobbies, matches, quick chat and results. Guests have numbered labels. Your own leaderboard row shows your username when signed in. Other leaderboard entries stay numbered. |
+| A6 | The original locked Tournaments entry and Opening Soon notice are restored in V23.4 by request. |
 | A7 | Updated the hosting example to always-on with persistent storage. Checked configuration and recovery locally. Live availability remains untested. |
 | S1 | Merge stored Career progress before writes and handle other tabs. Tested overlapping saves with a shared store. |
 | S2 | Corrected guest backup keys. All 45 current practice bests survived a round trip. |

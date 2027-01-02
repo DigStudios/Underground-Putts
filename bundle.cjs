@@ -14,7 +14,7 @@ function validate(c){
 }
 function bundle(){
  require("../build-offline.cjs")
- const src=read("index.html").toString()
+ const src=read("index.html").toString().replace(/\?v=[a-f0-9]{20}(?=")/g,"")
  const url=(file,type)=>"data:"+type+";base64,"+read(file).toString("base64")
  const files=Object.fromEntries([0,1,2,3].map(i=>["art-"+i+".jpg",url("art-"+i+".jpg","image/jpeg")]))
  files["font-menu.woff2"]=url("font-menu.woff2","font/woff2")

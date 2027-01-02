@@ -19,13 +19,13 @@ function controls(){
   assert.match(css,/#wheel11\{[^}]*bottom:[^;]*var\(--holdBottom\) \+ var\(--lift,0px\) \+ var\(--holdDiameter\) \* var\(--hitSize,1\) \+ 12px/);
   assert.match(css,/#ctl\.highLift #wheel11\{bottom:max\(12px,env\(safe-area-inset-bottom\)\)/);
   assert.match(css,/#ctl\.pullMode #wheel11\{bottom:max\(18dvh,env\(safe-area-inset-bottom\)\)/);
-  const pad={axes:[1],buttons:[]}, canvas={clientWidth:667,clientHeight:375};
+  const pad={index:1,axes:[1],buttons:Array.from({length:17},()=>({pressed:false}))}, canvas={clientWidth:667,clientHeight:375};
   const renderer={ratio:1,getPixelRatio(){return this.ratio},setPixelRatio(x){this.ratio=x},setSize(){}};
-  const classes={}, element={hidden:true,style:{setProperty(){}},dataset:{},classList:{toggle(k,v){classes[k]=v}}};
+  const classes={}, element={hidden:true,style:{setProperty(){}},dataset:{},classList:{add(){},remove(){},toggle(k,v){classes[k]=v}}};
   const SET={quality:"low",sense:1}, timers=[];
   const c={SET,renderer,devicePixelRatio:2,mobileGPU:true,camera:{updateProjectionMatrix(){}},
-    document:{body:element},hit:element,innerWidth:667,innerHeight:375,state:"aim",aim:0,
-    navigator:{getGamepads:()=>[pad]},padMenu11:()=>false,$:id=>id==="c"?canvas:element,
+    document:{body:element,documentElement:element},intro:0,hit:element,innerWidth:667,innerHeight:375,state:"aim",aim:0,
+    navigator:{getGamepads:()=>[null,pad]},padMenu11:()=>false,$:id=>id==="c"?canvas:element,
     setTimeout:(fn,t)=>timers.push([fn,t])};
   vm.runInNewContext([
     part("33-precision","function filmPad(","addEventListener(\"gamepaddisconnected\""),
@@ -58,6 +58,24 @@ function controls(){
     for(let i=0;i<fps;i++)c.v10Frame(1/fps);
     assert.ok(Math.abs(c.aim-(Math.abs(x)<=.16?0:x*1.08*(precision?.2:1)))<1e-9);
   }
+  let shots=0,cancelled=0,pauses=0;
+  Object.assign(c,{charging:false,shotPointer:null,startAudio(){},press(){return c.charging=true},
+    cancelShot(){cancelled++;c.charging=false},updateCharge(){},release(){shots++;c.charging=false},
+    matchMenu(){pauses++}});
+  function button(i,pressed){pad.buttons[i].pressed=pressed;c.filmPad(.016)}
+  SET.precision=false; c.aim=0;
+  button(4,true);assert.ok(Math.abs(c.aim-.016*1.08*.2)<1e-10);
+  pad.axes[0]=0;button(4,false);
+  button(0,true);assert.ok(c.charging);button(0,false);assert.equal(shots,1);
+  button(0,true);button(1,true);button(0,false);button(1,false);
+  assert.equal(cancelled,1);assert.equal(shots,1);
+  button(9,true);button(9,true);button(9,false);assert.equal(pauses,1);
+  button(0,true);pad.connected=false;c.filmPad(.016);
+  assert.equal(cancelled,2);assert.equal(c.charging,false);
+  pad.connected=true;c.filmPad(.016);button(0,false);assert.equal(shots,1);
+  c.shotPointer=42;c.charging=true;button(0,true);button(0,false);
+  c.navigator.getGamepads=()=>{throw Error("Permission denied")};
+  c.filmPad(.016);assert.equal(c.charging,true);assert.equal(shots,1);
 }
 
 function audio(){

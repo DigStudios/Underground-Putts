@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="8884ce8757ff94f08bce">
+    <meta name="putt-build" content="02f100050453b6d6ba7b">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=8884ce8757ff94f08bce"></script>
-    <link rel="stylesheet" href="styles.css?v=8884ce8757ff94f08bce" />
+    <script defer src="updates.js?v=02f100050453b6d6ba7b"></script>
+    <link rel="stylesheet" href="styles.css?v=02f100050453b6d6ba7b" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -261,7 +261,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=8884ce8757ff94f08bce"></script>
+    <script src="three.min.js?v=02f100050453b6d6ba7b"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -4010,7 +4010,7 @@ function home() {
       <div id="rl" class="rooms" aria-busy="true"><p role="status">Connecting…</p></div>
     </section></div>
     <footer>
-      <button class="utility" id="boards10" data-a="board"><svg><use href="#rank"/></svg>Leaderboards</button>
+      <button class="utility" id="boards10" data-a="board"><svg><use href="#rank"/></svg>Hole in one</button>
       <button class="utility" data-a="sync"><svg><use href="#cloud"/></svg>Sync golfer</button>
     </footer>
     </div>`,true);
@@ -6790,33 +6790,20 @@ function competitionOptions(s,host){
  }
  if(s.mode!=="stroke"){
   for(const id of ["timer","limit","sc"])$(id).disabled=true;
-  m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Completed rounds post your golfer number and score publicly, even in private rooms. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
+  m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Your golfer number and holes in one are shown publicly, even in private rooms. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
  }
 }
-let friends10=[];
 function openBoard(){
- friends10=ls("putt.friends."+golferSlot,[]);
- netView(head12("Leader","boards",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vBoard">
- <div class="vFrame"><div class="vArt"><select id="boardCourse" aria-label="Course">${ONLINE_COURSES.map((c,j)=>'<option value="'+j+'">'+c.name+'</option>').join("")}</select><small id="boardPar"></small></div>
- <label>Competition<select id="boardMode"><option value="ranked">Ranked</option><option value="cup">Cup rounds</option></select></label>
- <label>Golfers<select id="boardScope"><option value="all">Everyone</option><option value="friends">Friends & me</option></select></label>
- <label>Period<select id="period11"><option value="season">Monthly season</option><option value="all">All time</option></select></label>
- <p id="tier11"></p></div><div class="vFrame"><div class="vLine"><strong>Standings</strong><small class="vChip">Strokes</small></div><div id="scores10" aria-live="polite">Loading…</div></div></div>`);
- for(const k of ["boardCourse","boardMode","boardScope","period11"])$(k).onchange=requestBoard;
+ netView(head12("Hole in","one",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vBoard" style="grid-template-columns:1fr">
+ <div class="vFrame"><div class="vLine"><strong>Hole in one</strong><small class="vChip">Total aces</small></div><p>Ranked and Cup matches · All courses · All time</p><div id="scores10" aria-live="polite">Loading…</div></div></div>`);
  requestBoard();
 }
-function requestBoard(){
- const c=+$("boardCourse").value;
- $("boardCourse").parentNode.style.backgroundImage=art12(c);$("boardPar").textContent="9 holes · Par "+coursePar(c);
- connect({t:"standings",season:$("period11").value==="season",course:c,mode:$("boardMode").value,friends:$("boardScope").value==="friends"?friends10:null});
-}
+function requestBoard(){connect({t:"standings"})}
 function leagueMessage(m){
  if(m.t==="emote"){toast(m.name+" · "+chats[m.index],1800);return true}
  if(m.t!=="standings")return false;
  if(!$("scores10"))return true;
- showTier11(m.division);
- $("scores10").innerHTML=m.rows.map((r,i)=>`<div class="vPerson ${m.tag===r.player?"vMine":""}"><small>#${m.rows.findIndex(q=>q.strokes===r.strokes)+1}</small><i class="vOrb" style="--orb:${["#ffd571","#c48aff","#68f6ce","#75cdff"][i%4]}"></i><span dir="auto">${esc(r.name)}</span>${r.strokes}${m.tag===r.player?'<small>You</small>':'<button data-friend="'+esc(r.player)+'">'+(friends10.includes(r.player)?"Unfollow":"Follow")+'</button>'}</div>`).join("")||"<p>No qualifying rounds yet.</p>";
- $("scores10").querySelectorAll("button").forEach(b=>b.onclick=()=>{let tag=b.dataset.friend;friends10=friends10.includes(tag)?friends10.filter(x=>x!==tag):[tag,...friends10].slice(0,35);sv("putt.friends."+golferSlot,friends10);requestBoard()});
+ $("scores10").innerHTML=m.rows.map((r,i)=>`<div class="vPerson ${m.tag===r.player?"vMine":""}"><small>#${m.rows.findIndex(q=>q.aces===r.aces)+1}</small><i class="vOrb" style="--orb:${["#ffd571","#c48aff","#68f6ce","#75cdff"][i%4]}"></i><span dir="auto">${esc(r.name)}</span>${r.aces}${m.tag===r.player?'<small>You</small>':''}</div>`).join("")||"<p>No holes in one yet.</p>";
  return true;
 }
 
@@ -7169,9 +7156,6 @@ addEventListener("keydown",e=>{
 </script>
 <script data-source="39-season">
 // Server-specific, key-based account. Local career stats never set a ranked result.
-function showTier11(div){
- $("tier11").textContent=new Date().toISOString().slice(0,7)+" UTC · "+["Bronze","Silver","Gold","Platinum","Diamond"][div]+" · Last 12 qualifying rounds";
-}
 function profile11(){
  if(member23)return account23.open();
  netView(head12("Sync","golfer",'<button data-a="home">‹　Back</button>')+`<div class="vGrid vSync">
@@ -8334,7 +8318,7 @@ return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
 <p>The game stores Career scores and shot inputs, practice bests, multiplayer results, earned coins, ball purchases and equipment to run matches, verify rewards and restore progress. Guest backups include the name you choose. Settings, follows and replay footage stay on your device.</p>
 <h3>Who can see your data</h3>
 <p>For password recovery, the account database stores a one-way digest of each recovery code. Saved codes are replaced after use. When email recovery is available, you can choose to verify an email address. We store the verified address for account recovery until you replace it, remove it in Account or delete the account. Resend processes the address and delivery data to send verification and reset messages. Email codes expire after 10 minutes. Other players cannot see your address.</p>
-<p>Other players see your username when you play online while signed in. Guests use a numbered golfer label. Other players can see match activity, preset chat messages and scores. Public leaderboards use numbered labels for everyone except your own row. Ranked and Cup results can appear publicly even for private rooms. Only share invitation links with intended players.</p>
+<p>Other players see your username when you play online while signed in. Guests use a numbered golfer label. Other players can see match activity, preset chat messages and scores. Public leaderboards use numbered labels for everyone except your own row. Holes in one from Ranked and Cup matches can appear publicly even for private rooms. Only share invitation links with intended players.</p>
 <p>Hosting and database providers process network and game data to deliver the service. The hosted configuration uses Render and Turso. Requests include your network address. The account service uses temporary request counts to limit excessive attempts. This build contains no advertising or third-party tracking code.</p>
 <h3>Retention and choices</h3>
 <p>Progress, account details, rewards, guest backups and rankings remain on the service until removed. Account → Delete account permanently removes your server account, sessions and associated game records. You need your password. Contact support for guest data requests. Provider backup and log retention can differ from the active database.</p>

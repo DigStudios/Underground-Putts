@@ -1,9 +1,9 @@
-# Underground Putt V23.3 account recovery
+# Underground Putt V23.10 account recovery
 
 ## Update the existing game
 
 1. Open START-HERE.html. Back up the current Turso database and record the running Render commit. Check that pendingSaves is zero. Deploy when rooms are quiet because live games end on restart.
-2. Extract the ZIP on Windows. Upload the contents to the game folder on a new GitHub branch. Keep recovery.cjs beside accounts.cjs and server.js. Include the updated game, iOS resources, tests and folders.
+2. Extract the ZIP on Windows. Upload the contents to the game folder on a new GitHub branch. Keep recovery.cjs beside accounts.cjs and server.js. The Render ZIP contains just the hosting files. In the full project, keep test/account-recovery.test.cjs inside test/.
 3. Keep TURSO_DATABASE_URL and TURSO_AUTH_TOKEN unchanged. The Node service creates the recovery table and triggers at startup. Existing players keep their passwords and saves. No manual import is needed.
 4. Review and merge the branch. Wait for Render to show Live. Check /health/storage again. Open the hosted game in a private window. On older tabs use Restart now.
 5. Test Play as guest, then create a disposable account, save its code, log out and reset the password. Check the new login and saved progress. Delete only your test account.

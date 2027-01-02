@@ -26,7 +26,7 @@ function checkClient(){
  a.run('finish({st:2,outcome:"holed"});selected=H=1;finish({st:2,outcome:"holed"})')
  b.run('finish({st:2,outcome:"holed"})')
  assert.equal(tab(shared).run("book.length"),2)
- assert.equal(tab(shared).run("book[0][1][0][5]"),9)
+ assert.equal(tab(shared).run("book[0][1][0][5]"),10)
  const blocked=tab({setItem(){throw Error()},getItem(){throw Error()}})
  const quota=local(),original="a".repeat(48)
  quota.setItem("league.v10.0",JSON.stringify(original))
@@ -75,17 +75,58 @@ async function checkAccount(storage,cloud){
    req.socket={remoteAddress:"127.0.0.1"}
    return new Promise(done=>auth.handle(req,{setHeader(k,v){if(k==="Set-Cookie")cookie=v.split(";")[0]},writeHead(n){this.status=n},end(body){done({status:this.status,...JSON.parse(body)})}}))
  }
+ const collector=crypto.randomBytes(32).toString("hex")
+ const beforeTour=[0,175,575,1175,1975],totals=[175,400,600,800,1200]
+ const bonuses=[100,325,525,725,900]
+ const display=vm.runInNewContext("let stage,paid,cleared;"+section("41-career","const tourRewards=","function bonusRow(")+";((s,p,c)=>{stage=s;paid=p;cleared=c;return bonusStatus()})")
+ for(let s=0;s<8;s++){
+   const i=Math.min(4,s),end=i===4?24:(i+1)*3,label="+"+bonuses[i]+" coins"
+   assert.equal(display(s,end-1,3*end-1),label)
+   assert.equal(display(s,end-1,3*end),label+" pending")
+   assert.equal(display(s,end,3*end),label+" credited")
+ }
+ for(let g=0;g<24;g++){
+   const i=Math.min(4,Math.floor(g/3)),end=i===4?24:(i+1)*3
+   await storage.awardTrail(collector,"trail12-"+g)
+   const expected=beforeTour[i]+(g+1===end?totals[i]:25*(g+1-3*i))
+   assert.equal(await storage.balance(collector),expected,"Checkpoint "+(g+1))
+ }
+ for(const g of [2,5,8,11,23])await storage.awardTrail(collector,"trail12-"+g)
+ assert.equal((await storage.inventory(collector)).coins,3175)
+ console.log("Verified all 24 checkpoints and repeated claims. Rookie 175, other tours 3000, total 3175.")
+ const eye=await storage.inventory(collector,"buy","eyeball")
+ assert.equal(eye.coins,2425);assert.equal(eye.skin,"eyeball")
+ assert.deepEqual(eye.owned,["eyeball"])
+ assert.equal((await storage.inventory(collector,"buy","eyeball")).coins,2425)
+ assert.equal((await storage.inventory(collector,"buy","dartball")).coins,1925)
+ for(const [skin,coins] of [["tennis",1425],["volleyball",925],["cricket",425]]){
+   const bought=await storage.inventory(collector,"buy",skin)
+   assert.equal(bought.skin,skin);assert.equal(bought.coins,coins)
+   assert.equal((await storage.inventory(collector,"buy",skin)).coins,coins)
+   assert.equal((await storage.inventory(collector,"equip",skin)).skin,skin)
+ }
+ const legacy=crypto.randomBytes(32).toString("hex")
+ await storage.accountQuery([["INSERT INTO up12_balls(golfer,skin,price) VALUES(?,?,500)",[legacy,"eyeball"]]])
+ const previouslyOwned=await storage.inventory(legacy,"buy","eyeball")
+ assert.equal(previouslyOwned.coins,-500);assert.equal(previouslyOwned.skin,"eyeball")
+ assert.deepEqual(previouslyOwned.owned,["eyeball"])
+ const regular=crypto.randomBytes(32).toString("hex")
+ for(let g=0;g<9;g++)await storage.awardTrail(regular,"trail12-"+g)
+ assert.equal((await storage.inventory(regular,"buy","basketball")).coins,675)
+ assert.equal((await storage.inventory(regular,"buy","dartball")).coins,175)
+ assert.equal((await storage.inventory(regular,"equip","dartball")).skin,"dartball")
+ assert.equal((await storage.inventory(collector,"equip","eyeball")).skin,"eyeball")
  const guest=crypto.randomBytes(24).toString("hex"),id=crypto.createHash("sha256").update(guest).digest("hex")
  const credentials={name:"LocalUser",password:crypto.randomUUID(),guest}
- for(let g=0;g<24;g++)await storage.awardTrail(id,"trail12-"+g)
- assert.equal(await storage.balance(id),1100)
- for(let n=0;n<2;n++)assert.equal((await storage.inventory(id,"buy","flashpoint")).coins,350)
+ for(let g=0;g<9;g++)await storage.awardTrail(id,"trail12-"+g)
+ assert.equal(await storage.balance(id),1175)
+ for(let n=0;n<2;n++)assert.equal((await storage.inventory(id,"buy","flashpoint")).coins,425)
  assert.deepEqual((await storage.inventory(id,"buy","basketball")).owned,["flashpoint"])
  assert.equal((await storage.inventory(id,"equip","classic")).skin,"classic")
  await storage.store(id,JSON.stringify({data:{"best18.4.1":3}}))
  const user=await api("signup",{...credentials,progress:{trail:[[1,null]],best:{"4.0":4}}})
- assert.equal(user.status,200);assert.equal(user.linked,true);assert.equal(user.coins,350);assert.equal(user.progress.best["4.1"],3)
- const proof=[[0,.5,0,0,1,9],[0,.5,0,0,3,9]]
+ assert.equal(user.status,200);assert.equal(user.linked,true);assert.equal(user.coins,425);assert.equal(user.progress.best["4.1"],3)
+ const proof=[[0,.5,0,0,1,10],[0,.5,0,0,3,10]]
  assert.equal((await api("save",{id:user.id,progress:{best:{"4.0":3},trail:[[2,proof]]}})).status,200)
  assert.equal((await api("logout")).status,200);assert.equal((await api("session")).id,null)
  const m=await api("login",{...credentials,name:"localuser"})
@@ -95,11 +136,14 @@ async function checkAccount(storage,cloud){
  const tag=id.slice(0,12)
  if(cloud)await storage.write([["a","a",null,0,1,tag,"Test",0,"ranked-18",27,Date.now()]])
  else league.record({set:{mode:"ranked",course:0},players:new Map([[1,{name:"Test",tag,sc:Array(9).fill(3),outcomes:Array(9).fill("holed")} ]])})
- assert.equal((await storage.board(0,"ranked",false,[tag])).length,1)
+ assert.equal((await storage.board()).length,0)
+ if(cloud)await storage.write([["ace","a",null,0,null,tag,"Test",0,"ace",1,Date.now()]])
+ else league.accountQuery([["INSERT INTO rounds(player,name,course,mode,strokes,played) VALUES(?,?,?,?,?,?)",[tag,"Test",0,"ace",1,Date.now()]]])
+ assert.equal((await storage.board())[0].aces,1)
  assert.equal((await api("delete",{...credentials,id:m.id,password:crypto.randomUUID()})).status,401)
  assert.equal((await api("delete",{...credentials,id:m.id})).status,200)
  assert.equal((await api("session")).id,null);assert.equal(await auth.claimed(id),false)
- assert.equal((await storage.board(0,"ranked",false,[tag])).length,0)
+ assert.equal((await storage.board()).length,0)
  assert.equal(await storage.balance(id),0);assert.deepEqual((await storage.inventory(id)).owned,[])
  assert.ok(!await storage.savedProfile(id))
  assert.equal((await api("login",credentials)).status,401)
@@ -120,18 +164,24 @@ async function cloudFixture(){
  const remote=turso.open({endpoint:"mock",token:"fixture"})
  const tmp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"putt-test-")),file=path.join(tmp,"source.sqlite")
  try{
-  await remote.ready();await checkAccount(remote,true);await require("./recovery.cjs")(remote,true)
+  await remote.ready();await checkAccount(remote,true);await require("./account-recovery.test.cjs")(remote,true)
   const golfer=(id,score,account,timeout=false)=>({id,tag:"tag-"+id,name:"Golfer "+id,account,sc:Array(9).fill(score),outcomes:Array(9).fill(timeout?"timeout":"holed")})
   const entries=[golfer(1,1,"a",true),golfer(2,2,"b"),golfer(3,3,"b"),golfer(4,4,"c"),golfer(5,5,"d")]
   const room={players:new Map(entries.map(p=>[p.id,p])),set:{mode:"ranked",course:1},public:true,coinEvent:"fixture"}
   const rows=remote.snapshot(room,league.podium(room,false))
   await remote.write(rows);await remote.write(rows)
-  assert.deepEqual(await Promise.all(["a","b","c","d"].map(id=>remote.balance(id))),[0,25,15,0])
+  assert.deepEqual(await Promise.all(["a","b","c","d"].map(id=>remote.balance(id))),[0,35,25,0])
   await remote.write([["legacy","legacy",null,0,1,"legacy","Test",1,"ranked",9,Date.now()]])
-  const result=await remote.board(1,"ranked")
-  assert.equal(result.length,4);assert.equal(result[0].strokes,18)
-  assert.equal((await remote.board(1,"ranked",false,["tag-5"]))[0].strokes,45)
+  const ace={...golfer(9,3,"e"),sc:[1,3,3,3,3,3,3,3,3]}
+  const aceRows=remote.snapshot({...room,coinEvent:"ace",players:new Map([[9,ace]])},[{id:9,coins:0,place:1}])
+  await remote.write(aceRows);await remote.write(aceRows)
+  assert.deepEqual((await remote.board()).map(r=>[r.player,r.aces]),[["tag-9",1]])
   assert.ok(block("35-league").includes("publicly, even in private rooms"))
+  const finalists=[1,2,3,4].map(n=>golfer(n,n+1,"podium"+n))
+  const round={...room,coinEvent:"four-player",players:new Map(finalists.map(p=>[p.id,p]))}
+  const all=remote.snapshot(round,league.podium(round,false))
+  await remote.write(all);await remote.write(all)
+  assert.deepEqual(await Promise.all(finalists.map(p=>remote.balance(p.account))),[35,25,15,0])
   console.log("Passed cloud SQL fixture for eligible payouts, duplicate writes, current layout and friends filtering.")
   const src=new DatabaseSync(file)
   src.exec("CREATE TABLE up23_users(golfer,username,salt,verifier,progress,rev);INSERT INTO up23_users VALUES('g','Test','s','v','{}',1);CREATE TABLE up12_balls(golfer,skin,price);INSERT INTO up12_balls VALUES('g','basketball',500);CREATE TABLE up12_anime_balls(golfer,skin,price);INSERT INTO up12_anime_balls VALUES('g','flashpoint',750);CREATE TABLE up12_equipped(golfer,skin);INSERT INTO up12_equipped VALUES('g','flashpoint');CREATE TABLE podium_credits(golfer,event,coins,place,played);INSERT INTO podium_credits VALUES('g','event',25,1,1);")
@@ -149,5 +199,5 @@ async function cloudFixture(){
   console.log("Passed repeat migration of users, receipts, credits and equipment. No remote requests.")
  }finally{global.fetch=oldFetch;db.close();fs.unlinkSync(file);fs.rmdirSync(tmp)}
 }
-;(async()=>{checkClient();await checkAccount(league,false);await require("./recovery.cjs")(league,false);await cloudFixture()})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>league.close())
+;(async()=>{checkClient();await checkAccount(league,false);await require("./account-recovery.test.cjs")(league,false);await cloudFixture()})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>league.close())
 

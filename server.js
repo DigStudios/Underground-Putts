@@ -432,11 +432,9 @@ wss.on("connection", (ws,req) => {
       return
     }
     if(m.t==="standings"){
-      if(!Number.isInteger(m.course)||m.course<0||m.course>4||!["ranked","cup"].includes(m.mode))return;
-      const tags=Array.isArray(m.friends)?[tag,...m.friends.slice(0,35).filter(t=>typeof t==="string"&&t.length<=64)]:null;
-      const [scores,division]=await Promise.all([storage.board(m.course,m.mode,!!m.season,tags),storage.division(tag)]);
+      const scores=await storage.board();
       const rows=scores.map(x=>({...x,name:member&&x.player===tag?member.username:publicName(x.player)}));
-      return ws.send(JSON.stringify({t:"standings",rows,tag,division}))
+      return ws.send(JSON.stringify({t:"standings",rows,tag}))
     }
     if(p&&m.t==="emote"&&Number.isInteger(m.index)&&m.index>=0&&m.index<6&&Date.now()-(p.lastEmote||0)>2200){
       p.lastEmote=Date.now();all(r,{t:"emote",name:p.name,index:m.index});return;
