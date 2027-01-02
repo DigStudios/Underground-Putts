@@ -78,10 +78,63 @@ const all = (r, m) => r.players.forEach((p) => send(p, m));
 function info(r) {
   // A room can survive a brief interval with everyone offline.
   if (!r.players.get(r.host)?.ws) r.host = [...r.players.values()].find(p => p.ws)?.id || r.host;
-  all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase, podium:r.phase==="end"?r.podium:undefined,
-  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, skin:p.skin||"classic", series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, sc: p.sc, outcomes:p.outcomes })) });
+  all(r, { t: "room", code: r.code, public: r.public, matched:!!r.match, host: r.host, set: r.set, phase: r.phase, ballot:voteSummary(r), podium:r.phase==="end"?r.podium:undefined,
+  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, skin:p.skin||"classic", series:p.series||0,tag:p.tag,on: !!p.ws, ready: !!p.ready, vote:r.ballot?.choices.get(p.id), sc: p.sc, outcomes:p.outcomes })) });
 }
 const holeMsg = (r) => ({ t: "hole", stage:r.stage23, flightAt:r.flightAt, now:Date.now(), go:r.go, H: r.H, set: r.set, seed: r.seed, round: r.round, left: Math.max(0, r.end - Math.max(Date.now(), r.go)), wait: Math.max(0, r.go - Date.now()) });
+
+// The server owns the ballot, deadlines and final map. Room updates include
+// enough information to rejoin either a vote or its three-second reveal.
+function openVote(r,slot=1){
+  r.phase="vote";r.podium=null;
+  r.ballot={id:crypto.randomUUID(),slot,until:Date.now()+15000,blocked:slot===2?r.firstCourse:null,choices:new Map()};
+  info(r);
+}
+function voteSummary(r){
+  const b=r.ballot;
+  if(!b)return;
+  const counts=[0,0,0,0,0,0];
+  for(const choice of b.choices.values())counts[choice]++;
+  return {id:b.id,slot:b.slot,blocked:b.blocked,now:Date.now(),until:b.until,counts,chosen:b.chosen,via:b.via};
+}
+function voteStep(r,now){
+  const b=r.ballot;
+  if(r.phase==="reveal"){
+    if(now<b.until)return;
+    if(r.set.mode==="cup"&&b.slot===1)return openVote(r,2);
+    r.ballot=null;
+    return beginRound(r,false);
+  }
+  const online=[...r.players.values()].filter(p=>p.ws?.readyState===1);
+  if(now<b.until&&(!online.length||online.some(p=>!b.choices.has(p.id))))return;
+  const pick=items=>items[crypto.randomInt(items.length)];
+  const counts=voteSummary(r).counts,max=Math.max(...counts);
+  const eligible=[0,1,2,3,4].filter(i=>i!==b.blocked);
+  const most=eligible.concat(5).filter(i=>counts[i]===max);
+  const winner=max?pick(most):5;
+  const chosen=winner===5?pick(eligible):winner;
+  b.via=!max?"random":winner===5?"mystery":most.length>1?"tie":"votes";
+  b.chosen=chosen;b.until=now+3000;r.phase="reveal";
+  if(b.slot===1){r.set.course=chosen;r.firstCourse=chosen}
+  else r.set.second=chosen;
+  info(r);
+}
+function beginRound(r,second){
+  if(r.set.mode==="cup"){
+    r.leg=second?2:1;r.set.leg=r.leg;
+    r.set.course=second?r.set.second:r.firstCourse;
+    if(!second)r.players.forEach(p=>p.series=0);
+  }else r.set.leg=0;
+  if(!second){
+    r.coinEvent=crypto.randomUUID();
+    r.players.forEach(p=>p.firstComplete=false);
+  }
+  r.podium=null;
+  r.round=(r.round||0)+1;
+  r.seed=0;
+  r.players.forEach(p=>{p.sc=[];p.outcomes=[];p.ready=false});
+  loadHole(r,0);
+}
 
 function loadHole(r, i) {
   r.H = i; r.phase = "play";
@@ -209,6 +262,7 @@ function snapshot(r) {
     b: [...r.players.values()].map((p) => [p.id, f(p.x), f(p.y), f(p.z), f(p.vx), f(p.vy), f(p.vz), p.st, +p.done, +p.moving, p.n, p.k, f(p.h), +p.cup, +p.air, p.time, p.rest, p.shot.x, p.shot.z,p.outcome, f(p.out||0), +!!p.skip,p.guard21||0,+!!p.jumped]) });
 }
 function step(r, now) {
+  if(r.ballot)return voteStep(r,now);
   if (r.phase == "between" && now >= r.next) return loadHole(r, r.H + 1);
   if(r.phase!=="play")return;
   if(r.stage23){
@@ -269,6 +323,7 @@ setInterval(() => {
 
 function drop(r, p) {
   r.players.delete(p.id);
+  if(r.phase==="vote")r.ballot.choices.delete(p.id);
   if (!r.players.size) return rooms.delete(r.code);
   if (r.host == p.id) r.host = ([...r.players.values()].find((q) => q.ws) || r.players.values().next().value).id;
   info(r);
@@ -287,7 +342,7 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8 && version!==9 && version!==10)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8 && version!==9 && version!==10 && version!==11 && version!==12)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    const goldLimit=h.par-(k<9?0:1);
    if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;
@@ -456,7 +511,7 @@ wss.on("connection", (ws,req) => {
       let code;
       do code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[crypto.randomInt(31)]).join(""); while (rooms.has(code));
       const room = { code, public: !!m.public, players: new Map(), phase: "lobby", set: { holes: 9, mode: "stroke", collide: true, course: 0, limit:12, seconds:120 }, sim: sim(), ticks: 0 };
-      if(matchedDivision!==undefined){room.match=true;room.div=matchedDivision;room.set.mode="ranked";room.set.collide=false;room.set.course=new Date().getUTCMonth()%4}
+      if(matchedDivision!==undefined){room.match=true;room.div=matchedDivision;room.set.mode="ranked";room.set.collide=false}
       rooms.set(code, room);
       return enter(room);
     }
@@ -470,7 +525,7 @@ wss.on("connection", (ws,req) => {
         r = q; p = old; p.ws = ws; clearTimeout(p.timer);
         send(p, { t: "joined", id: p.id, token: p.token, code: r.code, k: p.k });
         info(r);
-        if (r.phase != "lobby") { send(p, holeMsg(r)); snapshot(r); }
+        if (r.phase != "lobby" && !r.ballot) { send(p, holeMsg(r)); snapshot(r); }
         if (r.phase == "between" || r.phase == "end") send(p, { t: "result", H: r.H, last: r.phase == "end" });
         return;
       }
@@ -486,6 +541,15 @@ wss.on("connection", (ws,req) => {
     }
     if (!p) return;
     const host = p.id == r.host;
+    if(m.t==="vote"){
+      const b=r.ballot,now=Date.now();
+      if(r.phase!=="vote"||m.id!==b.id||now>=b.until||!Number.isInteger(m.course)||
+         m.course<0||m.course>5||m.course===b.blocked||b.choices.get(p.id)===m.course)return;
+      b.choices.set(p.id,m.course);
+      voteStep(r,now);
+      if(r.phase==="vote")info(r);
+      return;
+    }
     if (m.t == "shot") {
       if (m.H !== r.H || m.round !== r.round) return;
       if (!Number.isSafeInteger(m.k) || m.k <= p.k) return;
@@ -499,8 +563,8 @@ wss.on("connection", (ws,req) => {
     } else if (m.t === "set" && host && r.phase === "lobby") {
       const allowed=(choices,value,previous)=>choices.includes(value)?value:previous;
       if(r.match)return err("Matched competition rules are fixed");
-      r.set = {...r.set,second:allowed([0,1,2,3,4],m.second,r.set.second), collide:typeof m.collide==="boolean"?m.collide:r.set.collide,
-        mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),course:allowed([0,1,2,3,4],m.course,r.set.course),
+      r.set = {...r.set,collide:typeof m.collide==="boolean"?m.collide:r.set.collide,
+        mode:allowed(["stroke","ranked","cup"],m.mode,r.set.mode),
         limit:allowed([6,8,10,12],m.limit,r.set.limit),
         seconds:allowed([60,90,120,180],m.seconds,r.set.seconds)};
       if(r.set.mode!=="stroke")Object.assign(r.set,{collide:false,limit:12,seconds:120});
@@ -510,24 +574,11 @@ wss.on("connection", (ws,req) => {
       const connected=[...r.players.values()].filter(q=>q.ws?.readyState===1);
       if(r.match&&connected.length<2)return err("Waiting for another golfer to join this division match.");
       if(connected.some(q=>q!==p&&!q.ready))return err("Waiting for players to ready up");
-      if(r.set.mode==="cup"){
-        if(r.phase==="lobby")r.firstCourse=r.set.course;
-        if(r.phase==="lobby"||r.leg===2){
-          r.leg=1;r.set.course=r.firstCourse;r.players.forEach(p=>p.series=0);
-        }else {r.leg=2;r.set.course=r.set.second??(r.firstCourse+1)%5}
-        r.set.leg=r.leg;
-      }else r.set.leg=0;
-      if(r.set.leg!==2){
-        r.coinEvent=crypto.randomUUID();
-        r.players.forEach(x=>x.firstComplete=false);
-      }
-      r.podium=null;
-      r.round = (r.round || 0) + 1;
-      r.seed = 0;
-      r.players.forEach((x) => { x.sc = []; x.outcomes=[]; x.ready=false; });
-      loadHole(r, 0);
+      if(r.set.mode==="cup"&&r.phase==="end"&&r.leg===1)return beginRound(r,true);
+      delete r.set.second;
+      openVote(r);
     } else if (m.t == "lobby" && host && r.phase == "end") {
-      if(r.set.mode==="cup")r.set.course=r.firstCourse;
+      delete r.set.second;r.set.course=0;
       r.phase = "lobby";r.leg=0;r.set.leg=0; r.players.forEach(x=>{x.series=0;x.sc=[];x.outcomes=[];x.ready=false;}); info(r);
     } else if (m.t == "leave") { drop(r, p); r = p = null; }
   }

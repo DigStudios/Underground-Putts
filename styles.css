@@ -1499,3 +1499,51 @@ body:has(#scoreCloud:not([hidden])) #toast,body:has(#panel:not([hidden])) #score
 #netBox.onlineHome #onlineActions{grid-template-rows:repeat(3,1fr) .94fr;gap:1.6cqh}
 #netBox.onlineHome .mini .inside{background:linear-gradient(115deg,#8b3fc4,#341357 75%)}
 @media (orientation:portrait){#netBox.onlineHome #onlinePlay{height:auto}#netBox.onlineHome #onlineActions{height:40cqh}}
+
+/* Course ballot uses the same menu artwork and metal frame as Career. */
+#netBox:has(.voteShell){display:block;padding:0;background:#130821;overflow:hidden}
+#netBox[hidden]{display:none!important}
+#netBox>.voteShell{width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;margin:0;padding:0;container-type:size}
+#courseVote{height:100%;color:#fff;font:normal 20px/1.1 Menu,Impact,sans-serif;text-align:center;isolation:isolate;position:relative;display:grid;grid-template-rows:15% 9% 65% 11%;align-items:center;justify-items:center;padding:env(safe-area-inset-top) max(4cqw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4cqw,env(safe-area-inset-left));user-select:none}
+#courseVote:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#10051bbe,#2a0d455e 58%,#0c061fe6),var(--cave) center bottom / 100% 160% no-repeat}
+#courseVote button{cursor:pointer;touch-action:manipulation;font:inherit;letter-spacing:normal;text-transform:none;min-height:0;min-width:0;margin:0;opacity:1;color:inherit}
+#courseVote header{display:grid;grid-template-columns:1fr 5fr 1fr;width:100%;align-items:center;align-self:end}
+#courseVote h1{margin:0;font:normal min(5.5cqw,9.6cqh)/1.15 Menu,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;transform:skew(-7deg);text-shadow:0 .06em #6b362e,0 .13em .16em #0d0619}
+#courseVote em{color:#ffd259;font-style:normal}
+#courseVote .voteLeave,#voteSeconds{font-size:min(2.4cqw,4.8cqh);justify-self:start;background:linear-gradient(#52446e,#221932);border:2px solid #d5993f;box-shadow:0 3px #0f071e,inset 0 1px #fff4;border-radius:.45em;color:#ffdd84;padding:.42em .75em;width:auto;white-space:nowrap}
+#voteSeconds{justify-self:end;min-width:3.3em;color:#fff2a8;background:#1d102eee}
+#voteHint,#voteStatus{font-size:min(2.05cqw,4cqh);text-shadow:0 .1em .12em #000;color:#ebdcff}
+#voteStatus{color:#ffe397;align-self:start;padding-top:1.7cqh}
+#courseVote .voteCards{width:min(100%,154cqh);height:96%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3cqh min(2.5cqw,4cqh)}
+#courseVote .voteMap{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:start;justify-content:end;flex-direction:column;padding:0 6% 1.45cqh;gap:1cqh;transform:skew(-2deg);border:clamp(2px,.45cqh,4px) solid transparent;border-radius:2.6cqh;background:linear-gradient(#271735,#160d2e) padding-box,linear-gradient(120deg,#c47a2e,#ffe694 20%,#b86a28 40%,#ffde86 69%,#ad591c 95%) border-box;box-shadow:0 0 0 2px #160d25,0 1cqh 1.2cqh #09051bc4;transition:transform .2s,filter .2s,box-shadow .2s}
+#courseVote .votePicture,#courseVote .votePicture:before{position:absolute;inset:0;z-index:-1;background:center 52%/cover no-repeat;pointer-events:none}
+#courseVote .votePicture:before{content:"";background:linear-gradient(0deg,#110820 1%,#1c0d34c9 30%,#1109230a 78%)}
+#courseVote .vm4 .votePicture{background-image:var(--cave);background-position:center bottom;background-size:100% 155%}
+#courseVote .vm5 .votePicture{background:radial-gradient(ellipse at 50% 40%,#a051fa 0%,#4a1b91 41%,#21073a 85%)}
+#courseVote .vm5 .votePicture:after{content:"?";position:absolute;top:-.04em;left:0;width:100%;color:#ffe48a;text-shadow:0 .05em #9c410d,0 0 .18em #ffcd78;transform:rotate(9deg);font-size:min(11cqw,17cqh)}
+#courseVote .voteName{font-size:min(2.65cqw,4.85cqh);text-shadow:0 .08em #271127,0 .08em .25em black;white-space:nowrap}
+#courseVote .votePar{font-size:min(1.9cqw,3.35cqh);color:#dfd2fa}
+#courseVote .voteCount,#courseVote .voteCheck{position:absolute;right:4%;top:8%;font-size:min(1.88cqw,3.35cqh);background:#190927de;color:#ffdd83;border:1px solid #f7c359ad;border-radius:1em;padding:.3em .66em}
+#courseVote .voteCheck{display:none;right:auto;left:5%;color:#170e25;background:#ffdc6b;font:900 min(2cqw,3.6cqh)/1 system-ui;padding:.22em .35em}
+#courseVote button:focus-visible{outline:3px solid white;outline-offset:3px}
+#courseVote .voteMap[aria-pressed=true],#courseVote .voteMap.winner{border-color:#ffe478;box-shadow:0 0 1.5cqh #ffbe3b,0 0 3.6cqh #ff8c1775;transform:scale(1.035) skew(-2deg)}
+#courseVote:not(.revealed) [aria-pressed=true] .voteCheck{display:block}
+#courseVote [aria-pressed=true] .voteCount,#courseVote .winner .voteCount{background:#ffdd75;color:#31122b}
+#courseVote .voteMap:disabled{cursor:default}
+#courseVote .voteMap:disabled:not(.winner){filter:saturate(.42) brightness(.58)}
+#courseVote .voteMap.winner{transform:scale(1.075);z-index:2}
+@media(hover:hover){#courseVote .voteMap:hover:not(:disabled){filter:brightness(1.23)}}
+@container (max-aspect-ratio:1/1){
+ #courseVote{grid-template-rows:12% 7% 71% 10%}
+ #courseVote h1{font-size:6.2cqw;letter-spacing:0}
+ #courseVote .voteLeave,#voteSeconds{font-size:min(4.25cqw,3cqh);padding:.45em .54em}
+ #courseVote .voteCards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2cqh 3.8cqw}
+ #courseVote .voteMap{padding-bottom:1.7cqh;gap:.6cqh;border-radius:3cqw}
+ #courseVote .voteName{font-size:min(4.65cqw,3.6cqh)}
+ #courseVote .votePar,#courseVote .voteCount{font-size:min(3.9cqw,2.6cqh)}
+ #courseVote .voteCheck{font-size:4cqw}
+ #courseVote .vm5 .votePicture:after{font-size:min(20cqw,11.5cqh);top:.18em}
+ #voteStatus,#voteHint{font-size:min(4.3cqw,3.2cqh)}
+}
+@media(prefers-reduced-motion:reduce){#courseVote .voteMap{transition:none}}
+

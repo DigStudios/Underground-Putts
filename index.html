@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23.11 · Career Tours</title>
+    <title>Underground Putt · V23.14 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="5ac46292847248d08b14">
+    <meta name="putt-build" content="95179017817bc1fc237b">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=5ac46292847248d08b14"></script>
-    <link rel="stylesheet" href="styles.css?v=5ac46292847248d08b14" />
+    <script defer src="updates.js?v=95179017817bc1fc237b"></script>
+    <link rel="stylesheet" href="styles.css?v=95179017817bc1fc237b" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -118,7 +118,6 @@
         <button id="mn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       </div>
     </div>
-    <div id="savingOpen" role="status" style="position:fixed;z-index:49;inset:0;text-align:center;padding-top:14dvh;color:#ffe498;font:normal 22px Menu;text-shadow:0 2px 4px #120825" hidden>Saving shot…</div>
     <div id="ctl" hidden>
       <output id="meter" hidden>0%</output>
       <div id="cancelHint" hidden>Slide up to cancel</div>
@@ -262,7 +261,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=5ac46292847248d08b14"></script>
+    <script src="three.min.js?v=95179017817bc1fc237b"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -382,6 +381,11 @@ function mapFeatures(h,time=0){
         continue;
       }
       marks.push('<g data-ob="'+j+'" transform="'+hazardTransform(o,time)+'"><circle r="'+ARM_HALF+'" fill="#ff833933" stroke="#ffba61" stroke-width=".06" stroke-dasharray=".17 .1"/><path d="M-'+ARM_HALF+' 0H'+ARM_HALF+'" stroke="#ffbe38" stroke-width="'+2*ARM_RADIUS+'" stroke-linecap="round"/><circle r=".16" fill="white"/></g>');
+      continue;
+    }
+    if(o.run){
+      marks.push('<rect x="'+(o.x-o.half)+'" y="'+o.lip+'" width="'+2*o.half+'" height="'+o.run+'" fill="#ae653c" stroke="#ffdf80" stroke-width=".24"/>');
+      for(let n=1;n<8;n++)marks.push('<path d="M'+(o.x-o.half)+' '+(o.lip+n*o.run/8)+'h'+(2*o.half)+'" stroke="#f5ad69" stroke-width=".1"/>');
       continue;
     }
     if(o.k==="ramp"){
@@ -565,7 +569,7 @@ function launchSpeed(power) {
   const t=Math.min(1,Math.max(0,power));
   const base=t*(12.9-3.1*t);
   const drive=Math.max(0,(t-.35)/.65);
-  if(hole?.arena)return base*(1+(hole.way.length>260?.46:.29)*drive*drive);
+  if(hole?.arena)return base*(1+(hole.pipes?.50:hole.way.length>260?.46:.29)*drive*drive);
   return arcadeV5 ? base*(1+.1*drive*drive) : base;
 }
 function chargePower(seconds) {
@@ -600,6 +604,8 @@ function obstacleMotion(o,time){
 }
 
 // Same normal restitution and tangential grip in the planner and rail solver.
+const pipeRamps=true;
+const fastHeart=true;
 const tunedRoll=true;
 const originalBounce=(r,vn)=>r.backstop?.34:reboundV3?
   .85-Math.min(.12,-vn*.016)-Math.max(0,.2+vn)*.55+Math.min(.135,Math.max(0,-vn-.75)*.027)
@@ -1100,9 +1106,9 @@ function arena18(c,i){
    warp(-16,44,-22,130,.76);drum(-1,82,3.1);drum(15,162,3);break;
  case 35:
    run(7,"Two shortcuts lead to the giant heart of the volcano",[12,0,12],[25,0,20],[44,0,20],[58,0,10],[84,28,13],[98,28,11],[128,-6,14],[144,-6,10],[172,23,13],[187,23,12],[213,0,17],[233,0,24],[249,0,20],[264,0,10],[279,0,5]);
-   spin(0,33,14,3,.31);arch(0,58,7);boost(0,59,.81);warp(10,48,28,95,-.81);
+   spin(0,33,14,3,fastHeart ? .3875 : .31);arch(0,58,7);boost(0,59,.81);warp(10,48,28,95,-.81);
    arch(28,95,8);cart(11,113,7);arch(-6,139,7);warp(-12,127,0,212);boost(-5,145,.8);
-   swing(23,173,8);arch(23,187,8);spin(0,235,17.5,4,-.25);arch(0,264,7);break;
+   swing(23,173,8);arch(23,187,8);spin(0,235,17.5,4,fastHeart ? -.3125 : -.25);arch(0,264,7);break;
  // Cavern Clash. Retain Furnace Spin exactly as it played in V17.
  case 36:
    run(4,"Boost down the middle or loop around the giant prisms",[12,0,14],[23,0,23],[44,0,23],[57,0,13],[71,0,5]);
@@ -1111,7 +1117,7 @@ function arena18(c,i){
    run(4,"Dodge the freight trains or take the outside track",[10,-2,10],[22,-4,20],[52,-4,20],[65,-2,10],[79,0,5]);
    split(-12,36,4,18);cart(4,22,7,1,7);cart(4,37,7,3,7);cart(4,52,7,5,7);boost(-20,35);break;
  case 38:
-   run(4,"Four islands · Try 80% power toward the next shore");
+   run(4,"Four islands · Judge your run-up and leave room to roll");
    jump(.31,[-2,15,0,9],[21,36,0,10],[43,58,0,10],[66,82,0,11]);arch(0,74,8);break;
  case 39:return null;
  case 40:
@@ -1180,7 +1186,7 @@ function mkHole(i=0) {
     const len=Math.hypot(dx,dz), tx=dx/len,tz=dz/len;
     // The seam joining the left and right runs is the flat end cushion.
     const deck=platforms&&n<platforms.length;
-    const open=deck&&dz===0&&((dx>0&&n<platforms.length-1)||(dx<0&&n>0));
+    const open=deck&&pipeRamps&&g&&n>0&&n<platforms.length-1 ? true : deck&&dz===0&&((dx>0&&n<platforms.length-1)||(dx<0&&n>0));
     const backstop=platforms?deck&&dx>0&&dz===0&&n===platforms.length-1:n===0&&k===L.length-1;
     return {x,z,bx,bz,tx,tz,nx:-tz,nz:tx,len,loop:n,backstop,open};
   }));
@@ -1203,10 +1209,21 @@ function mkHole(i=0) {
     hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0,drops:[]};
   const h=g?Object.assign(result,{arena:true,clash,tip:g.tip,arches:g.arches,ornaments:g.ornaments,soft:g.soft,iceLines:g.iceLines,
     patch:null,hills:[],obs:g.obs.map(o=>({...o}))}):clash?clashFeatures(result,i):fork?decorateFork(result,fork):addFeatures(result,i);
+  // Circular transitions spanning the full width of each takeoff deck.
+  // The lip lies at the edge of the island. The gap and landing remain flat.
+  if(pipeRamps&&h.arena&&h.platforms){
+    h.pipes=h.obs.filter(o=>o.k==="ramp"&&o.span);
+    h.pipes.forEach((o,j)=>{
+      o.lip=h.platforms[j][4][1];
+      o.run=6.4;
+      o.radius=o.run/Math.sin(38*Math.PI/180);
+      o.base=o.lip+o.run;
+    });
+  }
   h.tee={x:0,z:0};
   if(rules11==="reverse"){
     h.tee=h.cup;h.cup={x:0,z:0};h.way.reverse().forEach(q=>q.a+=Math.PI);
-    h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
+    h.pipes=null;h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
     h.tip="Return to the old tee. Read the slope in reverse.";
     if(h.fork)h.fork={...h.fork,tip:h.tip};
   }
@@ -1475,7 +1492,7 @@ function release() {
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
   p.skip=false;p.jumped=false;p.guard21=0;p.sweepAt=Infinity;
-  if(powerSkipV4 && pw>.5){
+  if(powerSkipV4 && pw>.5&&!hole.pipes){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
     const drive=Math.min(1,2*pw-1);
@@ -1583,6 +1600,7 @@ const barAt=o=>{const s=obstacleMotion(o,obsNow).offset;return [o.x+o.rx*s,o.z+o
 function featureContact(p,o,dt){
   const dx=p.x-o.x,dz=p.z-o.z;
   if(o.k==="ramp"){
+    if(o.run)return; // The curved surface supplies the launch angle.
     const lateral=dx*o.rx+dz*o.rz, remaining=-(dx*o.fx+dz*o.fz);
     const approach=vx*o.fx+vz*o.fz;
     if(o.launch){
@@ -1919,7 +1937,18 @@ function land(p,t) {
   const rebound=reboundV3 ? (rough ? .23 : .35+.17*Math.min(1,Math.max(0,(v-.85)/1.65))) : (rough?.18:.35);
   const skipping=p.skip && !sand && !rough && v<1.7;
   // Soft island turf absorbs steep landings while preserving directional control.
-  if(hole.soft&&p.jumped&&v>2){
+  if(hole.pipes&&p.jumped){
+    // Resolve impact along the landing surface. Keep rolling speed and
+    // allow a small first bounce without an artificial landing stop.
+    const bounce=v>1.7?v*.17:0,grip=v>1.7?.87:.985;
+    vx=(vx+v*nx)*grip+bounce*nx;
+    vz=(vz+v*nz)*grip+bounce*nz;
+    vy=bounce?(vy+v*ny)*grip+bounce*ny:0;
+    p.air=bounce>0;p.jumped=p.air;p.skip=false;
+    if(v>1)beep(195,.055,SET.sfx*.4,"sine",130);
+    return;
+  }
+  if(!hole.pipes&&hole.soft&&p.jumped&&v>2){
     vx*=hole.soft;vz*=hole.soft;vy=0;p.air=p.skip=p.jumped=false;
     beep(195,.04,SET.sfx*.36,"sine",130);return;
   }
@@ -1995,6 +2024,18 @@ function physics(dt) {
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;
   rail(p);
+  // Preserve the tangent and world height across the unsupported lip.
+  // A slow ball can reverse on the curve, or fall short after leaving it.
+  if(hole.pipes&&from.dz<0&&vz<0){
+    for(const o of hole.pipes){
+      if(p.z>=o.lip-1e-8||p.z-vz*dt<o.lip-1e-8||Math.abs(p.x-o.x)>o.half+.01)continue;
+      p.jumped=p.air=true;p.skip=false;p.still=0;
+      vy=rise*k;
+      p.y=from.floor+vy*dt-groundAt(p.x,p.z).floor;
+      if(s>.1)p.h=Math.atan2(vx,-vz);
+      return;
+    }
+  }
   if((hole.platforms||hole.cut)&&!insideCourse(p.x,p.z)){
     p.air=true;p.out=dt;vy=0;toast("In the water!",1100);return;
   }
@@ -2308,7 +2349,7 @@ function settings(back) {
   });
 }
 function matchMenu(){
-  if(window.weeklyOpen?.saving)return;
+  if(window.weeklyOpen?.active&&weeklyOpen.saving&&state!=="roll"&&state!=="aim")return;
   if(state==="menu" || state==="between" || (net.on && net.room.phase!=="play"))return;
   resetControls();
   panel(`${head12(net.on?"Match":"Game",net.on?"menu":"paused")}
@@ -2437,6 +2478,31 @@ function fine(g,terrain){
   g.dispose();flatGeo.dispose();
   return res;
 }
+// Paired shores have matching depths. Add 40 cross sections to each
+// circular takeoff, with exactly the same lip and outline as the solver.
+function islandDeck(h){
+  const pos=[],idx=[];
+  h.platforms.forEach((poly,j)=>{
+    const ramp=h.pipes[j],left=poly.slice(0,5),right=poly.slice(5).reverse();
+    const depths=new Set(left.map(v=>v[1]));
+    if(ramp)for(let n=0;n<40;n++)depths.add(ramp.base-ramp.run*n/40);
+    let last=-1;
+    for(const z of [...depths].sort((a,b)=>b-a)){
+      let i=1;while(i<4&&z<left[i][1])i++;
+      const u=(z-left[i-1][1])/(left[i][1]-left[i-1][1]);
+      const x=edges=>edges[i-1][0]+(edges[i][0]-edges[i-1][0])*u;
+      const row=pos.length/3;
+      pos.push(x(left),-z,0,x(right),-z,0);
+      if(last>=0)idx.push(last,last+1,row,row,last+1,row+1);
+      last=row;
+    }
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));
+  geo.setIndex(idx);
+  return geo;
+}
 function felt(h){
   const T=h.arena?{...THEMES[COURSE],turf:[
     ["#164878","#34ac8d","#299d84"],["#5e5124","#96ae4a","#889c42"],
@@ -2448,7 +2514,7 @@ function felt(h){
   const shape=(h.platforms||[h.points]).map(q=>new THREE.Shape(outline(q)));
   for(const q of h.islands)shape[0].holes.push(new THREE.Path(outline(q)));
   if(h.cut)shape[0].holes.push(new THREE.Path(outline(h.cut)));
-  const geo=fine(new THREE.ShapeGeometry(shape),h), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
+  const geo=h.pipes?islandDeck(h):fine(new THREE.ShapeGeometry(shape),h), D=h.zmax-h.zmin, W=h.xmax-h.xmin, X0=h.xmin;
   const a=geo.attributes.position, uv=geo.attributes.uv;
   for(let i=0;i<a.count;i++) uv.setXY(i,(a.getX(i)-X0)/W,(a.getY(i)+h.zmax)/D);
   const c=document.createElement("canvas");
@@ -2586,7 +2652,28 @@ function felt(h){
         ctx.fillStyle="#1c264866";ctx.fillRect(-o.travel,-.37,2*o.travel,.74);
         for(let j=-o.travel;j<=o.travel;j+=.9){ctx.fillStyle="#ffe9a3";ctx.fillRect(j,-.24,.24,.48)}
       }
-      if(o.span){
+      if(o.run){
+        ctx.translate(0,o.lip-o.z);
+        // Bent timber slats, brass coping and continuous painted edge lines.
+        const w=o.half,reach=w*2+6;
+        for(let i=0;i<16;i++){
+          const z=i*o.run/16;
+          ctx.fillStyle=["#925133","#a7623b","#b47045","#9f5c38"][i%4];
+          ctx.fillRect(-reach,z,reach*2,o.run/16+.02);
+          ctx.fillStyle="#502939";ctx.fillRect(-reach,z,reach*2,.05);
+          ctx.fillStyle="#ffdb9266";ctx.fillRect(-reach,z+.05,reach*2,.042);
+        }
+        const shading=ctx.createLinearGradient(0,0,0,o.run);
+        shading.addColorStop(0,"#fff2ab80");shading.addColorStop(.5,"#ec99450a");shading.addColorStop(1,"#2a152d55");
+        ctx.fillStyle=shading;ctx.fillRect(-reach,0,reach*2,o.run);
+        for(const side of [-1,1]){
+          ctx.fillStyle="#352439";ctx.fillRect(side*(w-.58)-.32,0,.64,o.run);
+          ctx.fillStyle="#ffc44c";ctx.fillRect(side*(w-.58)-.13,0,.26,o.run);
+          ctx.fillStyle="#fff5bf";ctx.fillRect(side*(w-.96)-.036,0,.072,o.run);
+        }
+        ctx.fillStyle="#321e36";ctx.fillRect(-reach,0,reach*2,.33);
+        ctx.fillStyle="#ffd678";ctx.fillRect(-reach,0,reach*2,.19);
+      }else if(o.span){
         ctx.fillStyle="#27233a";ctx.fillRect(-o.half,0,o.half*2,2);
         for(let k=-1;k<=1;k++){
           ctx.fillStyle="#ffb737";ctx.fillRect((k-.48)*o.half*.66,.1,o.half*.63,1.77);
@@ -3031,7 +3118,7 @@ function build(h) {
       const j=near(i,1), n=Math.max(1,Math.ceil(r.len/.4));
       const at=(s,o,y)=>{
         const x=r.x+(r.bx-r.x)*s, z=r.z+(r.bz-r.z)*s;
-        return [x+(miter[i][0]*(1-s)+miter[j][0]*s)*o, y+H0(x,z), z+(miter[i][1]*(1-s)+miter[j][1]*s)*o];
+        return [x+(miter[i][0]*(1-s)+miter[j][0]*s)*o, (h.pipes&&y<0?y:y+H0(x,z)), z+(miter[i][1]*(1-s)+miter[j][1]*s)*o];
       };
       const tint=r.backstop&&y0===.046?new THREE.Color(0x2a4054):base;
       const tone=v=>tint.clone().multiplyScalar(lit?v:1);
@@ -3156,7 +3243,7 @@ function updateBall(q,active) {
   const sh=g.userData.sh, normal=V(-t.dx,1,-t.dz).normalize();
   const inCup=air<-.007 && (q.cup||q.outcome==="holed");
   sh.material.stencilFunc=inCup?THREE.EqualStencilFunc:THREE.NotEqualStencilFunc;
-  sh.visible=!q.out && (inCup||air>-.007) && air<4;
+  sh.visible=!q.out && (!hole.pipes||!q.air||insideCourse(q.x,q.z)) && (inCup||air>-.007) && air<4;
   if(sh.visible){
     const inv=g.quaternion.clone().invert();
     sh.position.copy(normal).multiplyScalar(.004-BALL);
@@ -3674,7 +3761,8 @@ function followAim(p,dt){
   const backDistance=overview?Math.max(1.15,Math.cos(tilt)*range):want;
   const rise=behind<.35?.44*(1-behind/.35):0;
   const k=1-Math.exp(-dt*8);
-  const height=Math.max(Math.sin(tilt)*range+.16+overview*4.7, .52+tight*.95, rise+.55);
+  const height=Math.max(Math.sin(tilt)*range+.16+overview*4.7, .52+tight*.95, rise+.55,
+    hole.pipes?1.22+Math.min(1.2,Math.max(0,p.y||0)*.45):0);
   // Shorten the arm progressively as the sightline meets a cushion.
   // Use the lower of current and requested height as the lens rises.
   const slope=Math.max(1,(Math.min(camUp,height)-BALL)/(hole.railHeight+.12-BALL));
@@ -3696,7 +3784,7 @@ function followAim(p,dt){
       back-=reach*Math.max(0,back-5.4);
     }
   }
-  const eye=y+camUp-(tracking&&p.skip?.78*Math.max(0,p.y):0);
+  const eye=Math.max(y+camUp-(tracking&&p.skip?.78*Math.max(0,p.y):0),hole.pipes?H0(p.x-sx*back,p.z-sz*back)+.5:-Infinity);
   camera.position.set(p.x-sx*back,eye,p.z-sz*back);
   const x=p.x+sx*lead,z=p.z+sz*lead;
   // Bound the vertical gap between the ball and the centre of the view,
@@ -3706,7 +3794,7 @@ function followAim(p,dt){
   if(arena){
     // Keep the ball framed below centre, with space for the aim arrow.
     // Ease closer to the centre at the cup and against a wall.
-    const framing=(.29+.045*clamp(1-camera.aspect,0,1)+overview*.09)
+    const framing=((hole.pipes?.34:.29)+.045*clamp(1-camera.aspect,0,1)+overview*.09)
        *(1-.58*focus)*clamp(back/1.1,.52,1);
     const pitchDown=ballAngle-framing;
     camera.lookAt(p.x+sx*4,eye-(back+4)*Math.tan(pitchDown),p.z+sz*4);
@@ -3831,6 +3919,12 @@ const BR=BALL, CR=wideCup?.2796:.233, DEPTH=.48;
 const plane=Object.freeze({y:0,dx:0,dz:0,s:1,floor:0});
 function groundAt(x,z) {
   let y=0, dx=0, dz=0;
+  if(hole.pipes)for(const o of hole.pipes){
+    if(z>o.base||z<o.lip-1e-8)continue;
+    const run=o.base-z,leg=Math.sqrt(o.radius*o.radius-run*run);
+    y=o.radius-leg;dz=-run/leg;
+    break;
+  }
   for(const q of hole.hills) {
     const a=x-q.x, b=z-q.z, rr=q.R*q.R;
     const u=1-(a*a+b*b)/rr;
@@ -3921,6 +4015,7 @@ const countdown = document.createElement("div");
 countdown.style.cssText = "position:fixed;top:30%;left:0;right:0;text-align:center;z-index:11;pointer-events:none;font:800 22px system-ui;text-shadow:0 2px 4px #000";
 document.body.append(box, countdown);
 function netView(h,isHome=false){
+  clearInterval(voteTimer12);
   box.classList.toggle("onlineHome",isHome);
   box.firstChild.className=isHome?"onlineScreen":"v12ui";
   box.firstChild.innerHTML=h.startsWith("<h2>")?head12("Play","online")+'<div class="vFrame vCompact">'+badge12("playOnline")+h+'</div>':h;
@@ -4046,7 +4141,7 @@ function publicRooms12(rooms){
   const scroll=list.scrollTop, active=list.contains(document.activeElement)?document.activeElement.dataset.code:null;
   const colors=[["#66ffd2","#0f9578"],["#ffdb71","#d5591f"],["#d4abff","#7c36ce"],["#8adaff","#136da2"]];
   list.innerHTML=rooms.map((r,i)=>{
-    const mode=((({stroke:"Casual",ranked:"Ranked",cup:"Cup"})[r.mode])||"Casual")+(r.course===4?" · Cavern Clash":"");
+    const mode=((({stroke:"Casual",ranked:"Ranked",cup:"Cup"})[r.mode])||"Casual");
     const [light,dark]=colors[i%colors.length];
     return `<button class="room" data-code="${r.code}" style="--c:${light};--d:${dark}">
       <i class="orb"></i><span class="host"><span dir="auto">${esc(r.host)}’s lobby</span><small>${mode}</small></span>
@@ -4090,6 +4185,76 @@ function matchOption(id,label,values,value,disabled) {
   return '<label>'+label+'<select id="'+id+'" '+disabled+'>'+values.map(n=>
     '<option '+(value===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
 }
+// Use the deadline from the room so phones returning from sleep can catch up.
+let voteTimer12;
+function voteRoom12(room){
+ const b=room.ballot,locked=room.phase==="reveal",cup=room.set.mode==="cup";
+ if(!b)return;
+ if(net.on){net.on=false;clearBalls();net.me=null}
+ state="menu";resetControls();countdown.textContent="";
+ $("hud").hidden=$("ctl").hidden=$("lb").hidden=$("panel").hidden=messages.hidden=true;
+ const mine=room.players.find(p=>p.id===net.id)?.vote;
+ const previous=$("courseVote");
+ if(!previous||previous.dataset.id!==b.id||box.hidden){
+   const cards=[...ONLINE_COURSES.map(c=>c.name),"Mystery Map"].map((name,i)=>{
+     const caption=i===5?"Random course":"9 holes  ·  Par "+coursePar(i);
+     return `<button type="button" data-map="${i}" class="voteMap vm${i}" aria-pressed="false">
+     <span class="votePicture"></span><span class="voteCheck" aria-hidden="true">✓</span>
+     <span class="voteName">${esc(name)}</span><span class="votePar">${caption}</span>
+     <span class="voteCount">0 votes</span></button>`;
+   }).join("");
+   netView(`<section id="courseVote" data-id="${b.id}" aria-label="Map vote">
+    <header><button data-a="leave" class="voteLeave">‹　Leave</button>
+    <h1 id="votePrompt" aria-live="polite">Vote for a <em>course</em></h1>
+    <span id="voteSeconds" role="timer"></span></header>
+    <div id="voteHint"></div><div class="voteCards">${cards}</div>
+    <div id="voteStatus" role="status"></div></section>`);
+   box.firstChild.className="voteShell";
+   const board=$("courseVote"),images=["art-0.jpg","art-1.jpg","art-2.jpg","art-3.jpg","cave960.webp"];
+   const imageURL=i=>typeof packagedArt!=="undefined"?(i===4?document.querySelector("#openScreen").shadowRoot.querySelector(".cave").src:packagedArt[i]):images[i];
+   board.style.setProperty("--cave",'url("'+imageURL(4)+'")');
+   board.querySelectorAll(".voteMap").forEach((btn,i)=>{
+     if(i<4)btn.querySelector(".votePicture").style.backgroundImage='url("'+imageURL(i)+'")';
+     btn.disabled=i===b.blocked;
+     btn.onclick=()=>{
+       if(net.room?.phase==="vote"&&net.room.ballot?.id===b.id&&!btn.disabled)
+        out({t:"vote",id:b.id,course:i});
+     };
+   });
+   if(!locked)board.querySelector(mine!=null?'[data-map="'+mine+'"]':'.voteMap:not(:disabled)').focus({preventScroll:true});
+ }
+ const board=$("courseVote");
+ board.classList.toggle("revealed",locked);
+ $("votePrompt").innerHTML=locked?"Course <em>selected</em>":"Vote for a <em>course</em>";
+ const stage=cup?"Cup · Course "+b.slot+" of 2":room.set.mode==="ranked"?"Ranked match":"Casual match";
+ $("voteHint").textContent=locked?stage+"  ·  "+ONLINE_COURSES[b.chosen].name:stage+"  ·  "+(b.slot===2?"Choose a different course":"Choose your favourite");
+ board.querySelectorAll(".voteMap").forEach((btn,i)=>{
+   const count=b.counts[i];
+   btn.setAttribute("aria-pressed",String(mine===i));
+   btn.disabled=locked||b.blocked===i;
+   btn.classList.toggle("winner",locked&&i===b.chosen);
+   btn.querySelector(".voteCount").textContent=b.blocked===i?"First course":locked&&i===b.chosen?"Selected":count+(count===1?" vote":" votes");
+ });
+ const status=$("voteStatus");
+ if(locked){
+   const why={mystery:"Mystery Map revealed",tie:"Tie decided at random",random:"Random pick",votes:"Vote complete"};
+   status.textContent=why[b.via]+"　·　"+(cup&&b.slot===1?"Next vote":"Flyover")+" in 3…";
+ }else{
+   const active=room.players.filter(p=>p.on);
+   status.textContent=active.filter(p=>p.vote!=null).length+" / "+active.length+" voted　·　"+(mine==null?"Tap a card to vote":"Tap another card to change your vote");
+ }
+ clearInterval(voteTimer12);
+ const deadline=Date.now()+Math.max(0,b.until-b.now);
+ function count(){
+   if(!board.isConnected||box.hidden){clearInterval(voteTimer12);return}
+   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+   $("voteSeconds").textContent=left+"s";
+   if(locked)status.textContent=status.textContent.replace(/\d+…$/,left+"…");
+ }
+ voteTimer12=setInterval(count,150);count();
+}
+
+
 function lobbyView() {
   const R = net.room, s = R.set, host = R.host == net.id, dis = host ? "" : "disabled";
  const prizes=R.public||R.matched;
@@ -4107,7 +4272,7 @@ function lobbyView() {
   </div>
   <div class="vFrame">
    <div class="vLine"><strong>Match rules</strong><small class="vChip">${R.matched?"Division":host?"Host":"Host controls"}</small></div>
-   <div class="vArt" style='background-image:${art12(s.course||0)}'><select id="cs" aria-label="Course" ${dis}>${ONLINE_COURSES.map((c,i)=>`<option value="${i}" ${i===(s.course||0)?"selected":""}>${c.name}</option>`).join("")}</select><small>9 holes · Par ${coursePar(s.course||0)}</small></div>
+   <div id="mapVoteNote" class="vRibbon">${s.mode==="cup"?"Vote for two courses at the start":"Course vote at the start"} · 15s</div>
    <div class="vLimits">${matchOption("limit","Strokes",[6,8,10,12],s.limit,dis)}${matchOption("timer","Seconds",[60,90,120,180],s.seconds,dis)}</div>
    <label>Ball collisions<input type="checkbox" id="sc" ${s.collide?"checked":""} ${dis}></label>
    <div class="vRibbon">${prizes?"1st +"+podiumPrizes[0]+"　·　2nd +"+podiumPrizes[1]+"　·　3rd +"+podiumPrizes[2]+" coins":"Private match · No coins"}</div>
@@ -4115,15 +4280,15 @@ function lobbyView() {
  </div>
  <div class="vBar">${readiness(R)}<button data-a="details" aria-expanded="${!!opened}">Match details</button></div>
  <details class="vFrame vDetails" ${opened?"open":""}><summary>Match details</summary>
- ${s.course===4?`<p>${CLASH.holes.map((d,i)=>`${i+1}. ${d.name}`).join(" · ")}</p>`:""}<p>Pickup or timeout scores ${s.limit+1}.${prizes?" With two finishers, first place earns coins. With three, the top two earn coins. Four or more pay all three places. Finish without timeouts. Ties split coins.":""}${s.mode==="cup"&&prizes?" Prizes are awarded after 18 holes.":""}</p></details>`);
+ <p>Everyone votes after Start. Most votes wins. Ties and Mystery Map are decided at random.</p><p>Pickup or timeout scores ${s.limit+1}.${prizes?" With two finishers, first place earns coins. With three, the top two earn coins. Four or more pay all three places. Finish without timeouts. Ties split coins.":""}${s.mode==="cup"&&prizes?" Prizes are awarded after 18 holes.":""}</p></details>`);
  competitionOptions(s,host&&!R.matched);
- if(R.matched)$("cs").disabled=true;
+
  const details=box.querySelector("details"),more=box.querySelector("[data-a=details]");
  more.onclick=()=>{details.open=!details.open;more.setAttribute("aria-expanded",String(details.open));if(details.open)details.scrollIntoView({block:"nearest"})};
  box.firstChild.scrollTop=scroll;
  box.querySelector(".roomPlayers").scrollTop=listScroll;
  if(active)(active.id?$(active.id):box.querySelector('[data-a="'+active.dataset.a+'"]'))?.focus({preventScroll:true});
-  $("sc").onchange=$("cs").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,course:+$("cs").value,limit:+$("limit").value,seconds:+$("timer").value});
+  $("sc").onchange=$("limit").onchange=$("timer").onchange=()=>out({t:"set",mode:$("ruleMode").value,collide:$("sc").checked,limit:+$("limit").value,seconds:+$("timer").value});
 }
 box.onclick = (e) => {
   const target=e.target.closest("button");
@@ -4146,6 +4311,7 @@ box.onclick = (e) => {
 };
 function clearBalls() { clearPeerTrails();ribbon12?.clear(); P.forEach((p) => p.g && disposeTree(p.g)); P = []; }
 function quit() {
+  clearInterval(voteTimer12);
   clearTimeout(net.retry); net.ws?.close(); net.ws = null; net.pending = null;
   charging = false; pw = 0; box.hidden = true;
   resetControls();
@@ -4225,6 +4391,7 @@ function onMsg(m) {
   }
   if (m.t == "room") {
     net.room = m;
+    if(m.ballot){$("setup").hidden=true;voteRoom12(m);return}
     if(m.phase==="saving"&&net.on)savingPanel23();
     $("setup").hidden = true;
     if (net.on && m.phase !== "lobby") sync();
@@ -4233,7 +4400,7 @@ function onMsg(m) {
   }
   if (m.t == "hole") {
     resetControls();
-    net.on = true; net.round = m.round; net.left = m.left; net.spec = 0; net.shown = null;
+    clearInterval(voteTimer12);net.on = true; net.round = m.round; net.left = m.left; net.spec = 0; net.shown = null;
     charging = false; pw = 0; box.hidden = true; $("panel").hidden = true;
     clearBalls(); H = m.H; N = m.set.holes; 
     rules11="classic";strokeLimit=m.set.limit; setCourse(m.set.course||0); hole = mkHole(H); build(hole); applyWeather(); sync();
@@ -4518,7 +4685,7 @@ let lastDrive12=null;
 let member23=null,golferSlot=0,recordPrefix="up12.practice.";
 function scoreKey(c,i){return recordPrefix+"best18."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
-function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+"ghost233."+(hole?.clash?4:COURSE)+"."+H;}
+function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+(hole?.pipes?"ghost2314.":COURSE===3&&H===8?"ghost2313.":"ghost233.")+(hole?.clash?4:COURSE)+"."+H;}
 function resetRecording(){
   recording=[];comparison=null;playback=null;
   $("stopFilm").hidden=true;
@@ -4663,7 +4830,7 @@ function floorDetail(g,h,light,rand){
     if(o.k==="rift"){
       for(const point of [o,o.exit])light(point.x,point.z,1.35,point===o?"#50ebff9a":"#ce69ff95");
     }
-    if(o.k==="ramp"){
+    if(o.k==="ramp"&&!o.run){
       g.save();g.translate(o.x,o.z);g.rotate(Math.atan2(o.rz,o.rx));g.fillStyle="#162433";g.fillRect(-o.half,0,o.half*2,1.23);
       for(const x of [-o.half,o.half-.045]){g.fillStyle="#ffad38";g.fillRect(x,0,.045,1.22);}
       for(let j=0;j<3;j++){
@@ -4789,6 +4956,18 @@ function grandArt(h,cave,cube,drum,lights){
      for(const s of [-1,1]){
        pad(s*1.69,0,.13,4.12,0x65ffff);
        for(const j of [-1,0,1])pad(s*.6,j*1.25,1.5,.34,0xffe156,-s*.5);
+     }
+     continue;
+   }
+   if(o.run){
+     const y=H0(o.x,o.lip),w=o.half;
+     // Close the high, exposed nose and support it above the water.
+     cave.solid(cube,o.x,y*.5-.38,o.lip+.06,0,0,0,2*w,y+.72,.12,0x462941);
+     for(const up of [.15,.74])cave.solid(cube,o.x,y*up,o.lip-.016,0,0,0,2*w,.11,.07,gold);
+     for(let k=-3;k<=3;k++){
+       const x=o.x+k*w*.31;
+       cave.solid(cube,x,y*.5-.4,o.lip-.04,0,0,0,.25,y+.68,.12,iron);
+       cave.solid(cube,x,y*.74,o.lip-.115,0,0,0,.12,.12,.04,0xffe386,false);
      }
      continue;
    }
@@ -5167,7 +5346,7 @@ function launchSpeed(power) {
   const t=Math.min(1,Math.max(0,power));
   const base=t*(12.9-3.1*t);
   const drive=Math.max(0,(t-.35)/.65);
-  if(hole?.arena)return base*(1+(hole.way.length>260?.46:.29)*drive*drive);
+  if(hole?.arena)return base*(1+(hole.pipes?.50:hole.way.length>260?.46:.29)*drive*drive);
   return arcadeV5 ? base*(1+.1*drive*drive) : base;
 }
 function chargePower(seconds) {
@@ -5202,6 +5381,8 @@ function obstacleMotion(o,time){
 }
 
 // Same normal restitution and tangential grip in the planner and rail solver.
+const pipeRamps=true;
+const fastHeart=true;
 const tunedRoll=true;
 const originalBounce=(r,vn)=>r.backstop?.34:reboundV3?
   .85-Math.min(.12,-vn*.016)-Math.max(0,.2+vn)*.55+Math.min(.135,Math.max(0,-vn-.75)*.027)
@@ -5701,9 +5882,9 @@ function arena18(c,i){
    warp(-16,44,-22,130,.76);drum(-1,82,3.1);drum(15,162,3);break;
  case 35:
    run(7,"Two shortcuts lead to the giant heart of the volcano",[12,0,12],[25,0,20],[44,0,20],[58,0,10],[84,28,13],[98,28,11],[128,-6,14],[144,-6,10],[172,23,13],[187,23,12],[213,0,17],[233,0,24],[249,0,20],[264,0,10],[279,0,5]);
-   spin(0,33,14,3,.31);arch(0,58,7);boost(0,59,.81);warp(10,48,28,95,-.81);
+   spin(0,33,14,3,fastHeart ? .3875 : .31);arch(0,58,7);boost(0,59,.81);warp(10,48,28,95,-.81);
    arch(28,95,8);cart(11,113,7);arch(-6,139,7);warp(-12,127,0,212);boost(-5,145,.8);
-   swing(23,173,8);arch(23,187,8);spin(0,235,17.5,4,-.25);arch(0,264,7);break;
+   swing(23,173,8);arch(23,187,8);spin(0,235,17.5,4,fastHeart ? -.3125 : -.25);arch(0,264,7);break;
  // Cavern Clash. Retain Furnace Spin exactly as it played in V17.
  case 36:
    run(4,"Boost down the middle or loop around the giant prisms",[12,0,14],[23,0,23],[44,0,23],[57,0,13],[71,0,5]);
@@ -5712,7 +5893,7 @@ function arena18(c,i){
    run(4,"Dodge the freight trains or take the outside track",[10,-2,10],[22,-4,20],[52,-4,20],[65,-2,10],[79,0,5]);
    split(-12,36,4,18);cart(4,22,7,1,7);cart(4,37,7,3,7);cart(4,52,7,5,7);boost(-20,35);break;
  case 38:
-   run(4,"Four islands · Try 80% power toward the next shore");
+   run(4,"Four islands · Judge your run-up and leave room to roll");
    jump(.31,[-2,15,0,9],[21,36,0,10],[43,58,0,10],[66,82,0,11]);arch(0,74,8);break;
  case 39:return null;
  case 40:
@@ -5781,7 +5962,7 @@ function mkHole(i=0) {
     const len=Math.hypot(dx,dz), tx=dx/len,tz=dz/len;
     // The seam joining the left and right runs is the flat end cushion.
     const deck=platforms&&n<platforms.length;
-    const open=deck&&dz===0&&((dx>0&&n<platforms.length-1)||(dx<0&&n>0));
+    const open=deck&&pipeRamps&&g&&n>0&&n<platforms.length-1 ? true : deck&&dz===0&&((dx>0&&n<platforms.length-1)||(dx<0&&n>0));
     const backstop=platforms?deck&&dx>0&&dz===0&&n===platforms.length-1:n===0&&k===L.length-1;
     return {x,z,bx,bz,tx,tz,nx:-tz,nz:tx,len,loop:n,backstop,open};
   }));
@@ -5804,10 +5985,21 @@ function mkHole(i=0) {
     hills:((relief[COURSE][i]?[relief[COURSE][i]]:HILLS[i]&&!COURSE?HILLS[i]:null)||[]).map(([x,z,h,R])=>({x,z,h,R})),hz:[],sl:[],wa:0,ws:0,wx:0,wz:0,drops:[]};
   const h=g?Object.assign(result,{arena:true,clash,tip:g.tip,arches:g.arches,ornaments:g.ornaments,soft:g.soft,iceLines:g.iceLines,
     patch:null,hills:[],obs:g.obs.map(o=>({...o}))}):clash?clashFeatures(result,i):fork?decorateFork(result,fork):addFeatures(result,i);
+  // Circular transitions spanning the full width of each takeoff deck.
+  // The lip lies at the edge of the island. The gap and landing remain flat.
+  if(pipeRamps&&h.arena&&h.platforms){
+    h.pipes=h.obs.filter(o=>o.k==="ramp"&&o.span);
+    h.pipes.forEach((o,j)=>{
+      o.lip=h.platforms[j][4][1];
+      o.run=6.4;
+      o.radius=o.run/Math.sin(38*Math.PI/180);
+      o.base=o.lip+o.run;
+    });
+  }
   h.tee={x:0,z:0};
   if(rules11==="reverse"){
     h.tee=h.cup;h.cup={x:0,z:0};h.way.reverse().forEach(q=>q.a+=Math.PI);
-    h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
+    h.pipes=null;h.obs=h.obs.filter(o=>o.k!=="rift"&&o.k!=="ramp");
     h.tip="Return to the old tee. Read the slope in reverse.";
     if(h.fork)h.fork={...h.fork,tip:h.tip};
   }
@@ -5879,7 +6071,7 @@ function release() {
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
   p.skip=false;p.jumped=false;p.guard21=0;p.sweepAt=Infinity;
-  if(powerSkipV4 && pw>.5){
+  if(powerSkipV4 && pw>.5&&!hole.pipes){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
     const drive=Math.min(1,2*pw-1);
@@ -5986,6 +6178,7 @@ const barAt=o=>{const s=obstacleMotion(o,obsNow).offset;return [o.x+o.rx*s,o.z+o
 function featureContact(p,o,dt){
   const dx=p.x-o.x,dz=p.z-o.z;
   if(o.k==="ramp"){
+    if(o.run)return; // The curved surface supplies the launch angle.
     const lateral=dx*o.rx+dz*o.rz, remaining=-(dx*o.fx+dz*o.fz);
     const approach=vx*o.fx+vz*o.fz;
     if(o.launch){
@@ -6322,7 +6515,18 @@ function land(p,t) {
   const rebound=reboundV3 ? (rough ? .23 : .35+.17*Math.min(1,Math.max(0,(v-.85)/1.65))) : (rough?.18:.35);
   const skipping=p.skip && !sand && !rough && v<1.7;
   // Soft island turf absorbs steep landings while preserving directional control.
-  if(hole.soft&&p.jumped&&v>2){
+  if(hole.pipes&&p.jumped){
+    // Resolve impact along the landing surface. Keep rolling speed and
+    // allow a small first bounce without an artificial landing stop.
+    const bounce=v>1.7?v*.17:0,grip=v>1.7?.87:.985;
+    vx=(vx+v*nx)*grip+bounce*nx;
+    vz=(vz+v*nz)*grip+bounce*nz;
+    vy=bounce?(vy+v*ny)*grip+bounce*ny:0;
+    p.air=bounce>0;p.jumped=p.air;p.skip=false;
+    if(v>1)beep(195,.055,SET.sfx*.4,"sine",130);
+    return;
+  }
+  if(!hole.pipes&&hole.soft&&p.jumped&&v>2){
     vx*=hole.soft;vz*=hole.soft;vy=0;p.air=p.skip=p.jumped=false;
     beep(195,.04,SET.sfx*.36,"sine",130);return;
   }
@@ -6398,6 +6602,18 @@ function physics(dt) {
   vx*=k; vz*=k;
   p.x+=vx*dt; p.z+=vz*dt;
   rail(p);
+  // Preserve the tangent and world height across the unsupported lip.
+  // A slow ball can reverse on the curve, or fall short after leaving it.
+  if(hole.pipes&&from.dz<0&&vz<0){
+    for(const o of hole.pipes){
+      if(p.z>=o.lip-1e-8||p.z-vz*dt<o.lip-1e-8||Math.abs(p.x-o.x)>o.half+.01)continue;
+      p.jumped=p.air=true;p.skip=false;p.still=0;
+      vy=rise*k;
+      p.y=from.floor+vy*dt-groundAt(p.x,p.z).floor;
+      if(s>.1)p.h=Math.atan2(vx,-vz);
+      return;
+    }
+  }
   if((hole.platforms||hole.cut)&&!insideCourse(p.x,p.z)){
     p.air=true;p.out=dt;vy=0;toast("In the water!",1100);return;
   }
@@ -6444,6 +6660,12 @@ const BR=BALL, CR=wideCup?.2796:.233, DEPTH=.48;
 const plane=Object.freeze({y:0,dx:0,dz:0,s:1,floor:0});
 function groundAt(x,z) {
   let y=0, dx=0, dz=0;
+  if(hole.pipes)for(const o of hole.pipes){
+    if(z>o.base||z<o.lip-1e-8)continue;
+    const run=o.base-z,leg=Math.sqrt(o.radius*o.radius-run*run);
+    y=o.radius-leg;dz=-run/leg;
+    break;
+  }
   for(const q of hole.hills) {
     const a=x-q.x, b=z-q.z, rr=q.R*q.R;
     const u=1-(a*a+b*b)/rr;
@@ -6791,12 +7013,8 @@ function freshGuest23(){
 })();
 const chats=["👏 Great shot!","Good luck!","So close!","⛳ Nice ace!","Ready?","Good game!"];
 function competitionOptions(s,host){
- $("cs").parentNode.insertAdjacentHTML("afterend",'<label>Competition<select id="ruleMode" '+(host?"":"disabled")+'><option value="stroke">Casual</option><option value="ranked">Ranked · 9 holes</option><option value="cup">Cup · 2 × 9 holes</option></select></label>');
+ $("mapVoteNote").insertAdjacentHTML("afterend",'<label>Competition<select id="ruleMode" '+(host?"":"disabled")+'><option value="stroke">Casual</option><option value="ranked">Ranked · 9 holes</option><option value="cup">Cup · 2 × 9 holes</option></select></label>');
  const m=$("ruleMode");m.value=s.mode;m.onchange=()=>out({t:"set",mode:m.value});
- if(s.mode==="cup"){
-  m.parentNode.insertAdjacentHTML("afterend",'<label>Second course<select id="cupLeg11" '+(host?'':'disabled')+'>'+ONLINE_COURSES.map((c,i)=>'<option value="'+i+'">'+c.name+'</option>').join("")+'</select></label>');
-  $("cupLeg11").value=s.second??(s.course+1)%5;$("cupLeg11").onchange=()=>out({t:"set",second:+$("cupLeg11").value})
- }
  if(s.mode!=="stroke"){
   for(const id of ["timer","limit","sc"])$(id).disabled=true;
   m.parentNode.insertAdjacentHTML("afterend",'<small>Pro map · Your golfer number and holes in one are shown publicly, even in private rooms. '+(s.mode==="cup"?"Two courses, lowest total wins.":"")+'</small>');
@@ -7136,6 +7354,22 @@ function padMenu11(edge){
  if(area===$("setup")&&!$("careerTours").hidden){tours12.pad(edge);return true}
  }
  // Phone text fields use the on-screen keyboard. Avoid focusing them while scrolling.
+ if(area===box&&$("courseVote")){
+   const active=document.activeElement;
+   const cards=[...box.querySelectorAll(".voteMap")];
+   const cols=innerWidth<=innerHeight?2:3;
+   const move=edge(12)?-cols:edge(13)?cols:edge(14)?-1:edge(15)?1:0;
+   const leave=box.querySelector(".voteLeave");
+   if(edge(1)||edge(9))leave.click();
+   else if(edge(0)&&area.contains(active))active.click();
+   else if(move){
+     const index=cards.indexOf(active);
+     let next=index<0?0:index+move;
+     if(cards[next]?.disabled)next+=Math.sign(move);
+     (cards[next]&&!cards[next].disabled?cards[next]:leave).focus({preventScroll:true});
+   }
+   return true;
+ }
  const list=[...area.querySelectorAll('button,summary,input[type="checkbox"],input[type="range"],select')].filter(b=>!b.disabled&&!b.closest("[inert]")&&b.getClientRects().length);
  if(!list.length)return true;
  const at=list.indexOf(document.activeElement),b=list[Math.max(0,at)],dx=+edge(15)-edge(14),dy=+edge(13)-edge(12);
@@ -7146,7 +7380,7 @@ function padMenu11(edge){
  }else if(dx||dy||at===-1)list[at<0?0:(at+(dy||dx)+list.length)%list.length].focus();
  if(edge(0))b.click();
  if(edge(1)||edge(9)){
-   const back=area.querySelector("#resume,#x,#leave11,#stopFilm,[data-a=close],[data-a=home],#back");
+   const back=area.querySelector(".voteLeave,#resume,#x,#leave11,#stopFilm,[data-a=close],[data-a=home],#back");
    if(back?.getClientRects().length)back.click();
  }
  return true
@@ -7968,7 +8202,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>12)break;
-  const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=10))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=12))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>goldLimit(list.length-1))break;
  }
@@ -8228,7 +8462,7 @@ function finish(p){
  const success=points(selected,shots)===3,first=success&&k===cleared;
  const improved=!!shots&&shots<(best[selected]||9);
  if(k<=cleared&&(improved||(success&&!book[k]?.[1]&&k>=paid*3))){
-  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,10]):null;
+  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,hole.pipes?12:COURSE===3&&H===8?11:10]):null;
   book[k]=[Math.min(shots,book[k]?.[0]??13),proof||book[k]?.[1]||null];save();
  }
  result={shots,first,success,improved};
@@ -8398,7 +8632,7 @@ const account23=(()=>{
   let res,json;
   try{
    res=await fetch("/api/"+action,{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",
-    headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:AbortSignal.timeout(action==="session"?8500:20000)});
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(data),keepalive:action==="open"&&(data.op==="shot"||data.op==="wake"),signal:AbortSignal.timeout(action==="session"?8500:20000)});
    json=await res.json();
   }catch{throw Error("Can’t reach the game server. Check your connection and try again.")}
   if(!res.ok)throw Error(json.error||"Please try again.");
@@ -8805,7 +9039,9 @@ window.weeklyOpen=(()=>{
 .place:nth-child(odd){background:#9773dc12}
 .place b,.place strong{font-weight:400}
 .place b{color:#ceb9e8}
-.place:nth-child(1) b{color:#ffdf64}.place:nth-child(2) b{color:#cde0ff}.place:nth-child(3) b{color:#ffab71}
+.place .prizeCup{display:flex;align-items:center;gap:.16em;font-size:.95em;line-height:1;white-space:nowrap}
+.prizeCup svg{width:1.35em;height:1.35em;flex-shrink:0;filter:drop-shadow(0 .08em .06em #12091d)}
+.place .cup1{color:#ffdb55}.place .cup2{color:#dbe8ff}.place .cup3{color:#ffab70}
 .place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ranks .mine{background:#663294;color:#fff0a7}
 .empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em}
@@ -8848,7 +9084,7 @@ window.weeklyOpen=(()=>{
  #weekly #liveCard .inner{font-size:min(5cqw,6.3cqh)}
 }
 `;root.append(css);
- let session=null,busy=false,accepted=null,board=null,epoch=0,fetching=false,stamp=0,poll,clockTimer;
+ let session=null,busy=false,board=null,epoch=0,fetching=false,stamp=0,poll,clockTimer;
  const enter=get("#enter"),rules=get("#rules"),stand=get("#standing");
  const sum=s=>s.reduce((a,b)=>a+b,0);
  const call=(op,data={})=>account23.request("open",{op,id:member23?.id,...data});
@@ -8859,10 +9095,19 @@ window.weeklyOpen=(()=>{
    get("#remaining").textContent=Math.floor(left/86400)+"d "+pad(Math.floor(left/3600)%24)+"h "+pad(Math.floor(left/60)%60)+"m "+pad(left%60)+"s";
    if(!left&&!busy&&!fetching){enter.disabled=true;refresh()}
  }
+ function rankBadge(pos){
+   if(pos!==1&&pos!==2&&pos!==3)return '<b>'+pos+'</b>';
+   const label=["","1st","2nd","3rd"][pos],metal=["","Gold","Silver","Bronze"][pos];
+   return '<b class="prizeCup cup'+pos+'" aria-label="'+label+' place, '+metal+' trophy"><svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">'+
+    '<path d="M10 7H3q0 11 11 11M26 7h7q0 11-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'+
+    '<path d="M8 4h20c0 9-2 16-8 18v4l5 3v2H11v-2l5-3v-4C10 20 8 13 8 4Z"/><rect x="7" y="2" width="22" height="3" rx="1.5"/><rect x="9" y="30" width="18" height="4" rx="1"/>'+
+    '<path d="M18 7l1.7 3.6 4 .5-2.9 2.8.7 4-3.5-1.8-3.5 1.8.7-4-2.9-2.8 4-.5Z" fill="#401629" opacity=".63"/>'+
+    '<path d="M10 6q0 7 3 10L12 6M10 31h16v1H10Z" fill="white" opacity=".78"/></svg>'+label+'</b>';
+ }
  function paint(b){
    const own=b.rows.find(v=>v.mine),n=b.rows[0]?.n||0;
    const list=get("#ranks");
-   const html=b.rows.map(v=>'<div class="cols place '+(v.mine?'mine':'')+'"><b>'+v.pos+'</b><span>'+esc(v.username)+(v.mine?' · You':'')+'</span><strong>'+v.total+'</strong></div>').join("")||
+   const html=b.rows.map(v=>'<div class="cols place '+(v.mine?'mine':'')+'">'+rankBadge(v.pos)+'<span>'+esc(v.username)+(v.mine?' · You':'')+'</span><strong>'+v.total+'</strong></div>').join("")||
     '<div class="empty"><svg viewBox="0 0 100 66"><path d="M14 54Q50 45 86 54Q50 66 14 54" fill="#904cd5" stroke="#efa949" stroke-width="2"/><path d="M50 54V6" stroke="#fff5cc" stroke-width="3"/><path d="M50 6L79 16 50 28Z" fill="#ffbf39"/><circle cx="28" cy="49" r="6" fill="white"/></svg>Be the first to finish!<small>Scores appear after hole 18.</small></div>';
    if(list.innerHTML!==html){const y=list.scrollTop;list.innerHTML=html;list.scrollTop=y}
    get("#live").textContent=n>100?"Top 100":n+" finished";
@@ -8876,6 +9121,9 @@ window.weeklyOpen=(()=>{
    if(host.hidden||busy||fetching||document.hidden)return;
    const key=epoch;fetching=true;
    try{
+     // Save & exit can open this screen before the last stroke reaches the database.
+     if(lastStroke)await lastStroke;
+     if(key!==epoch)return;
      const next=await call("board");
      if(key!==epoch||busy)return;
      board=next;stamp=performance.now();paint(board);countdown();
@@ -8891,7 +9139,7 @@ window.weeklyOpen=(()=>{
    host.hidden=true;$("setup").inert=false;$("setup").style.visibility="";
  }
  function lobby(){
-   hide();session=accepted=null;busy=false;board=null;
+   hide();session=pendingShot=null;busy=false;board=null;
    $("panel").hidden=true;resetControls();if(state!=="menu")showSetup();
    $("setup").inert=true;$("setup").style.visibility="hidden";host.hidden=false;
    get("#remaining").textContent="—";get("#ranks").innerHTML="";
@@ -8934,7 +9182,7 @@ window.weeklyOpen=(()=>{
      const next=await call("enter",{week});
      if(key!==epoch)return;
      if(next.scores.length===18)return lobby();
-     hide();session=next;accepted=null;
+     hide();session=next;pendingShot=null;
      $("panel").hidden=true;takeName();resetControls();rules11="classic";
      setCourse(Math.floor(next.hole/9));N=18;
      begin(next.hole%9,true);
@@ -8956,28 +9204,53 @@ window.weeklyOpen=(()=>{
    busy=false;resetControls();
    panel('<div class="vFrame vCompact"><strong>Underground Open</strong><p>'+esc(e.message)+'</p><button class="go" data-go>Return to tournament</button></div>',lobby);
  }
- // Keep the scene at the instant of release until the server commits the result.
- async function send(wake=false){
-   if(busy||!session||accepted)return;
-   const here=session,clock=obsNow,angle=aim,power=pw,[spin,brake]=spin11();
-   busy=true;cancelShot();$("savingOpen").hidden=false;
-   try{
-     const result=await call(wake?"wake":"shot",{week:here.week,token:here.token,clock,angle,power,spin,brake});
-     if(session!==here)return;
-     accepted=result;busy=false;
-     obsNow=clock;simLeft=0;
-     if(wake){wakeBall(P[0]);state="roll";hud()}
-     else{aim=angle;pw=power;charging=true;fire()}
-   }catch(e){if(session===here)failed(e)}
-   finally{$("savingOpen").hidden=true}
+// Predict each stroke immediately. The server alone commits the score and
+ // issues the next token. A late response can never rewind a moving ball.
+ let pendingShot=null,lastStroke=null;
+ function send(wake=false,queued=null){
+   if(!session||pendingShot||busy)return;
+   const here=session,clock=obsNow;
+   const angle=queued?.angle??aim,power=queued?.power??pw,[spin,brake]=spin11();
+   const job=pendingShot={here,rested:false,result:null,queued:null};
+   const request=call(wake?"wake":"shot",{week:here.week,token:here.token,clock,angle,power,spin,brake});
+   simLeft=0;
+   if(wake){cancelShot();wakeBall(P[0]);state="roll";hud()}
+   else{aim=angle;pw=power;charging=true;fire()}
+   lastStroke=request.then(result=>{
+     if(pendingShot!==job||session!==here)return;
+     job.result=result;
+     if(job.rested)confirm(job);
+   },error=>{
+     if(pendingShot!==job||session!==here)return;
+     pendingShot=null;state="between";failed(error);
+   }).finally(()=>{if(!pendingShot||pendingShot===job)lastStroke=null});
  }
  function settle(){
-   if(!session||!accepted)return false;
-   const result=accepted;accepted=null;
+   if(!session)return false;
+   const job=pendingShot;
+   if(!job)return false;
+   if(job.result)return confirm(job);
+   job.rested=true;
+   if(!P[0].done)return false; // allow aiming while the response is in flight
+   state="between";cancelShot();
+   return true;
+ }
+ function confirm(job){
+   const result=job.result;
+   pendingShot=null;
    if(result.score==null){
+     const late=job.rested,previous=obsNow;
      session={...result,hole:session.hole};restoreBall(result);
+     if(late){
+       obsNow=Math.max(previous,result.clock);
+       if(state==="between")nextTurn();
+       else hud();
+       if(P[0].sweepAt<=obsNow)send(true);
+       else if(job.queued&&$("panel").hidden)send(false,job.queued);
+     }
      return false;
    }
+
    state="between";cancelShot();const p=P[0];
    p.done=true;p.outcome=result.score===13?"limit":"holed";p.st=Math.min(result.score,12);
    if(result.score===1)victory11();
@@ -8994,17 +9267,21 @@ window.weeklyOpen=(()=>{
  release=function(){
    if(!session)return fire();
    if(busy||intro>0||state!=="aim"||!charging||pw<.04||!$("panel").hidden)return cancelShot();
+   if(pendingShot){
+     if(pendingShot.rested&&!pendingShot.queued)pendingShot.queued={angle:aim,power:pw};
+     cancelShot();return;
+   }
    send();
  };
  const frameTick=tick;
  tick=function(dt){
-   if(session){
-     if(busy)return;
-     if(state==="aim"&&P[0]?.sweepAt<=obsNow+dt)return send(true);
+   if(session&&state==="aim"&&P[0]?.sweepAt<=obsNow+dt){
+     if(!pendingShot)return send(true);
+     dt=Math.max(0,P[0].sweepAt-obsNow-1e-7);
    }
    frameTick(dt);
  };
- return {lobby,pad,settle,get active(){return !!session},get visible(){return !host.hidden},get saving(){return busy&&!!session},get number(){return (session?.scores.length||0)+1},get points(){return sum(session.scores)}};
+ return {lobby,pad,settle,get active(){return !!session},get visible(){return !host.hidden},get saving(){return !!session&&(busy||!!pendingShot&&!pendingShot.result)},get number(){return (session?.scores.length||0)+1},get points(){return sum(session.scores)}};
 })();
 </script>
 
