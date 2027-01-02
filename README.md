@@ -1,4 +1,4 @@
-# Underground Putt V23.10
+# Underground Putt V23.14
 
 **Windows and Render** — The public game address, publisher Underground Putt and contact undergroundputthelp@gmail.com are already set in release.json. The web build is ready to upload. Open START-HERE.html for GitHub instructions. Keep your existing Render service, Turso database and private settings. The hosting example in tools is for reference only. After deploying, use npm run check-web to compare the hosted game with this build.
 
@@ -8,13 +8,13 @@ Use npm run setup for public configuration. This also sets the Bundle ID and bui
 
 ## Upload to GitHub and Render
 
-For a web-only update, extract Underground-Putt-V23.10-Render.zip into a fresh folder. On a branch of DigStudios/Underground-Putts, upload all extracted files together where package.json already lives. Keep existing Render configuration, database settings and secrets unchanged. Merge to main when ready. Live games end during restart. Use node prepare.cjs for the build and node server.js for startup. Verify https://underground-putts.onrender.com/version.json shows 8884ce8757ff94f08bce. Use the full GitHub ZIP for development, tests, iOS or the complete repository. Preserve its directory structure.
+For a web-only update, extract Underground-Putt-V23.14-Render.zip into a fresh folder. On a branch of DigStudios/Underground-Putts, upload all extracted files together where package.json already lives. Keep existing Render configuration, database settings and secrets unchanged. Merge to main when ready. Live games end during restart. Use node prepare.cjs for the build and node server.js for startup. Verify https://underground-putts.onrender.com/version.json shows 95179017817bc1fc237b. Use the full GitHub ZIP for development, tests, iOS or the complete repository. Preserve its directory structure.
 
 If Render reports that recovery.cjs cannot find ../accounts.cjs, the test may have replaced the server module. The correct recovery.cjs has an additive schema comment near the top and exports schema, open, delivery and address. The test has been renamed to avoid another collision.
 
 ## itch.io
 
-After Render is live, create an HTML game at https://itch.io/game/new and upload Underground-Putt-V23.5-itch.zip intact. Mark it for browser play. Select Mobile Friendly and Click to launch in fullscreen. Preview before making the page public. Include https://underground-putts.onrender.com/ in the description for account access and controller support if blocked in the embed. Guest progress may stay separate.
+Keep the current itch.io launcher if already installed. For a new listing after Render is live, create an HTML game at https://itch.io/game/new and upload Underground-Putt-V23.5-itch.zip intact. Mark it for browser play. Select Mobile Friendly and Click to launch in fullscreen. Preview before making the page public. Include https://underground-putts.onrender.com/ in the description for account access and controller support if blocked in the embed. Guest progress may stay separate.
 
 The launcher loads the same Render site and needs a connection. New releases at the same URL load without another itch upload. To recreate the itch ZIP, copy tools/itch-launcher.html to an empty folder as index.html and zip that file at the top level. If your Render address changes, update both links in the launcher and upload the new ZIP.
 
@@ -49,9 +49,31 @@ Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour.
 
 The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Opening flights cannot be skipped by tapping. Reduce Motion remains available for solo play. Online, the server waits for connected golfers to load, starts the group flight, then waits for cameras to land before counting down. A stalled client gets up to 15 seconds to load and 8 extra seconds to land. Disconnected golfers do not block a start. COUNT_MS can extend the final countdown beyond three seconds.
 
-## Main menu
+## Ramps and island landings
 
-Tournaments is locked between Online and Shop. Select it to see Opening Soon and choose Back to return to the menu.
+All 19 jumps across nine holes have a curved wooden run-up and a flat landing. Each ramp rises about 2.2 metres over 6.4 metres and finishes at 38 degrees. Watch your approach speed. Too little power can send you back down the curve or into the gap. The ball bounces and keeps rolling after landing. The sides of intermediate islands are open, so leave room to slow down. High-power drives on jump holes have extra range to clear the widest gaps. Older Career shots are verified with their original physics.
+
+## Underground Open standings
+
+The live leaderboard displays a gold, silver or bronze trophy beside the top three golfers. The weekly course draw, placements and coin rewards are unchanged.
+
+## World's Heart
+
+Both spinners on hole 9 of The Molten Core turn 25% faster. Older Career shots keep their original timing during verification.
+
+## Online course voting
+
+After the match starts, tap a course or Mystery Map. Everyone sees live vote totals and can change their vote until all connected golfers have voted or 15 seconds have passed. The server breaks ties at random. Mystery Map and rounds with no votes pick a random eligible course. The selected card lights up for three seconds. In a Cup, vote twice before the first flyover. The second vote leaves out the first course. Voting applies to online matches, including Ranked and private rooms. Practice, Career and the weekly Open keep their own course selection.
+
+## Weekly Underground Open
+
+Tournaments opens one event card and a live leaderboard. A signed-in player gets one free entry each week. The week starts at 00:00 GMT on Monday and ends at the next Monday reset. Finish before that reset. Each week the server chooses three holes per map plus three more from the unused pool, shuffles them and saves the order for all players. The next hole is revealed only when it starts. Every new hole has a flyover. The normal 12-shot limit applies. Missing the cup after 12 scores 13.
+
+The Open needs a connection. The server calculates the shot from your saved position and shot controls. The ball rolls immediately while the server verifies and saves the shot. You can aim again after the ball stops. If the server is slow, your next putt waits for confirmation of the previous stroke. If the connection drops, open Tournaments and resume with the same account. A second device shares that attempt. Completed scores and usernames appear in standings, which refresh approximately every 10 seconds while visible. The top 100 finishers and your own rank are shown. The separate online holes-in-one leaderboard is unchanged.
+
+Lowest total wins. Ties use most aces, then eagles, then birdies, then lowest back nine, then scores from hole 18 backwards, then earliest finish. Prizes are coins only. First earns 350, second 225 and third 150. Top 10%, 25% and 50% earn 100, 75 and 50 respectively. Other finishers earn 25. Percentiles use completed entries only, rounded down. Each finisher earns the highest applicable prize once. Incomplete entries earn nothing.
+
+Deploy all runtime files including open.cjs together. Keep your existing Turso credentials, database and outbox settings. Startup creates up_open_week, up_open_entry and up_open_award automatically. No manual SQL or new secrets are needed. The running server settles each closed week within its next five-second check and retries on startup after downtime. Coins appear at the next wallet sync. To check locally run npm test. Use test accounts for release checks because entering on a live account starts that week's attempt.
 
 ## Ball size and obstacles
 
@@ -71,11 +93,11 @@ V18 rebuilds 44 holes around the scale of Furnace Spin, which retains its V17 la
 | The Molten Core | 51 | 9 · World's Heart |
 | Cavern Clash | 41 | 7 · Portal Plunge |
 
-Choose Learn → Practice a hole, select a course and number, then choose Just this hole. In Online, choose Create Lobby, then pick the course in Match rules. For the longest holes, allow enough time to plan several drives. Everyone in a room should use this release.
+Choose Learn → Practice a hole, select a course and number, then choose Just this hole. In Online, choose Create Lobby, then start the match to vote on a course. For the longest holes, allow enough time to plan several drives. Everyone in a room should use this release.
 
-Try The Molten Core 9 for the longest route. World's Heart winds through lava tubes and past two huge rotors. Enter the blue rings to skip bends. Forgotten Mines 7 runs through four mine tunnels. Cavern Clash 3 has four separate islands. Try 80% power straight ahead for each of the three jumps. Cavern Clash 4 is Furnace Spin.
+Try The Molten Core 9 for the longest route. World's Heart winds through lava tubes and past two huge rotors. Enter the blue rings to skip bends. Forgotten Mines 7 runs through four mine tunnels. Cavern Clash 3 has four separate islands. Start around 85% power on the first jump. Adjust for each run-up. Cavern Clash 4 is Furnace Spin.
 
-The HUD measures straight to the cup. Use Map & Aim to see the bends and zoom in on a landing. Gold arrows at the edge of an island launch the ball. Dark pads with yellow arrows add speed. Cyan rings lead to violet exits. Ice carries a shot farther.
+The HUD measures straight to the cup. Use Map & Aim to see the bends and zoom in on a landing. The curved wooden ramps carry your ball into the air at the angle of the lip. Dark pads with yellow arrows add speed. Cyan rings lead to violet exits. Ice carries a shot farther.
 
 Course par and full-power range have been adjusted for the new layouts. Existing tour progress and coin rewards carry over. Practice records and replay ghosts use new storage keys. The server retains earlier simulations for pending Career rewards.
 
@@ -85,7 +107,7 @@ The cave artwork stretches to the full viewport. The bar counts completed startu
 
 Deploy to the same HTTPS address to keep existing players connected to updates. Players coming from V13 need to reopen the game after the new worker installs. Already open V13 pages lack the prompt.
 
-V23.10 checks for updates on opening, on return, after reconnecting and every 10 seconds while visible and online. When a new release is live, refresh once or choose **Restart now**. The prompt can appear while offline files are still downloading. Use **Later** to finish your hole. If the server is unavailable, the last complete offline version can still load. Tabs running V23.9 or earlier use their old update process until this version has loaded once.
+The game checks for updates on opening, on return, after reconnecting and every 10 seconds while visible and online. When a new release is live, refresh once or choose **Restart now**. The prompt can appear while offline files are still downloading. Use **Later** to finish your hole. If the server is unavailable, the last complete offline version can still load. Tabs running V23.9 or earlier use their old update process until this version has loaded once.
 
 The Node build and server startup both generate matching versions of index.html, sw.js and version.json. For offline guest web builds, run `node prepare.cjs` and publish only the public assets listed in sw.js, sw.js itself and version.json. Serve sw.js and version.json without HTTP caching and revalidate other files. Browsers without service worker support use version.json and need a connection to restart. Opening the extracted index.html directly supports local play only and skips update checks.
 
@@ -139,9 +161,9 @@ The name bar shows the last confirmed balance. Opening Online refreshes it. Only
 
 ## Online and backups
 
-Choose Ranked Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. The host selects both courses for a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. A finished ranked or Cup nine can publish the numbered golfer label and score, including in private matches.
+Choose Ranked Match for a ranked lobby near your division. Create Lobby lets you host a public or private room. Join using the five-character code, an invite link or a public listing. Refresh updates the list while keeping a partially typed code. A host starts the game after guests ready up. Everyone votes for both courses at the start of a Cup. Tap a player on the live scoreboard to spectate after finishing. The server allows 60 seconds for reconnection. Leaderboards and accounts belong to one server. Ranked and Cup games can publish a numbered golfer label and hole-in-one count, including in private matches.
 
-Monthly divisions use the last 12 qualifying rounds relative to par. Follow players to filter results. Guest golfers can still transfer progress by uploading it and entering the private key on another device before signing up. Keep guest keys private.
+Monthly divisions use the last 12 qualifying rounds relative to par. The separate online leaderboard shows holes in one from Ranked and Cup play. Guest golfers can still transfer progress by uploading it and entering the private key on another device before signing up. Keep guest keys private.
 
 ## GitHub and Render
 

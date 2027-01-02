@@ -1547,3 +1547,18 @@ body:has(#scoreCloud:not([hidden])) #toast,body:has(#panel:not([hidden])) #score
 }
 @media(prefers-reduced-motion:reduce){#courseVote .voteMap{transition:none}}
 
+
+/* Menu bar: account tab with the coin tab underneath */
+#hub .profile{display:flex;flex-direction:column;align-items:center;gap:.55em;padding:0;min-height:0;height:auto;background:none;border:0;box-shadow:none;overflow:visible}
+#hub .profile:focus-within{outline:0;background:none}
+#hub .profile .acct,#hub .profile .coinTab{box-sizing:border-box;display:flex;align-items:center;min-height:2.9em;background:linear-gradient(#130e28e6,#262145);border:1px solid #be9556;border-radius:3em;box-shadow:0 2px #0c0718,inset 0 0 12px #0e071859;color:inherit;font:inherit}
+#hub .profile .acct{align-self:stretch;gap:.47em;padding:.25em .4em .25em .6em}
+#hub .profile .acct:focus-within{outline:2px solid #ffd977}
+#hub .profile .coinTab{justify-content:center;min-width:8em;margin:0;padding:.25em 1.2em;cursor:pointer}
+#hub .profile .coinTab:focus-visible{outline:3px solid #86fbe1}
+#hub .profile .coinTab .wallet12{border:0;padding:0;font-size:1.1em}
+#hub .profile{flex-shrink:0}
+@container(min-aspect-ratio:11/10) and (min-height:501px){#hub .profile{margin-bottom:.6em}#hub .profile .acct,#hub .profile .coinTab{min-height:2.4em}#hub .profile{gap:.35em}}
+@container(min-aspect-ratio:11/10) and (min-height:501px){#hub .modes{height:46.5cqh}}
+#hub #tournaments .liveTag{display:inline-flex;align-items:center;gap:.3em;margin-left:.5em;font-size:.6em;font-style:normal;text-transform:none;color:#7dff9a;vertical-align:middle;white-space:nowrap}
+#hub #tournaments .liveTag i{width:.6em;height:.6em;border-radius:50%;background:#35e05f;box-shadow:0 0 .5em #35e05f}

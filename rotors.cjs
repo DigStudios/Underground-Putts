@@ -6,6 +6,15 @@ assert.equal(game.BALL,.0637*2.5*.875)
 assert.equal(sim(false,8).BALL,.0637*2.5)
 assert.equal(sim(false,6).BALL,.0637)
 const ball=(x,z)=>({x,z,st:0,y:0})
+const previous=sim(false,10)
+for(let course=0;course<5;course++)for(let hole=0;hole<9;hole++){
+ const rates=g=>Array.from(g.course(hole,0,course).obs).filter(o=>o.k==="R").map(o=>o.rate)
+ const oldRates=rates(previous),newRates=rates(game)
+ if(course===3&&hole===8){
+  assert.deepEqual(oldRates,[.31,.31,.31,-.25,-.25,-.25,-.25])
+  assert.deepEqual(newRates,oldRates.map(r=>r*1.25))
+ }else assert.deepEqual(newRates,oldRates)
+}
 let arms=0,rotors=0,holes=0
 for(let c=0;c<5;c++)for(let i=0;i<9;i++){
  const h=game.course(i,0,c)

@@ -31,6 +31,27 @@ const pod=(id,...p)=>league.podium({set:{mode:'ranked'},public:true,players:new 
  await a.post('start');assert.match(a.logs.at(-1).text,/Waiting/)
  for (let leg=1;leg<=4;leg++){
    await b.post('ready',{ready:true});await a.post('start')
+   if(leg%2){
+     assert.equal(r.phase,"vote");assert.equal(r.ballot.slot,1)
+     const first=r.ballot.id
+     await a.post("vote",{id:first,course:4})
+     await a.post("vote",{id:first,course:0})
+     assert.equal(r.ballot.choices.size,1)
+     assert.equal(b.logs.at(-1).ballot.counts[4],0)
+     await b.post("vote",{id:first,course:0})
+     assert.equal(r.phase,"reveal");assert.equal(r.ballot.chosen,0)
+     api.step(r,r.ballot.until-1);assert.equal(r.phase,"reveal")
+     api.step(r,r.ballot.until)
+     assert.equal(r.ballot.slot,2);assert.equal(r.ballot.blocked,0)
+     const second=r.ballot.id
+     await a.post("vote",{id:first,course:4})
+     await a.post("vote",{id:second,course:0})
+     assert.equal(r.ballot.choices.size,0)
+     for(const player of [a,b])await player.post("vote",{id:second,course:2})
+     assert.equal(r.ballot.chosen,2)
+     api.step(r,r.ballot.until)
+   }
+   assert.equal(r.phase,"play")
    assert.equal(r.set.course,leg%2?0:2)
    for(let h=0;h<9;h++){
      if(h>0)api.loadHole(r,h)
@@ -71,6 +92,14 @@ const pod=(id,...p)=>league.podium({set:{mode:'ranked'},public:true,players:new 
  for(const [i,p] of players.entries())if(i){await p.post('join',{name:'Player'+i,code});await p.post('ready',{ready:true})}
  assert.equal(r.players.size,12);assert.equal(players[12].logs.at(-1).text,"Room is full");
  await host.post("start");
+ const voteId=r.ballot.id
+ assert.ok(r.ballot.until-Date.now()>14000)
+ for(const player of players.slice(0,11))await player.post("vote",{id:voteId,course:0})
+ assert.equal(r.phase,"vote")
+ await players[11].post("vote",{id:voteId,course:5})
+ assert.equal(r.phase,"reveal")
+ assert.equal(r.ballot.chosen,0)
+ api.step(r,r.ballot.until);
  for(const p of players.slice(0,12))await p.post('loaded23',{round:1,H:0});
  api.step(r,Date.now());assert.equal(r.stage23,"flight");
  r.flightAt=Date.now()-r.flightMs;
@@ -105,6 +134,44 @@ const pod=(id,...p)=>league.podium({set:{mode:'ranked'},public:true,players:new 
  const g=new Client();await g.post('identity',{key:'f'.repeat(48)});await g.post('match11',{name:'Fred'})
  assert.ok(![e.logs[0].code,d.logs[0].code].includes(g.logs[0].code))
  await g.post('start');assert.match(g.logs.at(-1).text,/another golfer/)
+ {
+ const host=new Client(),partner=new Client()
+ await host.post("identity",{key:"1c".repeat(24)})
+ await partner.post("identity",{key:"1d".repeat(24)})
+ await host.post("create",{public:false})
+ const code=host.logs[0].code,r=api.rooms.get(code)
+ await partner.post("join",{code})
+ await partner.post("ready",{ready:true})
+ await host.post("start")
+ const id=r.ballot.id
+ await partner.post("vote",{id,course:2})
+ const resumed=new Client()
+ await resumed.post("identity",{key:"1d".repeat(24)})
+ await resumed.post("resume",{token:partner.logs[0].token,code})
+ assert.equal(resumed.logs.at(-1).ballot.counts[2],1)
+ assert.equal(resumed.logs.some(m=>m.t==="hole"),false)
+ await host.post("vote",{id,course:4})
+ assert.equal(r.ballot.via,"tie");assert.ok([2,4].includes(r.ballot.chosen))
+ const saved=r.ballot.chosen
+ await host.post("vote",{id,course:1});assert.equal(r.ballot.chosen,saved)
+ api.step(r,r.ballot.until);assert.equal(r.set.course,saved)
+ api.rooms.delete(code)
+ }
+ {
+ const ranked=new Client()
+ // Use a fresh player. The earlier Cup winner may have moved up divisions.
+ await ranked.post("identity",{key:"d6".repeat(24)})
+ await ranked.post("match11")
+ const room=api.rooms.get(g.logs[0].code)
+ assert.equal(ranked.logs[0].code,room.code)
+ await ranked.post("ready",{ready:true});await g.post("start")
+ assert.equal(room.phase,"vote")
+ api.step(room,room.ballot.until)
+ assert.equal(room.ballot.via,"random")
+ assert.ok(room.ballot.chosen>=0&&room.ballot.chosen<5)
+ api.step(room,room.ballot.until);assert.equal(room.phase,"play")
+ }
+ console.log("Verified 15-second ballots, early finish, changing votes, ties, reconnect, random timeout, Cup exclusion and ranked start.")
  api.limitTest(3)
  await f.post('trail',{group:0,runs:[[],[],[]]});assert.equal(f.logs.at(-1).code,"VERIFIER_BUSY")
  assert.equal(f.logs.at(-1).retryable,true)

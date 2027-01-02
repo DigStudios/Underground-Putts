@@ -10,7 +10,7 @@ function local(){
 }
 function tab(storage){
  const elements={},timers=[],data=[],listeners={},sockets=[]
- const test={crypto,Blob,localStorage:storage,console,document:{getElementById:k=>elements[k]??={value:"",isConnected:true}},
+ const test={crypto,Blob,localStorage:storage,console,hole:{},document:{getElementById:k=>elements[k]??={value:"",isConnected:true}},
   addEventListener:(k,f)=>listeners[k]=f,location:{protocol:"https:"},navigator:{onLine:false},
   setTimeout:(f,t)=>timers.push([f,t]),clearTimeout(){},toast(){},reward(){},bonusStatus(){},URL_WS:"test",WebSocket:class{constructor(){sockets.push(this)}close(){}send(){}},
   net:{on:false},COURSES:[{holes:Array(9).fill({par:4})}],COURSE:0,H:0,recording:[{heading:0,power:.5,spin:0,brake:0,start:1},{heading:0,power:.5,spin:0,brake:0,start:3}],
@@ -22,6 +22,9 @@ function tab(storage){
  return {run,elements,data,timers,listeners,sockets}
 }
 function checkClient(){
+ const jumps=local(),trial=tab(jumps);
+ trial.run('hole.pipes=[{}];finish({st:2,outcome:"holed"})');
+ assert.equal(tab(jumps).run("book[0][1][0][5]"),12);
  const shared=local(),a=tab(shared),b=tab(shared)
  a.run('finish({st:2,outcome:"holed"});selected=H=1;finish({st:2,outcome:"holed"})')
  b.run('finish({st:2,outcome:"holed"})')
@@ -165,6 +168,7 @@ async function cloudFixture(){
  const tmp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"putt-test-")),file=path.join(tmp,"source.sqlite")
  try{
   await remote.ready();await checkAccount(remote,true);await require("./account-recovery.test.cjs")(remote,true)
+  await require("./weekly-open.test.cjs")(remote,true)
   const golfer=(id,score,account,timeout=false)=>({id,tag:"tag-"+id,name:"Golfer "+id,account,sc:Array(9).fill(score),outcomes:Array(9).fill(timeout?"timeout":"holed")})
   const entries=[golfer(1,1,"a",true),golfer(2,2,"b"),golfer(3,3,"b"),golfer(4,4,"c"),golfer(5,5,"d")]
   const room={players:new Map(entries.map(p=>[p.id,p])),set:{mode:"ranked",course:1},public:true,coinEvent:"fixture"}
