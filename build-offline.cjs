@@ -1,5 +1,6 @@
 // Stamp the page, service worker and HTTP fallback with the same reproducible release ID.
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
+require("./build-preview.cjs");
 const read = name => fs.readFileSync(path.join(__dirname,name));
 function write(name, text) {
   const dest = path.join(__dirname,name);
