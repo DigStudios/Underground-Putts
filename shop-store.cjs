@@ -1,7 +1,7 @@
 "use strict";
 const podiumPrizes=Object.freeze([35,25,15]);
 const anime=["flashpoint","riptide","nightfall","sun-koi","frost-moth","ember-wing"];
-const skins=["basketball","football","baseball","dartball","8ball","bowling","king-smiley",...anime,"eyeball"];
+const skins=["basketball","football","baseball","dartball","8ball","bowling","king-smiley",...anime,"eyeball","tennis","volleyball","cricket"];
 const priceOf=skin=>skin==="eyeball"||anime.includes(skin)?750:500;
 // Preserve the original 500-only table and existing receipts on both backends.
 const sales="(SELECT golfer,skin,price FROM up12_balls UNION ALL SELECT golfer,skin,price FROM up12_anime_balls)";

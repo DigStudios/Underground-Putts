@@ -32,7 +32,7 @@ function openOutbox(){
     pending.set(row.id,JSON.parse(row.entries));
   }
 }
-// Apply aliases to current players and existing leaderboard records alike.
+// Apply aliases to guest players and other golfers on public leaderboards.
 function publicName(tag){
   const number=parseInt(String(tag).slice(0,12),16);
   return "Golfer "+String((number||0)%10000000).padStart(7,"0");
@@ -45,6 +45,7 @@ const TYPES = { ".json":"application/json", ".html": "text/html", ".js": "text/j
 const auth=require("./accounts.cjs").open(storage,(digest,golfer)=>{
   for(const ws of wss.clients)if(digest&&ws.digest23===digest||golfer&&ws.golfer23===golfer)ws.close(4003,"Account changed");
 },canDelete);
+const assetTags=new Map();
 const web = http.createServer((req, res) => {
   if(req.url.startsWith("/api/"))return auth.handle(req,res);
   let u = req.url.split("?")[0];
@@ -57,7 +58,19 @@ const web = http.createServer((req, res) => {
   if (u == "/") u = "/index.html";
   if (!/^\/(index\.html|privacy\.html|support\.html|sw\.js|updates\.js|version\.json|game\.webmanifest|cave(?:960|1672)\.webp|icon(?:192|512)\.png|styles\.css|three\.min\.js|\d\d-[\w-]+\.js|art-\d\.jpg|font-menu\.woff2)$/.test(u)) return res.writeHead(404).end();
   res.setHeader("Cache-Control", u === "/version.json" || u === "/sw.js" ? "no-store" : "no-cache");
-  fs.readFile(path.join(ROOT, u), (e, d) => (e ? res.writeHead(404).end() : res.writeHead(200, { "Content-Type": TYPES[path.extname(u)] }).end(d)));
+  if (u!=="/version.json" && u!=="/sw.js") {
+    const tag=assetTags.get(u);
+    if (tag && req.headers["if-none-match"]===tag) return res.writeHead(304,{ETag:tag}).end();
+  }
+  fs.readFile(path.join(ROOT,u),(e,d)=>{
+    if(e) return res.writeHead(404).end();
+    if(u!=="/version.json" && u!=="/sw.js"){
+      const tag=assetTags.get(u)||'W/"'+crypto.createHash("sha256").update(d).digest("hex")+'"';
+      assetTags.set(u,tag);
+      res.setHeader("ETag",tag);
+    }
+    res.writeHead(200,{"Content-Type":TYPES[path.extname(u)]}).end(d);
+  });
 });
 
 const send = (p, m) => p.ws && p.ws.readyState == 1 && p.ws.send(JSON.stringify(m));
@@ -319,7 +332,7 @@ wss.on("connection", (ws,req) => {
     // Re-check after any asynchronous lookup, just before claiming the seat.
     if([...room.players.values()].some(q=>q.account===account))return err("This golfer is already in that room.");
     r = room;
-    p = { tag,account,skin,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name:publicName(tag), ws, ready:false, sc: [], outcomes:[], k: 0 };
+    p = { tag,account,skin,id: nextId++, token: crypto.randomBytes(12).toString("hex"), name:member?.username||publicName(tag), ws, ready:false, sc: [], outcomes:[], k: 0 };
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, done: true, moving: false, shot: { x: 0, z: 0 } });
     r.players.set(p.id, p);
     r.host = r.host || p.id;
@@ -422,7 +435,7 @@ wss.on("connection", (ws,req) => {
       if(!Number.isInteger(m.course)||m.course<0||m.course>4||!["ranked","cup"].includes(m.mode))return;
       const tags=Array.isArray(m.friends)?[tag,...m.friends.slice(0,35).filter(t=>typeof t==="string"&&t.length<=64)]:null;
       const [scores,division]=await Promise.all([storage.board(m.course,m.mode,!!m.season,tags),storage.division(tag)]);
-      const rows=scores.map(x=>({...x,name:publicName(x.player)}));
+      const rows=scores.map(x=>({...x,name:member&&x.player===tag?member.username:publicName(x.player)}));
       return ws.send(JSON.stringify({t:"standings",rows,tag,division}))
     }
     if(p&&m.t==="emote"&&Number.isInteger(m.index)&&m.index>=0&&m.index<6&&Date.now()-(p.lastEmote||0)>2200){

@@ -13,10 +13,11 @@
   let timer;
 
   function show(build) {
-    if (!build || build === current || build === offered) return;
+    if (build === current) { offered = null; notice.hidden = true; return; }
+    if (!build || build === offered) return;
     offered = build;
-    if (!document.getElementById("hud").hidden)
-      detail.textContent = "Finish your hole first to keep your score.";
+    detail.textContent = document.getElementById("hud").hidden
+      ? "Restart to play the new version." : "Finish your hole first to keep your score.";
     notice.hidden = frame.hidden = false;
     reopen.hidden = true;
   }
@@ -40,79 +41,36 @@
     detail.textContent = "Couldn’t update. Try again.";
     restart.textContent = "Restart now";
   }
-  function identify(worker) {
-    if (worker && worker.state !== "redundant") worker.postMessage({type:"PUTT_VERSION"});
-  }
-  function inspect() {
-    identify(registration?.waiting || sw.controller || registration?.active);
-  }
-  function watch(worker) {
-    if (!worker) return;
-    worker.addEventListener("statechange", () => {
-      if (worker.state === "installed" || worker.state === "activated") identify(worker);
-    });
-  }
-  async function getVersion() {
-    const response = await fetch("./version.json", {cache:"no-store",signal:AbortSignal.timeout(10000)});
-    if (!response.ok) throw Error("Update check failed");
-    return (await response.json()).build;
-  }
-  restart.onclick = async () => {
+  restart.onclick = () => {
     if (restarting) return;
     restarting = restart.disabled = later.disabled = true;
     restart.textContent = "Restarting…";
     timer = setTimeout(retry,15000);
-    try {
-      if (registration?.waiting) {
-        registration.waiting.postMessage({type:"PUTT_ACTIVATE"});
-      } else if (sw?.controller) {
-        // Another tab may already have activated the update.
-        identify(sw.controller);
-      } else {
-        if (await getVersion() !== offered) return retry();
-        location.reload();
-      }
-    } catch { retry(); }
+    location.reload();
   };
 
+  // Check the small release ID independently of worker installation.
   async function check() {
-    if (checking || restarting || document.hidden || !navigator.onLine) return;
+    if (checking || restarting || document.hidden || navigator.onLine === false) return;
     checking = true;
     try {
-      if (registration) {
-        inspect();
-        await registration.update();
-      } else {
-        show(await getVersion());
-      }
-    } catch { /* Keep the game playable through disconnects and deploys. */ }
+      const r = await fetch("./version.json",{cache:"no-store",signal:AbortSignal.timeout(5000)});
+      if (!r.ok) return;
+      const build = (await r.json()).build;
+      if (!/^[a-f0-9]{20}$/.test(build) || restarting) return;
+      show(build);
+      if (build !== current && registration && !registration.installing)
+        registration.update().catch(()=>{});
+    } catch { /* Keep playing through disconnects and deploys. */ }
     finally { checking = false; }
   }
-  async function start() {
-    if (sw) {
-      sw.addEventListener("message", event => {
-        if (event.data?.type !== "PUTT_VERSION") return;
-        const build = event.data.build;
-        if (event.source === sw.controller && restarting && build !== current) {
-          clearTimeout(timer);
-          location.reload();
-        } else if (event.source === registration?.waiting || event.source === sw.controller) {
-          show(build);
-        }
-      });
-      sw.addEventListener("controllerchange", () => identify(sw.controller));
-      try {
-        registration = await sw.register("./sw.js",{updateViaCache:"none"});
-        registration.addEventListener("updatefound", () => watch(registration.installing));
-        watch(registration.installing);
-        inspect();
-      } catch { /* Plain hosting can still use the version file. */ }
-    }
-    if (!registration) check();
-    setInterval(check,45000);
-    document.addEventListener("visibilitychange",check);
-    addEventListener("online",check);
-    addEventListener("pageshow",e => { if (e.persisted) check(); });
+  if (sw) {
+    sw.addEventListener("controllerchange",check);
+    sw.register("./sw.js",{updateViaCache:"none"}).then(reg => { registration=reg; }).catch(()=>{});
   }
-  start();
+  check();
+  setInterval(check,10000);
+  document.addEventListener("visibilitychange",check);
+  addEventListener("online",check);
+  addEventListener("pageshow",e => { if (e.persisted) check(); });
 })();

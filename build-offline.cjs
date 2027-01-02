@@ -14,6 +14,7 @@ const marker = /name="putt-build" content="[^"]+"/;
 // Share the server payout schedule with the web page and the bundled iPhone game.
 const {tourRewards,podiumPrizes}=require("./shop-store.cjs");
 const html = read("index.html").toString()
+ .replace(/"(updates\.js|styles\.css|three\.min\.js)(?:\?v=[a-f0-9]{20})?"/g,'"$1?v=PUTT_BUILD"')
  .replace(/const podiumPrizes=\[.*?\];/,"const podiumPrizes="+JSON.stringify(podiumPrizes)+";")
  .replace(/const tourRewards=\[.*?\];/,"const tourRewards="+JSON.stringify(tourRewards)+";")
  .replace(/<!--policy-start-->[\s\S]*?<!--policy-end-->/,()=>"<!--policy-start-->"+policy.body+"<!--policy-end-->");
@@ -25,7 +26,7 @@ for (const name of names) {
     hash.update(name).update(read(name));
 }
 const build = hash.digest("hex").slice(0,20);
-write("index.html",html.replace(marker,'name="putt-build" content="'+build+'"'));
+write("index.html",html.replaceAll("?v=PUTT_BUILD","?v="+build).replace(marker,'name="putt-build" content="'+build+'"'));
 write("sw.js",'const build="'+build+'", files='+JSON.stringify(files)+';\n'+worker);
 write("version.json",JSON.stringify({build})+"\n");
 if (require.main === module) console.log("Build", build, "covers", files.length, "offline assets");
