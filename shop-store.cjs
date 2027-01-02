@@ -6,6 +6,8 @@ const priceOf=skin=>skin==="eyeball"||anime.includes(skin)?750:500;
 // Preserve the original 500-only table and existing receipts on both backends.
 const sales="(SELECT golfer,skin,price FROM up12_balls UNION ALL SELECT golfer,skin,price FROM up12_anime_balls)";
 const schema=[
+ "CREATE TABLE IF NOT EXISTS up_admin_grant(golfer TEXT NOT NULL, coins INTEGER NOT NULL, at INTEGER NOT NULL)",
+ "CREATE TABLE IF NOT EXISTS up_admin_dq(week INTEGER NOT NULL, golfer TEXT NOT NULL, PRIMARY KEY(week,golfer))",
  "CREATE TABLE IF NOT EXISTS up_open_award(week INTEGER NOT NULL,golfer TEXT NOT NULL,place INTEGER NOT NULL,coins INTEGER NOT NULL,PRIMARY KEY(golfer,week))",
  "CREATE TABLE IF NOT EXISTS up12_balls(golfer TEXT NOT NULL, skin TEXT NOT NULL, price INTEGER NOT NULL CHECK(price=500), PRIMARY KEY(golfer,skin))",
  "CREATE TABLE IF NOT EXISTS up12_anime_balls(golfer TEXT NOT NULL, skin TEXT NOT NULL, price INTEGER NOT NULL CHECK(price=750), PRIMARY KEY(golfer,skin))",
@@ -22,7 +24,7 @@ const tourRewards=[175,400,600,800,1200].map((total,i)=>{
 const bonusSQL=tourRewards.map(({end,bonus})=>"WHEN 'trail12-"+(end-1)+"' THEN "+bonus).join(" ");
 function shop(ledger, query){
  const net=`(SELECT COALESCE(SUM(coins + CASE event ${bonusSQL} ELSE 0 END),0)
- FROM (SELECT golfer,event,coins FROM ${ledger} UNION ALL SELECT golfer,'open',coins FROM up_open_award) WHERE golfer=?) -
+ FROM (SELECT golfer,event,coins FROM ${ledger} UNION ALL SELECT golfer,'open',coins FROM up_open_award UNION ALL SELECT golfer,'admin',coins FROM up_admin_grant) WHERE golfer=?) -
  (SELECT COALESCE(SUM(price),0) FROM ${sales} WHERE golfer=?)`;
  const balanceSQL="SELECT "+net+" AS coins";
  const read=id=>[balanceSQL+`,

@@ -45,8 +45,13 @@ const TYPES = { ".json":"application/json", ".html": "text/html", ".js": "text/j
 const auth=require("./accounts.cjs").open(storage,(digest,golfer)=>{
   for(const ws of wss.clients)if(digest&&ws.digest23===digest||golfer&&ws.golfer23===golfer)ws.close(4003,"Account changed");
 },canDelete);
+const admin=require("./admin.cjs").open(storage,auth,()=>({online:[...wss.clients].filter(w=>w.readyState===1).length,
+  lobbies:[...rooms.values()].map(r=>({code:r.code,phase:r.phase,players:[...r.players.values()].map(p=>p.name)}))}),
+  golfer=>{for(const ws of wss.clients)if(ws.golfer23===golfer)ws.close(4003,"Account changed")});
+const {switches}=require("./admin.cjs");
 const assetTags=new Map();
 const web = http.createServer((req, res) => {
+  if(req.url==="/api/admin")return admin.handle(req,res);
   if(req.url.startsWith("/api/"))return auth.handle(req,res);
   let u = req.url.split("?")[0];
   if (u === "/health/storage"){
@@ -109,7 +114,7 @@ function voteStep(r,now){
   if(now<b.until&&(!online.length||online.some(p=>!b.choices.has(p.id))))return;
   const pick=items=>items[crypto.randomInt(items.length)];
   const counts=voteSummary(r).counts,max=Math.max(...counts);
-  const eligible=[0,1,2,3,4].filter(i=>i!==b.blocked);
+  const eligible=[0,1,2,3,4].filter(i=>i!==b.blocked&&!switches.off.includes(i));
   const most=eligible.concat(5).filter(i=>counts[i]===max);
   const winner=max?pick(most):5;
   const chosen=winner===5?pick(eligible):winner;
@@ -496,6 +501,7 @@ wss.on("connection", (ws,req) => {
     }
     if (m.t == "list") return ws.send(JSON.stringify({ t: "list", rooms: [...rooms.values()].filter((q) => q.public && q.phase == "lobby" && q.players.size < MAX)
       .map((q) => ({ code: q.code, n: q.players.size, mode:q.set.mode,course:q.set.course,host: q.players.get(q.host).name })) }));
+    if(!r&&switches.closed&&["match11","create","join"].includes(m.t))return err("Online play is closed for maintenance. Try again soon.",true);
     let matchedDivision;
     if(!r&&m.t==="match11"){
       const div=matchedDivision=await storage.division(tag);
@@ -543,8 +549,9 @@ wss.on("connection", (ws,req) => {
     const host = p.id == r.host;
     if(m.t==="vote"){
       const b=r.ballot,now=Date.now();
+      if(switches.off.includes(m.course))return err("That map is switched off right now.");
       if(r.phase!=="vote"||m.id!==b.id||now>=b.until||!Number.isInteger(m.course)||
-         m.course<0||m.course>5||m.course===b.blocked||b.choices.get(p.id)===m.course)return;
+         m.course<0||m.course>5||m.course===b.blocked||switches.off.includes(m.course)||b.choices.get(p.id)===m.course)return;
       b.choices.set(p.id,m.course);
       voteStep(r,now);
       if(r.phase==="vote")info(r);
@@ -604,6 +611,7 @@ async function start(){
     console.log("Turso connected. V12 cloud storage ready.");
   }
   await auth.ready();
+  await admin.ready();
   setInterval(()=>auth.weekly.roll().catch(()=>console.warn("Weekly Open settlement will retry.")),5000).unref();
   web.listen(process.env.PORT || 8080, process.env.HOST || "0.0.0.0", () => console.log("Golf server on http://" + web.address().address + ":" + web.address().port));
 }

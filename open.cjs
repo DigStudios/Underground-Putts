@@ -28,7 +28,7 @@ const schema=[
  "CREATE INDEX IF NOT EXISTS up_open_rank ON up_open_entry(week,total,tie,finished,golfer)",
  "CREATE TRIGGER IF NOT EXISTS up_open_delete AFTER DELETE ON up23_users BEGIN DELETE FROM up_open_entry WHERE golfer=OLD.golfer; DELETE FROM up_open_award WHERE golfer=OLD.golfer; END"
 ];
-const ranked="SELECT golfer,total,row_number() OVER (ORDER BY total,tie,finished,golfer) AS pos,count(*) OVER () AS n FROM up_open_entry WHERE week=? AND total IS NOT NULL";
+const ranked="SELECT golfer,total,row_number() OVER (ORDER BY total,tie,finished,golfer) AS pos,count(*) OVER () AS n FROM up_open_entry WHERE week=? AND total IS NOT NULL AND NOT EXISTS(SELECT 1 FROM up_admin_dq d WHERE d.week=up_open_entry.week AND d.golfer=up_open_entry.golfer)";
 const awardSQL=`WITH ranks AS (${ranked})
  INSERT OR IGNORE INTO up_open_award(week,golfer,place,coins)
  SELECT ?,golfer,pos,CASE WHEN pos=1 THEN 750 WHEN pos=2 THEN 500 WHEN pos=3 THEN 350

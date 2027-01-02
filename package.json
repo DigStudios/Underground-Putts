@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "node prepare.cjs",
-    "test": "node prepare.cjs && node test/gameplay.cjs && node test/finish.cjs && node test/rotors.cjs && node test/ramps.cjs && node test/progress.cjs && node test/matches.cjs && node test/weekly-open.test.cjs && node test/packaging.cjs",
+    "test": "node prepare.cjs && node test/gameplay.cjs && node test/finish.cjs && node test/rotors.cjs && node test/ramps.cjs && node test/progress.cjs && node test/matches.cjs && node test/weekly-open.test.cjs && node test/packaging.cjs && node test/admin.test.cjs",
     "ios": "node ios/bundle.cjs",
     "setup": "node tools/release.cjs setup",
     "setup-web": "node tools/release.cjs setup-web",
