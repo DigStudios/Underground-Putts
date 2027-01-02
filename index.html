@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23.10 · Career Tours</title>
+    <title>Underground Putt · V23.11 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,10 +11,10 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="8c9744775ac62f250484">
+    <meta name="putt-build" content="5ac46292847248d08b14">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
-    <script defer src="updates.js?v=8c9744775ac62f250484"></script>
-    <link rel="stylesheet" href="styles.css?v=8c9744775ac62f250484" />
+    <script defer src="updates.js?v=5ac46292847248d08b14"></script>
+    <link rel="stylesheet" href="styles.css?v=5ac46292847248d08b14" />
   <link rel="manifest" href="game.webmanifest"><link rel="apple-touch-icon" href="icon192.png">
 </head>
   <body>
@@ -72,13 +72,13 @@
 <circle cx="143" cy="54" r="10" fill="#fffcba" stroke="#feb939" stroke-width="4"/></svg>
   <span class="title">Online</span><span class="desc">Up to 12 players</span>
   <svg aria-hidden="true" class="arr" viewBox="0 0 24 26"><use href="#arrow"/></svg></span></button>
-<button id="tournaments" class="mode locked" data-locked="Tournaments" aria-haspopup="dialog">
+<button id="tournaments" class="mode">
   <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
 <defs><pattern id="check" width="19" height="19" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#fff3cd"/><path fill="#361d38" d="M0 0h9.5v9.5H0zM9.5 9.5H19V19H9.5z"/></pattern>
 <g id="flag"><path d="M56 19 120 104" stroke="#561b15" stroke-width="11"/><path d="M56 19 120 104" stroke="url(#gold)" stroke-width="7"/><path d="M58 22Q32 28 19 48L40 76Q55 54 80 52Z" fill="url(#check)" stroke="#ffd269" stroke-linejoin="round" stroke-width="3"/><circle cx="54" cy="16" r="6" fill="url(#gold)"/></g></defs>
 <use href="#flag"/><use href="#flag" transform="translate(180 0) scale(-1 1)"/><circle cx="90" cy="67" r="24" fill="#ac2835" stroke="url(#gold)" stroke-width="5"/><use href="#star" transform="translate(90 66) scale(.98)"/></svg>
-  <span class="title">Tournaments</span><span class="desc">Opening Soon</span>
-  <svg aria-hidden="true" class="arr lock12" viewBox="0 0 24 26"><use href="#lock"/></svg></span></button>
+  <span class="title">Tournaments</span><span class="desc">Underground Open</span>
+  <svg aria-hidden="true" class="arr" viewBox="0 0 24 26"><use href="#arrow"/></svg></span></button>
 <button id="shop" class="mode">
   <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
 <path d="M47 58h86v43H47Z" fill="#47396d" stroke="url(#gold)" stroke-width="5"/>
@@ -118,6 +118,7 @@
         <button id="mn" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       </div>
     </div>
+    <div id="savingOpen" role="status" style="position:fixed;z-index:49;inset:0;text-align:center;padding-top:14dvh;color:#ffe498;font:normal 22px Menu;text-shadow:0 2px 4px #120825" hidden>Saving shot…</div>
     <div id="ctl" hidden>
       <output id="meter" hidden>0%</output>
       <div id="cancelHint" hidden>Slide up to cancel</div>
@@ -261,7 +262,7 @@ header{width:min(94%,calc(100% - 2 * max(env(safe-area-inset-right),env(safe-are
       }
       loadingStep(1, "Loading 3D engine");
     </script>
-    <script src="three.min.js?v=8c9744775ac62f250484"></script>
+    <script src="three.min.js?v=5ac46292847248d08b14"></script>
     <script>
       if (window.THREE) loadingStep(2, "Loading courses");
       else loadingError("3D engine unavailable. Check your connection.");
@@ -1323,6 +1324,7 @@ function ang(p){
 }
 const dist = (p) => Math.hypot(hole.cup.x - p.x, hole.cup.z - p.z);
 function nextTurn() {
+  if(window.weeklyOpen?.active&&weeklyOpen.settle())return;
   if(!net.on&&state==="roll"&&P.length===1&&P[0].st)captureFrame(P[0]);
   if (P[0].done) return endHole();
   turn=0;
@@ -1331,12 +1333,12 @@ function nextTurn() {
   pw = 0;
   charging = false;
   if((hole.fork||hole.tip) && !P[turn].st && P.length===1) toast(hole.fork?.tip||hole.tip,2600);
-  else if(innerWidth>=600) toast("Hole " + (H+1) + " · " + hole.name, 1300);
+  else if(innerWidth>=600) toast("Hole " + (window.weeklyOpen?.active?weeklyOpen.number:H+1) + " · " + hole.name, 1300);
   hud();
 }
 function hud() {
   const p = P[turn];
-  $("info").innerHTML=`<div class="holeNum">${H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m direct</b></div><div><strong style="color:${p.col}">${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
+  $("info").innerHTML=`<div class="holeNum">${window.weeklyOpen?.active?weeklyOpen.number:H+1}<small>/${N}</small></div><div class="readout"><div>PAR ${hole.par} <span>·</span> <b id="distance">${dist(p).toFixed(1)} m direct</b></div><div><strong style="color:${p.col}">${esc(p.name)}</strong> · ${p.st} shot${p.st===1?"":"s"}</div></div>`;
   const surface=surf(p);
   $("conditions").textContent=`${(journey12.active?"Target "+journey12.goldTarget:courseName())} · ${hole.name}`+(surface==="green"?"":" · "+surface.toUpperCase());
   $("retryTrail").hidden=!journey12.active||net.on||state!=="aim"||p.st<journey12.goldTarget;
@@ -1399,7 +1401,7 @@ function endHole() {
   setTimeout(() => state==="between" && scores(true), P[0].outcome==="holed"?80:700);
 }
 function restartHole(){
-  if(net.on) return;
+  if(net.on||window.weeklyOpen?.active) return;
   $("panel").hidden=true;
   P.forEach(p=>{delete p.sc[H];delete p.outcomes[H];});
   load();
@@ -1426,6 +1428,7 @@ function scores(auto) {
   }
 }
 $("sb").onclick = () => {
+  if(window.weeklyOpen?.active)return matchMenu();
   if(state==="menu" || state==="between") return;
   cancelShot();
   if(net.on){ panel(holeTitle()+card(P)+'<button id="x">Close</button>'); } else scores(false);
@@ -2305,26 +2308,27 @@ function settings(back) {
   });
 }
 function matchMenu(){
+  if(window.weeklyOpen?.saving)return;
   if(state==="menu" || state==="between" || (net.on && net.room.phase!=="play"))return;
   resetControls();
   panel(`${head12(net.on?"Match":"Game",net.on?"menu":"paused")}
   <div class="vGrid pauseMenu"><div class="vFrame">
-  <div class="vArt" style='background-image:${art12(COURSE)}'><strong>${courseName()}</strong><span>${H+1} · ${hole.name}　·　Par ${hole.par}</span></div>
-  <div class="vChip">${net.on?"Live match · Timer keeps running":journey12.active?(journey12.rookie?"Rookie · Par or better for three stars":"Career · Beat par for three stars"):"Local play"}</div>
+  <div class="vArt" style='background-image:${art12(COURSE)}'><strong>${courseName()}</strong><span>${window.weeklyOpen?.active?weeklyOpen.number:H+1} · ${hole.name}　·　Par ${hole.par}</span></div>
+  <div class="vChip">${window.weeklyOpen?.active?"Open · Hole "+weeklyOpen.number+" of 18":net.on?"Live match · Timer keeps running":journey12.active?(journey12.rookie?"Rookie · Par or better for three stars":"Career · Beat par for three stars"):"Local play"}</div>
   ${hole.fork && state==="aim"?'<button id="survey">Review both routes</button>':""}
-  ${net.on?"":'<button id="restartHole" class="vBlue">Restart hole</button>'}
+  ${net.on||window.weeklyOpen?.active?"":'<button id="restartHole" class="vBlue">Restart hole</button>'}
   <button id="gameSettings">Settings</button>
   </div><div class="vFrame"><strong>Shot setup</strong>
   <button id="quickFine" aria-pressed="${!!SET.precision}">Fine aim · ${SET.precision?"On":"Off"}</button>
-  ${!net.on&&P.length===1?'<button id="ghostToggle" aria-pressed="'+!!SET.ghost+'">Best ghost · '+(SET.ghost?'On':'Off')+(comparison?' ('+comparison.length+' shots)':'')+'</button>':""}
-  </div></div><div class="vBar"><button id="exitMatch">${journey12.active?"Back to trail":"Leave to main menu"}</button><button id="resume" class="go">Resume　›</button></div>`);
+  ${!net.on&&!window.weeklyOpen?.active&&P.length===1?'<button id="ghostToggle" aria-pressed="'+!!SET.ghost+'">Best ghost · '+(SET.ghost?'On':'Off')+(comparison?' ('+comparison.length+' shots)':'')+'</button>':""}
+  </div></div><div class="vBar"><button id="exitMatch">${window.weeklyOpen?.active?"Save & exit":journey12.active?"Back to trail":"Leave to main menu"}</button><button id="resume" class="go">Resume　›</button></div>`);
   $("quickFine").onclick=()=>{SET.precision=!SET.precision;applySettings();matchMenu()};
   if(!net.on&&state==="aim")spinMenu11();
   $("resume").onclick=()=>{$("panel").hidden=true; resetControls();};
   if($("survey"))$("survey").onclick=()=>{
     $("resume").click();flight=makeFlight(hole);intro=SET.calm?0:1;toast(hole.fork.tip,2100);
   };
-  if(!net.on) $("restartHole").onclick=restartHole;
+  if($("restartHole")) $("restartHole").onclick=restartHole;
   if($("ghostToggle"))$("ghostToggle").onclick=()=>{
     SET.ghost=!SET.ghost;applySettings();matchMenu();
   };
@@ -2333,7 +2337,7 @@ function matchMenu(){
     $("panel").hidden=true;
     resetControls();
     if(net.on){out({t:"leave"}); quit();}
-    else if(journey12.active)journey12.map();else showSetup();
+    else if(window.weeklyOpen?.active)weeklyOpen.lobby();else if(journey12.active)journey12.map();else showSetup();
   };
 }
 addEventListener("keydown",e=>{
@@ -3569,7 +3573,7 @@ function showScoreCloud(p){
 
 
 function followBall(p,dt){
- const fly=intro>0&&flight&&(!SET.calm||net.on)&&!charging&&
+ const fly=intro>0&&flight&&(!SET.calm||net.on||window.weeklyOpen?.active)&&!charging&&
   (state==="aim"||net.on&&state==="watch"&&flight.onlineEnd!==null);
  if(!fly)intro=0;
  followAim(p,dt);
@@ -4518,7 +4522,7 @@ function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":reco
 function resetRecording(){
   recording=[];comparison=null;playback=null;
   $("stopFilm").hidden=true;
-  if(net.on||P.length!==1)return;
+  if(net.on||P.length!==1||window.weeklyOpen?.active)return;
   const saved=ls(ghostKey(),null);
   if(Array.isArray(saved)&&saved.length<=12&&saved.every(s=>Array.isArray(s.frames)&&s.frames.length>1&&s.frames.every(f=>Array.isArray(f)&&f.length===4&&f.every(Number.isFinite))))comparison=saved;
   if(!ghostMesh){
@@ -7127,6 +7131,7 @@ function padMenu11(edge){
  }else{
  if(playback&&edge(1)){stopFilm();return true}
  if(journey12.visible){journey12.pad(edge);return true}
+ if(window.weeklyOpen?.visible){weeklyOpen.pad(edge);return true}
  if(window.shop12?.active){shop12.pad(edge);return true}
  if(area===$("setup")&&!$("careerTours").hidden){tours12.pad(edge);return true}
  }
@@ -8326,7 +8331,7 @@ return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
 <p>The game stores Career scores and shot inputs, practice bests, multiplayer results, earned coins, ball purchases and equipment to run matches, verify rewards and restore progress. Guest backups include the name you choose. Settings, follows and replay footage stay on your device.</p>
 <h3>Who can see your data</h3>
 <p>For password recovery, the account database stores a one-way digest of each recovery code. Saved codes are replaced after use. When email recovery is available, you can choose to verify an email address. We store the verified address for account recovery until you replace it, remove it in Account or delete the account. Resend processes the address and delivery data to send verification and reset messages. Email codes expire after 10 minutes. Other players cannot see your address.</p>
-<p>Other players see your username when you play online while signed in. Guests use a numbered golfer label. Other players can see match activity, preset chat messages and scores. Public leaderboards use numbered labels for everyone except your own row. Holes in one from Ranked and Cup matches can appear publicly even for private rooms. Only share invitation links with intended players.</p>
+<p>Other players see your username when you play online while signed in. Guests use a numbered golfer label. Other players can see match activity, preset chat messages and scores. Public leaderboards use numbered labels for everyone except your own row. Holes in one from Ranked and Cup matches can appear publicly even for private rooms. Entering the weekly Underground Open saves your round on the server. Your username and final score are public on the weekly leaderboard. Only share invitation links with intended players.</p>
 <p>Hosting and database providers process network and game data to deliver the service. The hosted configuration uses Render and Turso. Requests include your network address. The account service uses temporary request counts to limit excessive attempts. This build contains no advertising or third-party tracking code.</p>
 <h3>Retention and choices</h3>
 <p>Progress, account details, rewards, guest backups and rankings remain on the service until removed. Account → Delete account permanently removes your server account, sessions and associated game records. You need your password. Contact support for guest data requests. Provider backup and log retention can differ from the active database.</p>
@@ -8701,10 +8706,308 @@ const account23=(()=>{
  access.onclick=open;
  $("un").addEventListener("click",()=>{if(member23)open()});
  addEventListener("storage",e=>{if(e.key==="up23.change"){journey12.cancelSync();clearTimeout(timer);pending=false;member23=null;keep(null);location.reload()}});
- return {open,restore,saveSoon,welcome};
+ return {open,restore,saveSoon,welcome,request};
 })();
 
 </script>
+<section id="openScreen" hidden aria-label="Tournaments"></section>
+<script data-source="43-open">
+window.weeklyOpen=(()=>{
+ const host=$("openScreen"),root=host.attachShadow({mode:"open"}),get=s=>root.querySelector(s);
+ const tour=$("tourTemplate").content;
+ root.append(tour.querySelector("style").cloneNode(true),tour.querySelector("svg").cloneNode(true));
+ const frame=document.createElement("main");
+ frame.id="weekly";
+ frame.append(tour.querySelector("header").cloneNode(true));
+ frame.querySelector("h1").outerHTML='<h1><span>TOURNA</span><span>MENTS</span></h1>';
+ frame.querySelector(".logo").src=document.querySelector("#hub .logo").src;
+ const badge=$("careerTours").shadowRoot.querySelectorAll(".card .crest")[4].outerHTML;
+ frame.insertAdjacentHTML("beforeend",`<div id="pair">
+ <section class="card" id="openCard"><div class="inner">
+ <img class="cave" alt=""><div class="wash"></div>
+ <div class="content">
+ <div class="event">${badge}<div class="eventTitle">Underground <b>Open</b></div></div>
+ <div class="line">18 holes <i>◆</i> One attempt <i>◆</i> Weekly</div>
+ <div id="count"><span>Ends in</span> <time id="remaining">—</time></div>
+ <div class="prizes" aria-label="Podium prizes in coins">${["1st","2nd","3rd"].map((p,i)=>'<div><small>'+p+'</small><span><i class="money">★</i>'+[350,225,150][i]+'</span></div>').join("")}</div>
+ <button id="rulesOpen">Rules &amp; rewards <span>ⓘ</span></button>
+ <button id="enter" disabled>Connecting…</button>
+ </div></div></section>
+ <section class="card" id="liveCard"><div class="inner">
+ <div class="boardTitle"><span>Live leaderboard</span><small id="live">Connecting</small></div>
+ <div class="cols"><span>Rank</span><span>Player</span><span>Strokes</span></div>
+ <div id="ranks" tabindex="0" role="region" aria-label="Finishers by total strokes"></div>
+ <div id="standing" role="status">Loading standings…</div></div></section>
+ </div>
+ <dialog id="rules"><h2>Underground Open</h2>
+ <p>Monday 00:00 to Sunday 23:59 GMT. One free entry per account. Everyone plays the same 18 hidden holes. Each map appears at least three times.</p>
+ <p>Finish all 18 before the reset to earn coins. The server saves each shot. Resume on any device with the same account. A missed cup after 12 shots scores 13.</p>
+ <p>Lowest total wins. Ties go to most aces, then eagles, then birdies, then lowest back nine. We compare holes from 18 backwards, then earliest finish.</p>
+ <div class="tiers"><span>1st · 350</span><span>2nd · 225</span><span>3rd · 150</span><span>Top 10% · 100</span><span>Top 25% · 75</span><span>Top 50% · 50</span></div>
+ <p>Other finishers earn 25 coins. Only the highest qualifying prize is paid, automatically at reset. Your username and final score are public.</p>
+ <button id="dismiss">Got it</button></dialog>`);
+ root.append(frame);
+ get(".cave").src=document.querySelector("#loading10 .art12").src;
+ frame.style.setProperty("--art",'url("'+get(".cave").src+'")');
+ const css=document.createElement("style");
+ css.textContent=`:host{background:radial-gradient(ellipse at 50% 45%,#3c17512b,#110828c9 90%)}
+#weekly{width:100%;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);gap:2.5dvh;grid-template-rows:13% 71%}
+#weekly header{height:100%;width:92%;max-width:1600px}
+#weekly h1{gap:0;font-size:min(5.6vw,9dvh)}
+#weekly h1:before{margin-right:.27em}#weekly h1:after{margin-left:.27em}
+#weekly h1 span+span{background-image:linear-gradient(#fff 45%,#d3caee 53%,#fff 95%)}
+#weekly #pair{display:grid;width:min(86%,139dvh,1420px);height:100%;grid-template-columns:40fr 60fr;gap:3.3%;min-height:0}
+#weekly .card{position:relative;inset:auto;width:100%;height:100%;padding:clamp(2px,.38dvh,4px);transform:skew(-1.6deg);border-radius:2.1dvh;container-type:size;min-height:0;min-width:0;filter:none;opacity:1}
+#weekly .inner{border-radius:1.8dvh;background:linear-gradient(155deg,#452760,#1b1336 43%,#110e25);box-shadow:inset 0 2px #fff3}
+#weekly .cave,#weekly .wash{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:90% 55%}
+#weekly .cave{height:163%;top:-63%;object-position:90% 100%}
+#weekly .wash{background:linear-gradient(#200b48db,#40136569 28%,#170c35b0 50%,#190f2ef5 92%),radial-gradient(ellipse at 50% 16%,#bc58fe80,transparent 53%)}
+#weekly:before{content:"";position:absolute;inset:0;background:linear-gradient(#130722b5,#220b3c65 65%,#0d081ee8),var(--art) center bottom / 100% 158% no-repeat;z-index:-1}
+#weekly{isolation:isolate}
+#weekly .logo{display:block}
+#weekly header{display:flex;justify-content:center;align-items:center}
+#weekly .back{position:absolute;inset:auto auto auto 0}
+#weekly header .logo{position:absolute;inset:auto 0 auto auto}
+#weekly header h1{position:static;transform:skew(-8deg);font-weight:400}
+#weekly #liveCard .empty small{text-align:center}
+#weekly .content{position:absolute;inset:0;text-align:center;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;color:white;text-shadow:0 .09em .1em #160724;line-height:1.13}
+#weekly .event{display:flex;flex-direction:column;align-items:center}
+#weekly .event .crest{position:static;width:min(45cqw,30cqh);height:19cqh;transform:none}
+#weekly .eventTitle{text-transform:uppercase;transform:skew(-5deg);font-size:min(10cqw,7.2cqh);text-shadow:0 .065em #1b0d27,0 4px 12px #150722}
+#weekly .eventTitle b{display:flex;align-items:center;justify-content:center;gap:.32em;font-size:.98em;letter-spacing:.1em;font-weight:400;color:#ffdc79}
+#weekly .eventTitle b:before,#weekly .eventTitle b:after{content:"";height:.07em;width:19%;background:#fecd6e}
+#weekly .line{font-size:min(5cqw,4.1cqh);color:#fff3db}
+#weekly .line i{font-style:normal;color:#ffcd56;font-size:.55em;vertical-align:middle;margin:0 .6em}
+#count{font-size:min(6.2cqw,5.5cqh);color:#ffe393;white-space:nowrap}
+#count span{font-size:.74em;color:#e5d3fc;margin-right:.27em}
+.prizes{display:flex;width:90%;background:linear-gradient(#130923cb,#251539db);border:1px solid #ffcb6b70;border-radius:1.8cqh;padding:1.35cqh 0}
+.prizes div{flex:1;display:grid;gap:.65cqh}
+.prizes div+div{border-left:1px solid #d6ace347}
+.prizes small{font-size:min(4.5cqw,3.75cqh);color:#ffda61}
+.prizes div:nth-child(2) small{color:#dfebff}
+.prizes div:nth-child(3) small{color:#ffaf79}
+.prizes span{display:flex;align-items:center;justify-content:center;gap:.3em;font-size:min(6.7cqw,5.6cqh);color:#fff5ce}
+.money{font:normal .7em/1.15 Arial;width:1.25em;height:1.25em;display:inline-block;border-radius:50%;background:linear-gradient(130deg,#ffed74,#f38c14 74%);box-shadow:inset 0 0 0 .09em #ffec99,0 .12em #af500a;color:#fff9d4;text-shadow:0 .07em .1em #ab6304}
+#rulesOpen{font-size:min(4.8cqw,3.85cqh);color:#ebd7ff;min-height:6cqh}
+#rulesOpen span{font-family:sans-serif}
+#enter,#dismiss{background:linear-gradient(#fffbc3,#ffe06d 18%,#ffb631 80%,#fb8c1b);color:#351531;border:2px solid #ffdf88;box-shadow:0 .12em #97410d,0 .17em #120820;border-radius:.36em;text-transform:uppercase;text-shadow:0 .055em #fff7;line-height:1;padding:.46em 0;margin-bottom:1.8cqh;width:89%;font-size:min(6.45cqw,5.6cqh)}
+#enter:disabled{filter:saturate(.5);cursor:default}
+#weekly #liveCard .inner{display:grid;grid-template-rows:16% 9% minmax(0,1fr) 13%;font-size:min(5.1cqw,4.6cqh)}
+.boardTitle,.cols,#standing{display:flex;align-items:center;padding:0 6%}
+.boardTitle{justify-content:space-between;background:linear-gradient(90deg,#813ab76b,#3b145887);border-bottom:1px solid #ffcd7b6e}
+.boardTitle span{font-size:1.25em;text-transform:uppercase;text-shadow:0 .09em #150721}
+.boardTitle small{font-size:.72em;color:#9ff9cc}
+.boardTitle small:before{background:#6bf1b0;content:"";display:inline-block;width:.55em;height:.55em;box-shadow:0 0 .7em #5effae;border-radius:50%;margin-right:.42em;vertical-align:middle}
+.cols{display:grid;grid-template-columns:18% 58% 24%;color:#ffd978;font-size:.78em;text-transform:uppercase}
+.cols :last-child{text-align:right}
+#ranks{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ab79d6 #160f28}
+.cols.place{height:max(15%,1.76em);font-size:.96em;text-transform:none;color:white;border-bottom:1px solid #c9a8fe24}
+.place:nth-child(odd){background:#9773dc12}
+.place b,.place strong{font-weight:400}
+.place b{color:#ceb9e8}
+.place:nth-child(1) b{color:#ffdf64}.place:nth-child(2) b{color:#cde0ff}.place:nth-child(3) b{color:#ffab71}
+.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ranks .mine{background:#663294;color:#fff0a7}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em}
+.empty svg{width:min(25cqw,26cqh);filter:drop-shadow(0 0 .6em #8553bc)}
+.empty small{color:#d6c1ea;font-size:.79em}
+#standing{background:#35204a;color:#ffe38e;border-top:1px solid #ffcc6b63;font-size:.86em;justify-content:center;text-align:center;overflow:auto}
+#rules{color:#fff;background:#211631;width:min(94vw,540px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:2px solid #fbd069;border-radius:15px;font:500 clamp(13px,1.83dvh,17px)/1.36 system-ui;padding:1.25em}
+#rules::backdrop{background:#070415c9}
+#rules h2,#dismiss{font:normal 1.6em Menu;margin:0;text-align:center}
+#rules h2,.tiers{color:#ffe298}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;font:normal 1.16em Menu;text-align:center}
+#dismiss{width:100%}
+@media(max-aspect-ratio:1/1){
+ #weekly{grid-template-rows:9% 85%;gap:1dvh}
+ #weekly header{width:92%}
+ #weekly header h1{font-size:min(7vw,4.5dvh)}
+ #weekly h1:before,#weekly h1:after{display:none}
+ #weekly .back{font-size:min(4vw,2.4dvh);padding:.47em .7em}
+ #weekly header .logo{width:17vw}
+ #weekly #pair{width:89%;grid-template-columns:100%;grid-template-rows:53% 44%;gap:3%}
+ #weekly .card{transform:skew(-.85deg);border-radius:1.6dvh}
+ #weekly .inner{border-radius:1.4dvh}
+ #weekly .event{flex-direction:row;gap:1.4cqw}
+ #weekly .event .crest{width:26cqw;height:18cqh}
+ #weekly .eventTitle{font-size:min(7.7cqw,8.7cqh)}
+ #weekly .line{font-size:min(5.2cqw,5.45cqh)}
+ #count{font-size:min(6.5cqw,6.6cqh)}
+ #weekly #rulesOpen{font-size:min(5cqw,5.3cqh);min-height:8cqh}
+ #weekly #enter{font-size:min(6.3cqw,6.9cqh)}
+ #weekly #liveCard .inner{font-size:min(5.4cqw,6.6cqh);grid-template-rows:17% 10% minmax(0,1fr) 15%}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #weekly{grid-template-rows:15% 77%;gap:2%}
+ #weekly #pair{width:min(91%,173dvh)}
+ #weekly .event{flex-direction:row}
+ #weekly .event .crest{width:23cqw;height:18cqh}
+ #weekly .eventTitle{font-size:min(8.4cqw,8.4cqh)}
+ #weekly .line,#weekly #rulesOpen{font-size:min(5.3cqw,5.2cqh)}
+ #weekly #enter{font-size:min(6.9cqw,6.7cqh)}
+ #weekly #liveCard .inner{font-size:min(5cqw,6.3cqh)}
+}
+`;root.append(css);
+ let session=null,busy=false,accepted=null,board=null,epoch=0,fetching=false,stamp=0,poll,clockTimer;
+ const enter=get("#enter"),rules=get("#rules"),stand=get("#standing");
+ const sum=s=>s.reduce((a,b)=>a+b,0);
+ const call=(op,data={})=>account23.request("open",{op,id:member23?.id,...data});
+ function countdown(){
+   if(!board)return;
+   const left=Math.max(0,Math.ceil((board.end-board.now-performance.now()+stamp)/1000));
+   const pad=n=>String(n).padStart(2,"0");
+   get("#remaining").textContent=Math.floor(left/86400)+"d "+pad(Math.floor(left/3600)%24)+"h "+pad(Math.floor(left/60)%60)+"m "+pad(left%60)+"s";
+   if(!left&&!busy&&!fetching){enter.disabled=true;refresh()}
+ }
+ function paint(b){
+   const own=b.rows.find(v=>v.mine),n=b.rows[0]?.n||0;
+   const list=get("#ranks");
+   const html=b.rows.map(v=>'<div class="cols place '+(v.mine?'mine':'')+'"><b>'+v.pos+'</b><span>'+esc(v.username)+(v.mine?' · You':'')+'</span><strong>'+v.total+'</strong></div>').join("")||
+    '<div class="empty"><svg viewBox="0 0 100 66"><path d="M14 54Q50 45 86 54Q50 66 14 54" fill="#904cd5" stroke="#efa949" stroke-width="2"/><path d="M50 54V6" stroke="#fff5cc" stroke-width="3"/><path d="M50 6L79 16 50 28Z" fill="#ffbf39"/><circle cx="28" cy="49" r="6" fill="white"/></svg>Be the first to finish!<small>Scores appear after hole 18.</small></div>';
+   if(list.innerHTML!==html){const y=list.scrollTop;list.innerHTML=html;list.scrollTop=y}
+   get("#live").textContent=n>100?"Top 100":n+" finished";
+   if(Number.isSafeInteger(b.coins))wallet12(b.coins);
+   const done=b.completed===18;
+   enter.disabled=done;
+   enter.textContent=!member23?"Log in to enter":done?"Completed":b.completed==null?"Enter tournament":"Resume · Hole "+(b.completed+1)+"/18";
+   stand.textContent=own?"Your rank  #"+own.pos+"  ·  "+own.total+" strokes":b.completed!=null?b.completed+"/18 complete  ·  "+b.total+" strokes":b.previous?"Last week  #"+b.previous.place+"  ·  +"+b.previous.coins+" coins":member23?"Playing as "+member23.name+"  ·  Public results":"Log in to play this week";
+ }
+ async function refresh(){
+   if(host.hidden||busy||fetching||document.hidden)return;
+   const key=epoch;fetching=true;
+   try{
+     const next=await call("board");
+     if(key!==epoch||busy)return;
+     board=next;stamp=performance.now();paint(board);countdown();
+   }catch(e){
+     if(key!==epoch||busy)return;
+     board=null;get("#live").textContent="Offline";stand.textContent=e.message;
+     enter.disabled=false;enter.textContent="Retry connection";
+   }finally{if(key===epoch)fetching=false}
+ }
+ function hide(){
+   epoch++;clearInterval(poll);clearInterval(clockTimer);fetching=false;
+   if(rules.open)rules.close();
+   host.hidden=true;$("setup").inert=false;$("setup").style.visibility="";
+ }
+ function lobby(){
+   hide();session=accepted=null;busy=false;board=null;
+   $("panel").hidden=true;resetControls();if(state!=="menu")showSetup();
+   $("setup").inert=true;$("setup").style.visibility="hidden";host.hidden=false;
+   get("#remaining").textContent="—";get("#ranks").innerHTML="";
+   enter.disabled=true;enter.textContent="Connecting…";stand.textContent="Loading standings…";
+   get(".back").focus({preventScroll:true});
+   refresh();poll=setInterval(refresh,10000);clockTimer=setInterval(countdown,1000);
+ }
+ function close(){hide();busy=false;$("tournaments").focus({preventScroll:true})}
+ $("tournaments").onclick=lobby;
+ get(".back").onclick=close;
+ get("#rulesOpen").onclick=()=>rules.showModal();
+ get("#dismiss").onclick=()=>rules.close();
+ enter.onclick=()=>{
+   if(!board)return refresh();
+   if(!member23){close();return account23.open("login")}
+   start(board.week);
+ };
+ addEventListener("visibilitychange",()=>{if(!host.hidden)refresh()});
+ addEventListener("keydown",e=>{
+   if(host.hidden||rules.open)return;
+   if(e.key==="Escape"){e.preventDefault();close()}
+   if(e.key.startsWith("Arrow")&&root.activeElement!==get("#ranks")){
+     e.preventDefault();pad(n=>e.key===["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"][n-12])
+   }
+ },true);
+ function pad(edge){
+   if(edge(1)||edge(9))return rules.open?rules.close():close();
+   if(rules.open){if(edge(0))rules.close();return}
+   const buttons=[get(".back"),get("#rulesOpen"),enter,get("#ranks")].filter(b=>!b.disabled);
+   const i=buttons.indexOf(root.activeElement);
+   if(root.activeElement===get("#ranks")&&(edge(12)||edge(13))){get("#ranks").scrollBy(0,edge(12)?-80:80);return}
+   if(edge(0))return root.activeElement?.click();
+   const d=edge(13)||edge(15)?1:edge(12)||edge(14)?-1:0;
+   if(d)buttons[(i+d+buttons.length)%buttons.length].focus();
+ }
+ async function start(week){
+   if(busy)return;
+   const key=epoch;busy=true;enter.disabled=true;enter.textContent="Loading…";
+   try{
+     const next=await call("enter",{week});
+     if(key!==epoch)return;
+     if(next.scores.length===18)return lobby();
+     hide();session=next;accepted=null;
+     $("panel").hidden=true;takeName();resetControls();rules11="classic";
+     setCourse(Math.floor(next.hole/9));N=18;
+     begin(next.hole%9,true);
+     if(next.ball){
+       restoreBall(next);aim=camHead=ang(P[0]);intro=0;flight=null;
+     }else if(!intro){flight=makeFlight(hole);intro=1}
+     hud();
+   }catch(e){
+     if(key!==epoch)return;
+     if(host.hidden)return failed(e);
+     stand.textContent=e.message;enter.textContent="Refresh";enter.disabled=false;board=null;
+   }finally{if(key===epoch||host.hidden)busy=false}
+ }
+ function restoreBall(data){
+   Object.assign(P[0],data.ball,{sweepAt:data.ball.sweepAt??Infinity,done:false,outcome:null,air:false,cup:false});
+   obsNow=data.clock;vx=vy=vz=0;simLeft=0;
+ }
+ function failed(e){
+   busy=false;resetControls();
+   panel('<div class="vFrame vCompact"><strong>Underground Open</strong><p>'+esc(e.message)+'</p><button class="go" data-go>Return to tournament</button></div>',lobby);
+ }
+ // Keep the scene at the instant of release until the server commits the result.
+ async function send(wake=false){
+   if(busy||!session||accepted)return;
+   const here=session,clock=obsNow,angle=aim,power=pw,[spin,brake]=spin11();
+   busy=true;cancelShot();$("savingOpen").hidden=false;
+   try{
+     const result=await call(wake?"wake":"shot",{week:here.week,token:here.token,clock,angle,power,spin,brake});
+     if(session!==here)return;
+     accepted=result;busy=false;
+     obsNow=clock;simLeft=0;
+     if(wake){wakeBall(P[0]);state="roll";hud()}
+     else{aim=angle;pw=power;charging=true;fire()}
+   }catch(e){if(session===here)failed(e)}
+   finally{$("savingOpen").hidden=true}
+ }
+ function settle(){
+   if(!session||!accepted)return false;
+   const result=accepted;accepted=null;
+   if(result.score==null){
+     session={...result,hole:session.hole};restoreBall(result);
+     return false;
+   }
+   state="between";cancelShot();const p=P[0];
+   p.done=true;p.outcome=result.score===13?"limit":"holed";p.st=Math.min(result.score,12);
+   if(result.score===1)victory11();
+   const count=result.scores.length,here=session;
+   setTimeout(()=>{
+     if(session!==here||state!=="between")return;
+     const done=count===18;
+     panel('<div class="vFrame vCompact"><strong>'+(done?'Open complete':'Hole '+count+' of 18')+'</strong><h2 class="vRibbon">'+(result.score===13?'Stroke limit · 13':result.score===1?'Hole in one!':result.score+' strokes')+'</h2><p>Underground Open · '+sum(result.scores)+' strokes total</p><button class="go" data-go>'+(done?'View leaderboard':'Next hole　›')+'</button>'+(done?'':'<button id="saveExit">Save &amp; exit</button>')+'</div>',()=>done?lobby():start(result.week));
+     if($("saveExit"))$("saveExit").onclick=lobby;
+   },350);
+   return true;
+ }
+ const fire=release;
+ release=function(){
+   if(!session)return fire();
+   if(busy||intro>0||state!=="aim"||!charging||pw<.04||!$("panel").hidden)return cancelShot();
+   send();
+ };
+ const frameTick=tick;
+ tick=function(dt){
+   if(session){
+     if(busy)return;
+     if(state==="aim"&&P[0]?.sweepAt<=obsNow+dt)return send(true);
+   }
+   frameTick(dt);
+ };
+ return {lobby,pad,settle,get active(){return !!session},get visible(){return !host.hidden},get saving(){return busy&&!!session},get number(){return (session?.scores.length||0)+1},get points(){return sum(session.scores)}};
+})();
+</script>
+
 <script data-source="42-startup">
 if (window.THREE) loadingStep(3, "Preparing the menu");
 addEventListener("load", async () => {

@@ -52,6 +52,7 @@ function combine(a,b){
 function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
  const query=storage.accountQuery;
  const rows=async(sql,...args)=>(await query([[sql,args]]))[0];
+ const weekly=require("./open.cjs").open(query);
  const codes=recovery.open({rows,send,derive,revoke});
  const deleting=new Set();
  // All dependent rows are removed in the same statement as the account.
@@ -67,7 +68,7 @@ function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
    DELETE FROM podium_credits WHERE golfer=OLD.golfer;
    DELETE FROM rounds WHERE player=substr(OLD.golfer,1,12);`}
  END`;
- const ready=()=>query([...schema,cascade,...recovery.schema].map(sql=>[sql,[]]));
+ const ready=async()=>{await query([...schema,cascade,...recovery.schema].map(sql=>[sql,[]]));await weekly.ready()};
  const session=async digest=>digest?(await rows("SELECT u.golfer,username,progress,rev,expires FROM up23_sessions s JOIN up23_users u ON s.golfer=u.golfer WHERE digest=? AND expires>?",digest,Date.now()))[0]:null;
  const claimed=async g=>!!(await rows("SELECT 1 FROM up23_users WHERE golfer=?",g))[0];
  const limits=new Map();
@@ -95,6 +96,17 @@ function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
   try{m=JSON.parse(Buffer.concat(chunks))}catch{}
   if(!m||typeof m!=="object")return fail(400,"Invalid request.");
   const digest=cookie(req);
+  if(action==="open"){
+   const user=await session(digest);
+   if(m.id&&m.id!==idFor(user?.golfer||""))return fail(401,"Sign in again to resume your Open.");
+   if(m.op!=="board"&&(!user||m.id!==idFor(user.golfer)))return fail(401,"Sign in to enter the Open.");
+   if(user&&deleting.has(user.golfer))return fail(409,"Account is being deleted.");
+   if(excess("open:"+(user?.golfer||req.socket.remoteAddress),650))return fail(429,"Slow down and try again.");
+   const result=await weekly.handle(m,user);
+   if(result.error)return fail(409,result.error);
+   if(m.op==="board"&&user)result.coins=await storage.balance(user.golfer);
+   return reply(200,result);
+  }
   if(action==="logout"){
    if(digest){await rows("DELETE FROM up23_sessions WHERE digest=?",digest);revoke(digest)}
    setCookie("");return reply(200,{ok:true});
@@ -196,6 +208,6 @@ function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
   const backup=m.issueBackup===true?await codes.issue(user.golfer,user.verifier):null;
   setCookie(token);return result(user,backup);
  }
- return {ready,session,claimed,origin,cookie,idFor,deleting:g=>deleting.has(g),handle(req,res){handle(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end(JSON.stringify({error:"Unable to reach account storage. Try again."}))})}};
+ return {ready,weekly,session,claimed,origin,cookie,idFor,deleting:g=>deleting.has(g),handle(req,res){handle(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end(JSON.stringify({error:"Unable to reach account storage. Try again."}))})}};
 }
 module.exports={open,combine};

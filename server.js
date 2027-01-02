@@ -553,6 +553,7 @@ async function start(){
     console.log("Turso connected. V12 cloud storage ready.");
   }
   await auth.ready();
+  setInterval(()=>auth.weekly.roll().catch(()=>console.warn("Weekly Open settlement will retry.")),5000).unref();
   web.listen(process.env.PORT || 8080, process.env.HOST || "0.0.0.0", () => console.log("Golf server on http://" + web.address().address + ":" + web.address().port));
 }
 start().catch(error=>{
