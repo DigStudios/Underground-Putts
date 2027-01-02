@@ -1,2 +1,22 @@
-# Keep the release hash stable across Windows, Linux and macOS checkouts.
-* -text
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.env
+.env.*
+node_modules/
+DerivedData/
+xcuserdata/
+.DS_Store
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.pem
+*.ipa
+*.xcarchive/
+build/
+*.zip

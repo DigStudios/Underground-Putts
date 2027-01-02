@@ -1,4 +1,4 @@
-const build="f56275c75f587c4c0407", files=["18-cavern.js","18-drift.js","18-mine.js","18-molten.js","18-temple.js","18-tour.js","18-win.js","art-0.jpg","art-1.jpg","art-2.jpg","art-3.jpg","cave1672.webp","cave960.webp","font-menu.woff2","game.webmanifest","icon192.png","icon512.png","index.html","privacy.html","styles.css","support.html","three.min.js","updates.js"];
+const build="27f300a25320cf55b4f2", files=["18-cavern.js","18-drift.js","18-mine.js","18-molten.js","18-temple.js","18-tour.js","18-win.js","art-0.jpg","art-1.jpg","art-2.jpg","art-3.jpg","cave1672.webp","cave960.webp","font-menu.woff2","game.webmanifest","icon192.png","icon512.png","index.html","privacy.html","styles.css","support.html","three.min.js","updates.js"];
 const prefix = "underground-putt-";
 const cacheId = prefix + build;
 self.addEventListener("install", event => event.waitUntil((async () => {
