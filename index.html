@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23.3 · Career Tours</title>
+    <title>Underground Putt · V23.5 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="111b6e24aba61283c72b">
+    <meta name="putt-build" content="36c4c016efe3d19052b4">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -72,6 +72,13 @@
 <circle cx="143" cy="54" r="10" fill="#fffcba" stroke="#feb939" stroke-width="4"/></svg>
   <span class="title">Online</span><span class="desc">Up to 12 players</span>
   <svg aria-hidden="true" class="arr" viewBox="0 0 24 26"><use href="#arrow"/></svg></span></button>
+<button id="tournaments" class="mode locked" data-locked="Tournaments" aria-haspopup="dialog">
+  <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
+<defs><pattern id="check" width="19" height="19" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#fff3cd"/><path fill="#361d38" d="M0 0h9.5v9.5H0zM9.5 9.5H19V19H9.5z"/></pattern>
+<g id="flag"><path d="M56 19 120 104" stroke="#561b15" stroke-width="11"/><path d="M56 19 120 104" stroke="url(#gold)" stroke-width="7"/><path d="M58 22Q32 28 19 48L40 76Q55 54 80 52Z" fill="url(#check)" stroke="#ffd269" stroke-linejoin="round" stroke-width="3"/><circle cx="54" cy="16" r="6" fill="url(#gold)"/></g></defs>
+<use href="#flag"/><use href="#flag" transform="translate(180 0) scale(-1 1)"/><circle cx="90" cy="67" r="24" fill="#ac2835" stroke="url(#gold)" stroke-width="5"/><use href="#star" transform="translate(90 66) scale(.98)"/></svg>
+  <span class="title">Tournaments</span><span class="desc">Opening Soon</span>
+  <svg aria-hidden="true" class="arr lock12" viewBox="0 0 24 26"><use href="#lock"/></svg></span></button>
 <button id="shop" class="mode">
   <span class="inside"><span class="shine"></span><svg aria-hidden="true" class="crest" viewBox="0 0 180 122">
 <path d="M47 58h86v43H47Z" fill="#47396d" stroke="url(#gold)" stroke-width="5"/>
@@ -1440,6 +1447,7 @@ function press() {
   return true;
 }
 function cancelShot() {
+  filmPad.hold=false;
   shotPointer=null; charging=false; ct=pw=0; pullStart=null; cancelPending=false;
 }
 function release() {
@@ -1519,7 +1527,7 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>{
   keys[e.key]=0;
-  if(e.code==="Space" && shotPointer===null && charging) {updateCharge();release();}
+  if(e.code==="Space" && !filmPad.hold && shotPointer===null && charging) {updateCharge();release();}
 });
 function resetControls(){
   cancelShot();
@@ -6422,8 +6430,9 @@ function filmControls(){
 }
 function lesson(i=0){
  const stages=[["Find the line","Drag sideways to turn. Try pointing straight at the first flag.","aim"],["Choose power","Hold the yellow button and release near 50%. Slide up to cancel. In Pull mode drag down instead.","50%"],["Read the map","Open the folded map or press M. Tap a target, change power and inspect the predicted bounce. Fine aim gives smaller adjustments.","map"]];
+ const tips=["Pair a controller over Bluetooth. Use the left stick to aim or hold L1 for fine aim. Triangle changes camera.","Hold × to charge and release to putt. Press ○ to cancel. Options opens the pause menu.","Square opens the map. Move with the D-pad, press × to select and ○ to go back. Move the right stick up or down to zoom on the course."];
  const [title,copy,type]=stages[i];
- panel(head12("Learn","to putt",'<button id="x">‹　Back</button>')+`<div class="vFrame vCompact"><span class="vChip">Lesson ${i+1} / 3</span><strong>${title}</strong><p>${copy}</p>
+ panel(head12("Learn","to putt",'<button id="x">‹　Back</button>')+`<div class="vFrame vCompact"><span class="vChip">Lesson ${i+1} / 3</span><strong>${title}</strong><p>${filmPad.index!=null?tips[i]:copy}</p>
  <div class="lesson" data-stage="${i}"><i></i></div><input aria-label="Practice ${type}" id="demo" type="range" min="0" max="100" value="0">
  <p id="demoText">Move to the gold center to continue</p><div class="vBar"><button id="practice12">Practice a hole</button><button id="learnNext" class="go" disabled>${i===2?"Play the first hole":"Next　›"}</button></div></div>`);
  $("practice12").onclick=()=>{$("panel").hidden=true;openPractice()};
@@ -6502,19 +6511,73 @@ function updatePrediction(){
  $("forecast").textContent=(q.lastHazard?"Reset":q.done?"In cup":remaining.toFixed(1)+" m direct")+" · Δ "+dh.toFixed(1)+"m"+(net.on?" · solo estimate":"");
 }
 function filmPad(dt){
- const pad=navigator.getGamepads?.()?.[0];if(!pad)return;
- if(padMenu11(pad))return;
- const down=i=>pad.buttons[i]?.pressed,prev=filmPad.last||[];
- if(down(9)&&!prev[9]){if($("panel").hidden)matchMenu();else $("resume")?.click()}
- if(state==="aim"&&$("panel").hidden){
-  const x=pad.axes[0]||0;if(Math.abs(x)>.16)aim+=x*1.08*dt*SET.sense*(SET.precision?.2:1);
-  if(down(0)&&!prev[0]){startAudio();press()}
-  if(down(1))cancelShot();
-  if(!down(0)&&prev[0]&&charging&&shotPointer===null){updateCharge();release()}
+ const pad=readController();
+ if(!pad)return;
+ const down=i=>!!pad.buttons[i]?.pressed,prev=filmPad.last||[],edge=i=>down(i)&&!prev[i];
+ const x=pad.axes[0]||0,y=pad.axes[1]||0;
+ // One step per stick deflection in menus. Recenter before the next step.
+ if(Math.max(Math.abs(x),Math.abs(y))<.35)filmPad.direction=0;
+ if(!filmPad.direction&&Math.max(Math.abs(x),Math.abs(y))>.65)
+  filmPad.direction=Math.abs(x)>Math.abs(y)?(x>0?15:14):(y>0?13:12);
+ const buttons=pad.buttons.map(b=>b.pressed);
+ if(filmPad.direction)buttons[filmPad.direction]=true;
+ filmPad.last=buttons;
+ const pressed=i=>buttons[i]&&!prev[i];
+ if(buttons.some((on,i)=>on&&!prev[i]))document.documentElement.classList.add("padFocus");
+ if(padMenu11(pressed))return;
+ if(edge(9)){matchMenu();return}
+ if(state!=="aim"||!$("panel").hidden||intro>0)return;
+ if(edge(2)&&!charging){openPlan();return}
+ if(edge(3))$("cam").click();
+ const fine=down(4)||SET.precision;
+ const trim=Number(down(15))-Number(down(14));
+ const turn=trim?trim*.12:Math.abs(x)>.16?x*(fine?.2:1):0;
+ aim+=turn*1.08*dt*SET.sense;
+ const zoomAxis=pad.axes[3]||0;
+ if(Math.abs(zoomAxis)>.2)setZoom(zoom+zoomAxis*dt*1.8);
+ if(down(1)){cancelPadCharge();return}
+ if(edge(0)&&!charging){
+  startAudio();
+  if(press())filmPad.hold=true;
  }
- filmPad.last=pad.buttons.map(b=>b.pressed)
+ if(!down(0)&&prev[0]&&filmPad.hold&&charging&&shotPointer===null){
+  filmPad.hold=false;updateCharge();release();
+ }
 }
-addEventListener("gamepaddisconnected",resetControls);
+function cancelPadCharge(){
+ if(filmPad.hold)cancelShot();
+ filmPad.hold=false;
+}
+function forgetController(){
+ cancelPadCharge();
+ filmPad.index=null;filmPad.last=[];filmPad.direction=0;
+ document.documentElement.classList.remove("padFocus");
+}
+function readController(){
+ if(document.hidden||filmPad.blurred)return null;
+ let pads;
+ try{pads=navigator.getGamepads?.()}catch{
+  // Some cross-origin frames deny gamepad access. Keep touch and rendering live.
+  if(filmPad.index!=null)forgetController();
+  return null;
+ }
+ const valid=p=>p&&p.connected!==false&&p.buttons&&p.axes;
+ let p=pads?.[filmPad.index];
+ if(!valid(p)){
+  if(filmPad.index!=null)forgetController();
+  p=Array.from(pads||[]).find(valid);
+  if(!p)return null;
+  filmPad.index=p.index??0;
+  // The wake-up press should never open a dialog or fire a shot.
+  filmPad.last=p.buttons.map(b=>b.pressed);
+ }
+ return p;
+}
+addEventListener("gamepaddisconnected",e=>{if(e.gamepad.index===filmPad.index)forgetController()});
+addEventListener("blur",()=>{filmPad.blurred=true;forgetController()});
+addEventListener("focus",()=>{filmPad.blurred=false});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)forgetController()});
+addEventListener("pointerdown",()=>document.documentElement.classList.remove("padFocus"),true);
 
 </script>
 <script data-source="34-world">
@@ -6781,12 +6844,12 @@ mixAudio=function(){
 
 </script>
 <script data-source="37-placeholders">
-// Career tour selector and locked tour notices.
+// Tournament notice and career tour selector.
 function openingSoon12(button){
  const name=button.dataset.locked;
  const onTour=!$("careerTours").hidden;
  if(onTour)$("careerTours").inert=true;
- panel('<div class="vFrame vCompact vSoon">'+badge12("lock")+'<strong>'+esc(name)+'</strong><h2 class="vRibbon">'+esc(button.dataset.require)+'</h2><button class="go" id="x">Back</button></div>',()=>{
+ panel('<div class="vFrame vCompact vSoon">'+badge12("lock")+'<strong>'+esc(name)+'</strong><h2 class="vRibbon">'+(onTour?esc(button.dataset.require):"Opening Soon")+'</h2><button class="go" id="x">Back</button></div>',()=>{
    if(onTour)$("careerTours").inert=false;
    button.focus({preventScroll:true});
  });
@@ -6985,22 +7048,30 @@ v10Frame=function(dt){
  frame11(dt);wheel11.hidden=!SET.wheel||state!=="aim"||!$("panel").hidden;
  if(!wheel11.hidden&&+wheel11.value)aim+=Math.sign(+wheel11.value)*(wheel11.value/100)**2*dt*.72*SET.sense
 };
-function padMenu11(pad){
- if(document.querySelector("dialog[open]"))return true;
- const area=journey12.visible?$("up-rookie"):!$("panel").hidden?$("pc"):!box.hidden?box:state==="menu"?$("setup"):playback?document.body:null;
+function padMenu11(edge){
+ const dialog=$("privacy23").open?$("privacy23"):$("account23").open?$("account23"):$("welcome24").open?$("welcome24"):document.querySelector("dialog[open]");
+ const area=dialog||(journey12.visible?$("up-rookie"):!$("panel").hidden?$("pc"):!box.hidden?box:state==="menu"?$("setup"):playback?document.body:null);
  if(!area)return false;
- if(playback&&pad.buttons[1]?.pressed&&!filmPad.last?.[1]){stopFilm();filmPad.last=pad.buttons.map(b=>b.pressed);return true}
- const down=i=>pad.buttons[i]?.pressed,prev=filmPad.last||[],edge=i=>down(i)&&!prev[i];
- filmPad.last=pad.buttons.map(b=>b.pressed);
+ if(![0,1,9,12,13,14,15].some(edge))return true;
+ if(dialog){
+  if(edge(1)||edge(9)){
+   if(dialog.id==="privacy23")dialog.querySelector("button").click();
+   if(dialog.id==="account23")$("close23").click();
+   return true;
+  }
+ }else{
+ if(playback&&edge(1)){stopFilm();return true}
  if(journey12.visible){journey12.pad(edge);return true}
  if(window.shop12?.active){shop12.pad(edge);return true}
  if(area===$("setup")&&!$("careerTours").hidden){tours12.pad(edge);return true}
- const list=[...area.querySelectorAll("button,summary,input,select")].filter(b=>!b.disabled&&b.getClientRects().length);
+ }
+ // Phone text fields use the on-screen keyboard. Avoid focusing them while scrolling.
+ const list=[...area.querySelectorAll('button,summary,input[type="checkbox"],input[type="range"],select')].filter(b=>!b.disabled&&!b.closest("[inert]")&&b.getClientRects().length);
  if(!list.length)return true;
  const at=list.indexOf(document.activeElement),b=list[Math.max(0,at)],dx=+edge(15)-edge(14),dy=+edge(13)-edge(12);
  if(dx&&(b.tagName==="SELECT"||b.type==="range")){
   if(b.tagName==="SELECT")b.selectedIndex=(b.selectedIndex+dx+b.length)%b.length;
-  else dx>0?b.stepUp():b.stepDown();
+  else dx>0?b.stepUp(b.id==="demo"?5:1):b.stepDown(b.id==="demo"?5:1);
   for(const type of ["input","change"])b.dispatchEvent(new Event(type,{bubbles:true}))
  }else if(dx||dy||at===-1)list[at<0?0:(at+(dy||dx)+list.length)%list.length].focus();
  if(edge(0))b.click();
@@ -8069,7 +8140,9 @@ const account23=(()=>{
  }
  const gate=$("welcome24"),enter=$("enter24"),other=$("other24"),guest=$("guest24"),help=$("help24"),note=$("welcomeCopy24");
  let pendingMember=null,offline=false,resolveChoice=null;
- const session=hosted?request("session",{guest:leagueKey()}).catch(()=>null):Promise.resolve({id:null});
+ const params26=new URLSearchParams(location.search);
+ const itch26=window.self!==window.top&&params26.get("itch")==="1";
+ const session=hosted&&!itch26?request("session",{guest:leagueKey()}).catch(()=>null):Promise.resolve({id:null});
  function prepareChoice(m){
   offline=!m&&hosted;mailAvailable=!!m?.mailAvailable;
   pendingMember=m?.id?m:null;
@@ -8082,6 +8155,7 @@ const account23=(()=>{
   other.textContent=m?.id?"Switch account":"Create account";
   enter.hidden=!hosted;other.hidden=!hosted||offline;help.hidden=!hosted||offline||!!m?.id;
   guest.classList.toggle("gold24",!hosted);
+  if(itch26)note.textContent="Play here as a guest. Accounts open in a new tab. Guest saves stay here.";
  }
  async function restore(){prepareChoice(await session)}
  function proceed(){
@@ -8096,18 +8170,16 @@ const account23=(()=>{
    const art=$("loading10").querySelector("picture");
    gate.prepend(art);gate.showModal();
    (enter.hidden?guest:enter).focus({preventScroll:true});
-   let last=[];
+   if(itch26)window.parent.postMessage("putt-ready-26","*");
+   const start=params26.get("account");
+   if(!itch26&&hosted&&["login","signup","reset"].includes(start)){
+     history.replaceState(null,"",location.pathname+location.hash);
+     if(!pendingMember&&!offline)open(start);
+   }
    function poll(){
     if(!gate.open)return;
-    requestAnimationFrame(poll);
-    if(dialog.open||$("privacy23").open||!navigator.getGamepads)return;
-    const p=Array.from(navigator.getGamepads()).find(Boolean);if(!p)return;
-    const keys=p.buttons.map(b=>b.pressed),edge=i=>keys[i]&&!last[i];
-    const buttons=[...gate.querySelectorAll("button")].filter(b=>!b.hidden&&!b.disabled);
-    const i=buttons.indexOf(document.activeElement),dir=+edge(13)-edge(12)||+edge(15)-edge(14);
-    if(buttons.length&&(dir||i<0))buttons[i<0?0:(i+dir+buttons.length)%buttons.length].focus();
-    if(edge(0)&&i>=0)buttons[i].click();
-    last=keys;
+    filmPad(0);
+    if(gate.open)requestAnimationFrame(poll);
    }
    requestAnimationFrame(poll);
   })
@@ -8213,6 +8285,13 @@ const account23=(()=>{
   catch{code.focus();code.select();code.setSelectionRange(0,code.value.length);status.textContent="Code selected. Use Copy or write it down."}
  };
  function open(next){
+  if(itch26){
+   const action=next==="signup"||next==="reset"?next:"login";
+   window.open("/?account="+action,"_blank","noopener,noreferrer");
+   if(gate.open)note.textContent="Use the new tab for accounts. If blocked, use the game link on itch.io."; 
+   else toast("Use the new tab for accounts. Guest saves stay here.",3500);
+   return;
+  }
   if(dialog.open)return;
   form.reset();screen(member23?"account":typeof next==="string"?next:"login");dialog.showModal();
   if(!member23)$("name23").focus();

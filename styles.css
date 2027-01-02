@@ -582,7 +582,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 #hub .mode:nth-child(1){--tone:#1b997f;--base:#092b36;--light:#64ffe6;--pos:54%}
 #hub .mode:nth-child(2){--tone:#196ebd;--base:#0d214d;--light:#80daff;--pos:56%}
 #hub .mode:nth-child(3){--tone:#963b52;--base:#3b1531;--light:#ffb881;--pos:55%}
-#hub #shop{--tone:#7944ab;--base:#2d164e;--light:#e9a1ff;--pos:55%}
+#hub .mode:nth-child(4){--tone:#7944ab;--base:#2d164e;--light:#e9a1ff;--pos:55%}
 #hub .inside{position:relative;height:100%;width:100%;overflow:hidden;border-radius:inherit;container-type:size;background:var(--base);display:flex;flex-direction:column;align-items:center;isolation:isolate}
 #hub .shine{position:absolute;inset:0 0 auto;height:25%;background:linear-gradient(180deg,var(--base) 16%,transparent);z-index:-1}
 #hub .crest{height:28%;width:61%;transform:skewX(2.6deg);filter:drop-shadow(0 1cqh .4cqh #0b0416b5) drop-shadow(0 .5cqh 2cqh #0f092990);position:absolute;bottom:24.8%}
@@ -658,7 +658,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visi
 #hub .mode{border-radius:7px}
 }
 
-#hub .modes{grid-template-rows:repeat(3,minmax(0,1fr))}
+#hub .modes{grid-template-rows:repeat(4,minmax(0,1fr))}
 #hub .mode{display:block}
 #hub .tools button{font:inherit}
 #hub .mode:active,#hub .tools button:active{filter:brightness(1.2)}
@@ -1414,7 +1414,7 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
 #account23 #extra23{margin-top:9px;color:#c9c9e6;font:650 14px system-ui}
 @media(max-height:700px){#form23{padding:14px 20px 6px}#account23 .emblem23{display:none}#account23 h2{font-size:26px;margin:2px 0 10px}#account23 p{margin:9px 0}#account23 label{margin:7px 0}}
 
-#hub .modes{grid-template-rows:repeat(3,minmax(0,1fr))}
+
 #hub .tools button{min-width:0;padding-inline:.18em;white-space:nowrap}
 #hub .tools{gap:min(1.6cqh,2.6cqw)}
 
@@ -1471,3 +1471,6 @@ body:has(#panel:not([hidden])) #setup:not([hidden]):not([inert]) ~ #panel:not(:h
  #welcome24 .gold24{grid-column:1/-1}
  #welcome24 p:has(+.actions24 #other24[hidden]){display:block}
 }
+
+/* Programmatic gamepad focus also needs to be visible after a touch. */
+.padFocus :is(button,summary,select,input):focus{outline:3px solid #86ffef!important;outline-offset:-3px!important}
