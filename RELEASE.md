@@ -1,19 +1,35 @@
-# Underground Putt V23.1 • Release notes
+# Underground Putt V23.3 • Release notes
 
 **Hold the App Store submission.** This is a complete game source ZIP with the web game, Node service, regression tests and an unsigned iPhone project. The public publisher, support address and HTTPS game origin are configured. The App Store upload still needs an Apple Bundle ID, device testing, signing and validation. No service was provisioned, no live player data was touched and no build was submitted.
+
+## V23.3 gameplay fixes
+
+Spinning obstacles remain opaque. A blade can deflect a ball already touching it at release or strike a resting ball when it reaches it. You can play again as soon as the ball stops. An automatic impact adds no stroke. The camera moves closer and higher when an obstacle is behind the ball. The finish decorations sit beyond the back rail and move out of view when the camera is behind them.
+
+The playing ball is 12.5% smaller in diameter, approximately 27.87 cm. The cup size and shot power are unchanged. The game, shot preview and multiplayer service use the same radius. Older Career shot records are verified using their original physics. Existing progress carries over. Replay ghosts use a separate slot so older trajectories do not appear in the new game.
+
+Publish the game and server together. Restart all older clients before playing multiplayer. Test putting from behind the cup and timing the arms on Crystal Hollow and Furnace Spin.
+
+## Welcome screen and account recovery
+
+Players choose Log in, Create account or Play as guest before reaching the main menu. Returning players with a session can continue as their golfer or switch. Choosing guest keeps progress separate. Log out first on shared devices.
+
+Passwords now accept 8–128 characters. Save the single-use code at signup or when logging in to an existing account without a code. An already signed-in player can get a code in Account with the current password. Forgot password? works with that saved code immediately. Optional email recovery requires a configured sender and a previously verified address. See RECOVERY.md. Accounts already locked out without recovery proof cannot be reset by username alone.
+
+Deploy the client and Node service together. Keep the same Turso database. Back up before deployment and record the current commit for rollback. Check the revised privacy disclosures against your actual configuration.
 
 ## App Store kit
 
 Open START-HERE.html for the updated walkthrough. It includes the optional Windows cloud build route. Follow steps 1–3 for GitHub and Render. The web game needs no additional setup command. Step 5 is for the Apple Bundle ID and build number. Store-listing.txt includes proposed English metadata and review notes.
 
-This kit adds /support.html, a shared Xcode scheme, a preliminary Product Interaction disclosure for saved progress, public configuration checks, a server verification command and an optional cloud build template. It omits the redundant browser fullscreen control from the iPhone resources. Gameplay is unchanged. The template is inactive until explicitly generated and used on a configured third-party service. It has not been tested on a macOS runner. Review its upload settings before running.
+This kit adds /support.html, a shared Xcode scheme, a preliminary Product Interaction disclosure for saved progress, public configuration checks, a server verification command and an optional cloud build template. It omits the redundant browser fullscreen control from the iPhone resources. The template is inactive until explicitly generated and used on a configured third-party service. It has not been tested on a macOS runner. Review its upload settings before running.
 
 ## Before release
 
 1. **Back up the existing database before any push that could deploy automatically.** Keep the same production domain and database where possible. Back up any local pending-result database too. Wait for pending saves to drain. If switching from SQLite, use the README procedure against a clean staging database. Verify sign-in, Career, credits, spending, ownership and equipped balls against the backup. Sessions are deliberately excluded from import. Avoid overlapping writes during cutover.
 2. **Check release.json.** The service is https://underground-putts.onrender.com, the publisher is Underground Putt and the email is undergroundputthelp@gmail.com. Verify inbox access. Never put tokens or passwords in that file. Review policy.cjs against your real hosting, support process, log and backup retention, deletion and data use. Rebuild with `npm run build`. Verify the public /privacy.html page and the in-game Privacy screen when logged out. Use the policy URL and a working support URL in App Store Connect.
 3. **Stage the entire service.** The included tools/render.example.yaml would use a paid Starter service and a 1 GB disk. Review pricing before applying it. Use one always-on instance with HTTPS and secure WebSockets. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN privately on the server. Mount persistent storage for PUTT_OUTBOX. Test first with a separate Turso database. Run `node turso.cjs check` there. Verify /health and /health/storage, expecting turso, connected true and zero pending saves. Exercise registration, login, sync, prizes, purchases, deletion, a database outage and restart. Confirm a queued result settles exactly once and deleted data stays deleted. Keep rollback backups. Live games are in memory and end at server restart. Simultaneous disk and database failure can lose unconfirmed results.
-4. **Build the iPhone app on a Mac.** Use Node 26.15.1, run `npm test` and then `npm run ios` from the extracted root. This generates ios/Game.html, Notices.txt and Origin.txt. Origin.txt already points to https://underground-putts.onrender.com. Open ios/UndergroundPutt.xcodeproj. Set your Apple team, replace com.example.undergroundputt with your registered bundle ID and set the correct version and unique build number. The supplied target is iPhone only, iOS 16+, version 23.1 build 1. It uses the existing icon resized to 1024 pixels. Check the launch screen, icon, generated plist, privacy manifest and signing. Use a currently accepted Xcode and iOS SDK. Archive, validate and upload to TestFlight. Regenerate the bundled resources whenever client code or release settings change.
+4. **Build the iPhone app on a Mac.** Use Node 26.15.1, run `npm test` and then `npm run ios` from the extracted root. This generates ios/Game.html, Notices.txt and Origin.txt. Origin.txt already points to https://underground-putts.onrender.com. Open ios/UndergroundPutt.xcodeproj. Set your Apple team, replace com.example.undergroundputt with your registered bundle ID and set the correct version and unique build number. The supplied target is iPhone only, iOS 16+, version 23.3 build 1. It uses the existing icon resized to 1024 pixels. Check the launch screen, icon, generated plist, privacy manifest and signing. Use a currently accepted Xcode and iOS SDK. Archive, validate and upload to TestFlight. Regenerate the bundled resources whenever client code or release settings change.
 5. **Test a signed build on real iPhones.** Cover first launch, a complete round, small and notched screens in both orientations, left and right controls, Hold, Pull, aim wheel and a controller. Check audio, motion, heat and frame rate. Test airplane mode, a slow server, cookies through force quit and relaunch, logout, failed and successful deletion, switching accounts, guest backup and restore. Test invitations, two phones in one game, backgrounding, reconnect and Cup rematch. Verify same-origin account calls and WebSockets from WKWebView. Browser tests cannot prove that the native client works.
 6. **Complete App Store Connect.** Review the privacy answers and manifest against actual data collection, including linked identifiers and gameplay, and confirm age rating, support, screenshots, rights, export compliance and any moderation obligations. Provide review instructions and working access to account-only areas. Confirm Apple's minimum functionality and other review requirements. Allow time for review.
 
@@ -55,7 +71,7 @@ All 34 findings are tracked below. Items requiring service or Apple verification
 | P3 | Use elapsed time for controller aim. Simulated 30, 60 and 120 frames per second. |
 | P4 | Made the existing wrecking-ball collision radius visible at turf level. Checked all four bases. Physics and stored shot rules stay unchanged. |
 | P5 | Busy checkpoint verification retries with backoff. Tested server busy response, client retry and confirmation. |
-| P6 | Signup warns that passwords cannot be recovered. Verified the warning. Password reset remains unavailable. |
+| P6 | Added one-time recovery codes and optional verified email. Tested limits, expiration, replay rejection, simultaneous reset attempts, session revocation and score preservation with local fixtures. |
 | P7 | Corrected the README to cover all 13 paid ball cosmetics and both earned-coin prices. Checked shop documentation and purchase logic. |
 | P8 | Replaced the upload-only test with gameplay, account, database, multiplayer, packaging and recovery checks. |
 | P9 | Trigger the existing ace cue once for the local online golfer. Tested the event and reconnect with simulated audio. Listen on a phone before release. |
@@ -65,8 +81,9 @@ All 34 findings are tracked below. Items requiring service or Apple verification
 Run from the extracted root. The Node tests use built-in modules and the bundled game files.
 
 - `npm test` checks the core suite, including a simulated 12-player room and rejection of a 13th participant. Database tests use local SQLite and a simulated Turso transport. No production credentials are needed.
+- `node test/rotors.cjs` checks the moving arms, rounded tips, hubs, initial contact and resting balls.
 - `node test/courses.cjs` runs 945 paired shots across all 45 holes and one short putt per hole. It can take several minutes.
 - `node test/loopback.cjs` uses local port 18651 for two real WebSocket clients, settled shots, host transfer and reconnect. It uses an in-memory database.
 
-Additional browser checks used isolated Edge profiles, a mobile viewport and local test accounts. The packaged page was served locally for those checks. The browser harness paused continuous animation for deterministic UI checks. These checks do not measure device performance or cover every possible play sequence. Production availability, live Turso behavior, native compilation and App Review remain unverified.
+Additional browser checks used isolated Edge profiles, a mobile viewport and local test accounts. The packaged page was served locally for those checks. The browser harness paused continuous animation for deterministic UI checks. These checks do not measure device performance or cover every possible play sequence. Email tests used simulated delivery. Real delivery, production availability, live Turso behavior, native compilation and App Review remain unverified.
 

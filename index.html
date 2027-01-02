@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Underground Putt · V23.1 · Career Tours</title>
+    <title>Underground Putt · V23.3 · Career Tours</title>
     <meta name="theme-color" content="#0b2c3b"/>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link
@@ -11,7 +11,7 @@
     />
     <link rel="preload" as="image" href="cave960.webp" media="(width <= 960px)" fetchpriority="high" />
     <link rel="preload" as="image" href="cave1672.webp" media="(width > 960px)" fetchpriority="high" />
-    <meta name="putt-build" content="74e8535423f835ac454e">
+    <meta name="putt-build" content="111b6e24aba61283c72b">
     <link rel="preload" as="font" type="font/woff2" href="font-menu.woff2" crossorigin>
     <script defer src="updates.js"></script>
     <link rel="stylesheet" href="styles.css" />
@@ -291,7 +291,7 @@ async function hash(s) {
     return "" + h;
   }
 }
-const BALL = 0.0637 * 2.5; // V19 radius in metres
+const BALL = 0.0637 * 2.5 * .875; // 12.5% smaller than V19, radius in metres
 
 </script>
 
@@ -530,6 +530,7 @@ function flightRoute(h){
 }
 
 const fixes21=true;
+const solidRotors=true;
 const DEFAULT_LIMIT = 8;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
@@ -1264,7 +1265,7 @@ function load() {
   build(hole);
   P.forEach((p) => {
     p.x=hole.tee.x;p.z=hole.tee.z;p.y=0;p.spin=p.brake=0;
-    p.g.userData.last=null; p.cup=p.air=p.jumped=false; p.guard21=p.still=p.rest=p.time=0;
+    p.g.userData.last=null; p.sweepAt=Infinity; p.cup=p.air=p.jumped=false; p.guard21=p.still=p.rest=p.time=0;
     p.banks=p.th = p.st = p.h = 0;
     p.done = false; p.outcome=null; p.lastHazard=null; p.out=0;
     scene.add(p.g);
@@ -1450,7 +1451,7 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
-  p.skip=false;p.jumped=false;p.guard21=0;
+  p.skip=false;p.jumped=false;p.guard21=0;p.sweepAt=Infinity;
   if(powerSkipV4 && pw>.5){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
@@ -1607,6 +1608,64 @@ function featureContact(p,o,dt){
     p.soundAt=p.time+.08;
   }
 }
+// The broad face, rounded tip and fixed hub all use the same angle as the art.
+// Resolution is independent of the release guard used for carts and gates.
+function rotorWidth(o){return o.giant?.94:.90}
+function rotorHub(o){return o.giant?2.64:2.68}
+function solidRotor(p,o){
+  const dx=p.x-o.x,dz=p.z-o.z,r= Math.hypot(dx,dz),half=rotorWidth(o);
+  if(r>o.spoke+half+BALL)return;
+  const hub=rotorHub(o)+BALL;
+  if(r<hub && p.y<(o.giant?3.68:2.68)){
+    const nx=r?dx/r:0,nz=r?dz/r:1;
+    p.x=o.x+nx*hub;p.z=o.z+nz*hub;
+    const v=vx*nx+vz*nz;
+    if(v<0){vx-=1.66*v*nx;vz-=1.66*v*nz}
+  }
+  const a=rotorAngle(o,obsNow),ux=Math.cos(a),uz=Math.sin(a);
+  const along=Math.min(o.spoke,Math.max(0,(p.x-o.x)*ux+(p.z-o.z)*uz));
+  if(p.y>=(along>o.spoke-.65?(o.giant?2.04:1.91):(o.giant?1.87:1.78)))return;
+  const ex=p.x-o.x-along*ux,ez=p.z-o.z-along*uz,d=Math.hypot(ex,ez);
+  const reach=half+BALL;
+  if(d>=reach)return;
+  const rate=o.rate??FURNACE.rate;
+  const nx=d>1e-9?ex/d:-uz*Math.sign(rate),nz=d>1e-9?ez/d:ux*Math.sign(rate);
+  p.x+=nx*(reach-d+.00001);p.z+=nz*(reach-d+.00001);
+  const approach=(vx+uz*along*rate)*nx+(vz-ux*along*rate)*nz;
+  if(approach<0){
+    vx-=1.52*approach*nx;vz-=1.52*approach*nz;
+    const v=Math.hypot(vx,vz);
+    if(v>11.5){vx*=11.5/v;vz*=11.5/v}
+  }
+  if(r>o.spoke-.5)rail(p);
+}
+// At rest, players can putt again until a blade actually reaches the ball.
+// Compute the next contact from angular distance, including the round tip.
+// This time is also used when the server replays a Career shot.
+function nextSweep(p){
+  let next=Infinity;
+  for(const o of hole.obs){
+    if(o.k!=="R"||!o.spoke)continue;
+    const x=p.x-o.x,z=p.z-o.z,r=Math.hypot(x,z),w=rotorWidth(o)+BALL;
+    if(r>=o.spoke+w||r<=w)continue;
+    const rate=o.rate??FURNACE.rate;
+    const edge=r*r<=o.spoke*o.spoke+w*w?Math.asin(w/r):
+      Math.acos(Math.min(1,(r*r+o.spoke*o.spoke-w*w)/(2*r*o.spoke)));
+    const phase=(Math.atan2(z,x)-rotorAngle(o,obsNow))*Math.sign(rate);
+    const delta=Math.atan2(Math.sin(phase),Math.cos(phase));
+    const wait=delta < -edge?delta+2*Math.PI-edge:Math.max(0,delta-edge);
+    next=Math.min(next,obsNow+wait/Math.abs(rate));
+  }
+  return next;
+}
+function wakeBall(p){
+  obsNow=p.sweepAt;p.sweepAt=Infinity;
+  shot={x:p.x,z:p.z};
+  p.time=p.rest=p.still=p.soundAt=p.spin=p.brake=0;
+  p.cup=p.air=p.skip=p.jumped=false;p.guard21=0;
+  vx=vy=vz=0;
+}
+
 function obstacles(p,dt){
   // Ignore only a moving contact already present at release. Rebuild the
   // mask each substep so the first separation restores normal impacts.
@@ -1616,6 +1675,7 @@ function obstacles(p,dt){
   for(const o of hole.obs){
     const bit=1<<index++, guarded=fresh||(prior&bit);
     if(o.k==="spring"||o.k==="ramp"||o.k==="rift"){featureContact(p,o,dt);continue;}
+    if(solidRotors&&o.k==="R"&&o.spoke){solidRotor(p,o);continue}
     if(o.giant&&p.y>=(o.k==="m"?.68*o.size:o.pendulum?5.3:o.k==="b"?.31*o.size:o.spoke?FURNACE.height:.15))continue;
     if(!o.giant&&o.k!=="m" && p.y>=(o.spoke?FURNACE.height:.15)) continue;
     const at=o.k==="b"||o.k==="m"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
@@ -1714,6 +1774,7 @@ function settle() {
     p.done=true; p.outcome="limit";
     toast("Stroke limit · scored "+(strokeLimit+1));
   }
+  p.sweepAt=solidRotors&&!p.done?nextSweep(p):Infinity;
   nextTurn();
 }
 // Solve sphere vs. the inner rail segments, including their rounded ends.
@@ -1856,7 +1917,7 @@ function physics(dt) {
   p.time=(p.time||0)+dt;
   if(p.out) return flyOut(p,dt);
   if(!p.cup && p.time>20 && !p.air) return settle();
-  if(!p.cup && (p.y||0)<(hole.arena?5.5:hole.furnace?FURNACE.height:.55) && obstacles(p,dt)) return;
+  if(!p.cup && (p.y||0)<(hole.arena?5.5:hole.furnace?(solidRotors?2.8:FURNACE.height):.55) && obstacles(p,dt)) return;
   if(p.air || p.cup) {
     if(p.skip && (p.y>.115 || p.cup))p.skip=false;
     if(!p.cup && p.y>.05) {
@@ -1983,7 +2044,16 @@ function startGameLoop(){
 function tick(dt) {
   const p = P[turn];
   if (!p || state == "menu") return;
-  if(!net.on && state!=="roll") obsNow+=dt;
+  if(!net.on && state!=="roll"){
+    if(state==="aim"&&!p.done&&p.sweepAt<=obsNow+dt){
+      // Resume the same stroke at the exact impact time, independent of FPS.
+      const remaining=obsNow+dt-p.sweepAt;
+      cancelShot();wakeBall(p);captureFrame(p);
+      state="roll";simLeft=remaining-dt;
+      if($("planner"))$("panel").hidden=true;
+      hud();
+    }else obsNow+=dt;
+  }
   if (state == "aim" || state == "roll") {
     p.th += dt;
   }
@@ -2586,7 +2656,8 @@ function build(h) {
   disposeTree(world);world=new THREE.Group();
   focus=orbit=0;resetControls();
   scene.add(world);felt(h);
-  const rand=rng(7071+H*71+COURSE*211), cave=batch(), trim=batch(), lights=[];
+  const rand=rng(7071+H*71+COURSE*211), trim=batch();
+  let cave=batch(),lights=[];
   const cube=new THREE.BoxGeometry(), rock=new THREE.DodecahedronGeometry(1,0),spike=new THREE.ConeGeometry(1,1,6);
   const box=(x,y,z,w,t,d,color,ry=0,rz=0,lit=true)=>cave.solid(cube,x,y,z,0,ry,rz,w,t,d,color,lit);
   function stone(x,y,z,w,t,d,color){
@@ -2878,10 +2949,17 @@ function build(h) {
       }
     }
   }
-  // A tunnel behind the flag provides a clear dark silhouette.
+  // The finish decoration used to extend into the putting area. Place
+  // the whole set beyond the back rail, including its lights and sign.
+  const scenery=cave,sceneLights=lights,finish=new THREE.Group();
+  cave=batch();lights=[];world.add(finish);
   const end={x:h.cup.x,z:h.cup.z,a:h.way.at(-1).a};
+  const ax=Math.sin(end.a),az=-Math.cos(end.a);
+  const setback=guideRay(h.cup,end.a,6)[3]+BALL+.65;
+  end.x+=ax*setback;end.z+=az*setback;
+  world.userData.finish={finish,ax,az,setback};
   if(h.clash&&H===8){
-    const z=h.cup.z-1.36;
+    const z=end.z-1.36;
     box(0,1.38,z,2.5,.24,.28,0xffb838,0,0,false);
     for(let k=-2;k<=2;k++){
       const height=1.02-.19*Math.abs(k);
@@ -2889,7 +2967,7 @@ function build(h) {
       box(k*.54+k*.07,1.5+height,z,.22,.22,.27,0xff62ed,0,.78,false);
     }
     if(!h.arena)for(const side of [-1,1])for(let j=0;j<4;j++)cluster(side*4.52,.03,-6-j*2.57,1.3,j%2);
-  }else landmark(end,at,cave,cube,lights);
+  }else landmark(end,at,cave,cube,lights,finish);
   const arch=(u,y,f,w,t,d,color,rz=0)=>{const [x,z]=at(end,u,f);box(x,y,z,w,t,d,color,-end.a,rz);};
   arch(0,1.54,2.35,4.4,4.25,.35,0x0e102d);
   for(let i=0;i<9;i++){const a=i*Math.PI/8;arch(2*Math.cos(a),1.22+2*Math.sin(a),1.95,.78,.51,.68,i%2?0x615678:0x76648a,a-Math.PI/2);}
@@ -2898,6 +2976,9 @@ function build(h) {
     let [x,z]=at(end,1.52*sign,.85);cluster(x,-.34,z,1.53,sign===1);
     [x,z]=at(end,1.89*sign,1.4);lantern(x,1.63,z);
   }
+  cave.mesh(finish);
+  const finishLights=lights;
+  cave=scenery;lights=sceneLights;
   // Gold-trimmed wooden cushions, built as continuous mitred strips so
   // neighbouring segments never overlap (overlaps shimmer while moving).
   const R=h.rails;
@@ -2958,7 +3039,7 @@ function build(h) {
     ctx.scale(1,3.7);ctx.font="900 48px Arial";ctx.fillText(h.name.toUpperCase(),256,71,459);
   });
   const board=new THREE.Mesh(new THREE.PlaneGeometry(3.94,.69),new THREE.MeshBasicMaterial({map:sign}));
-  {const [x,z]=at(end,0,1.2);board.position.set(x,3.36,z);board.rotation.y=-end.a;}world.add(board);
+  {const [x,z]=at(end,0,1.2);board.position.set(x,3.36,z);board.rotation.y=-end.a;}finish.add(board);
   const glow=paint("halo",64,(ctx)=>{
     const g=ctx.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,"#ffffffad");g.addColorStop(.32,"#ffffff51");g.addColorStop(1,"#ffffff00");
@@ -2972,6 +3053,7 @@ function build(h) {
     world.add(points);return points;
   }
   halos=motes(lights,2.74,glow,.76);
+  finish.add(motes(finishLights,2.74,glow,.76));
   sparks=motes(Array.from({length:94},()=>[(rand()-.5)*8,rand()*4+.26,3-rand()*17,COURSE===3?0xff7e2c:COURSE===1?0xffda83:rand()>.5?0xffdb7c:0x66dfff]),.072,glow,.88);
   const pennant=paint("pin",128,(ctx,s)=>{
     for(let i=0;i<6;i++)for(let j=0;j<4;j++){
@@ -2983,22 +3065,16 @@ function build(h) {
   flag=add(new THREE.PlaneGeometry(.67,.44,12,1).translate(.335,0,0),new THREE.MeshBasicMaterial({map:pennant,side:THREE.DoubleSide}),h.cup.x,1.52,h.cup.z);
 }
 function animateCavern(){
+  if(world.userData.finish){
+    const {finish,ax,az,setback}=world.userData.finish;
+    const eye=camera.position;
+    const rear=(eye.x-hole.cup.x)*ax+(eye.z-hole.cup.z)*az;
+    finish.visible=rear<setback-.3;
+  }
   if(hole?.arena)grandMove(hole);
   const rotor=world.userData.rotor;
   if(rotor){
     rotor.assembly.rotation.y=-rotorAngle(hole.obs[0],obsNow);
-    const p=P[turn];
-    // A stationary ball waits for its player. Fade an overlapping beam so
-    // the ball and aim guide are always visible while lining up a shot.
-    if(p)rotor.beams.forEach((m,j)=>{
-      const a=rotorAngle(hole.obs[j],obsNow),x=p.x,z=p.z+FURNACE.center;
-      const d=x*Math.cos(a)+z*Math.sin(a);
-      const cover=d>0&&d<FURNACE.arm+1.25&&Math.abs(x*Math.sin(a)-z*Math.cos(a))<1.25;
-      if(m.material.transparent!==cover){
-        m.material.transparent=cover;m.material.opacity=cover?.28:1;
-        m.material.depthWrite=!cover;m.material.needsUpdate=true;
-      }
-    });
   }
   if(!SET.calm)for(const item of spinning)item.group.rotation[item.axis]=clock*item.speed;
   for(const {o,group,wheels} of carts){
@@ -3314,7 +3390,7 @@ function showPowerBar(p){
   }
   if(!powerBar.visible) return 0;
   const dx=Math.sin(aim), dz=-Math.cos(aim);
-  // Move the unchanged arrow past the silhouette of the larger ball.
+  // Keep the arrow beyond the ball silhouette.
   // Lower camera angles need more clearance on short putts.
   const eye=camera.position,back=Math.max(0,(p.x-eye.x)*dx+(p.z-eye.z)*dz);
   const slope=back/Math.max(.1,eye.y-H0(p.x,p.z)-BALL);
@@ -3444,6 +3520,47 @@ function followBall(p,dt){
  followAim(p,dt);
  if(fly)flyOver(p,dt);
 }
+// Cast the camera boom from the ball, using this frame's obstacle positions.
+// Keep the camera on the player's side of solid scenery. Retract promptly
+// but use the normal camera easing when space opens again.
+function clearBoom(p,sx,sz,limit){
+  let back=limit;
+  const dx=-sx,dz=-sz;
+  function disc(x,z,r){
+    const X=x-p.x,Z=z-p.z,t=X*dx+Z*dz,across=X*dz-Z*dx;
+    if(t<=0||t>=back+r||Math.abs(across)>=r)return;
+    back=Math.min(back,Math.max(.045,t-Math.sqrt(r*r-across*across)));
+  }
+  function box(x,z,ux,uz,w,d){
+    const X=p.x-x,Z=p.z-z,u=X*ux+Z*uz,v=Z*ux-X*uz;
+    const a=dx*ux+dz*uz,b=dz*ux-dx*uz;
+    let near=0,far=back;
+    if(Math.abs(a)<1e-8){if(Math.abs(u)>w)return}
+    else{const mid=-u/a,span=w/Math.abs(a);near=Math.max(near,mid-span);far=Math.min(far,mid+span)}
+    if(Math.abs(b)<1e-8){if(Math.abs(v)>d)return}
+    else{const mid=-v/b,span=d/Math.abs(b);near=Math.max(near,mid-span);far=Math.min(far,mid+span)}
+    if(near<far)back=Math.max(.045,near);
+  }
+  for(const o of hole.obs){
+    if(o.k==="R"&&o.spoke){
+      const a=rotorAngle(o,obsNow),ux=Math.cos(a),uz=Math.sin(a);
+      const w=rotorWidth(o)+.085;
+      disc(o.x,o.z,rotorHub(o)+.085);
+      box(o.x+ux*o.spoke/2,o.z+uz*o.spoke/2,ux,uz,o.spoke/2,w);
+      disc(o.x+ux*o.spoke,o.z+uz*o.spoke,w);
+    }else if(o.k==="m"||o.k==="b"){
+      const [x,z]=barAt(o),s=o.size||1;
+      if(o.pendulum)disc(x,z,o.radius+.1);
+      else box(x,z,o.rx,o.rz,s*(o.k==="m"?.5:.46)+.08,s*(o.k==="m"?.314:.14)+.08);
+    }else if(o.k==="spring")disc(o.x,o.z,o.radius+.085);
+    else if(o.k==="rift"){
+      // Keep the lens out of both portal frames, leaving their centres open.
+      for(const q of [o,o.exit])for(const side of [-1,1])disc(q.x+side*2.1,q.z,.58);
+    }
+  }
+  return back;
+}
+
 function followAim(p,dt){
 
   const base=groundAt(p.x,p.z).floor, y=base+Math.max(0,p.y||0);
@@ -3493,14 +3610,11 @@ function followAim(p,dt){
   // Use the lower of current and requested height as the lens rises.
   const slope=Math.max(1,(Math.min(camUp,height)-BALL)/(hole.railHeight+.12-BALL));
   const goal=Math.min(backDistance,Math.max(.35,(behind+.1)*slope));
-  camBack=goal<camBack?goal:camBack+(goal-camBack)*k;
-  // Raise the sightline promptly at rail edges and above nearby cart roofs.
-  let floor=rise+.12;
-  for(const {group} of carts){
-    const dx=p.x-group.position.x,dz=p.z-group.position.z,d=dx*sx+dz*sz;
-    if(d>0&&d<camBack+.4&&Math.abs(dx*sz-dz*sx)<.64)
-      floor=Math.max(floor,Math.min(2.9,.83*camBack/Math.max(.25,d)));
-  }
+  const clearance=clearBoom(p,sx,sz,goal);
+  const safe=Math.min(clearance,Math.max(.27,behind+.12+overview*.45));
+  camBack=Math.min(safe,camBack+(safe-camBack)*k);
+  // Keep a useful field of view when trapped against a wall or arm.
+  const floor=.55+1.37*easeFlight((1.65-camBack)/1.5);
   camUp=Math.max(floor,camUp+(height-camUp)*k);
   let back=camBack;
   // Glide through the arch rather than flying above its roof.
@@ -3696,7 +3810,7 @@ window.ResizeObserver && new ResizeObserver(refit).observe($("c"));
 const inviteCode = () => location.hash.match(/^#r-([a-z0-9]{5})$/i)?.[1].toUpperCase();
 function joinInvite() {
   const code = inviteCode();
-  if (!code || state !== "menu" || net.sess) return;
+  if (!code || state !== "menu" || net.sess || $("welcome24").open || $("loading10")) return;
   journey12.dismiss();takeName();
   history.replaceState(null, "", location.pathname + location.search);
   home();
@@ -4329,7 +4443,7 @@ let lastDrive12=null;
 let member23=null,golferSlot=0,recordPrefix="up12.practice.";
 function scoreKey(c,i){return recordPrefix+"best18."+c+"."+i;}
 function medal(n,par){return !n?"":n===1?"Ace":n<par?"Gold":n===par?"Silver":"Bronze";}
-function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+"ghost19."+(hole?.clash?4:COURSE)+"."+H;}
+function ghostKey(){return (journey12.active?"up12.career."+leagueKey()+".":recordPrefix)+"ghost233."+(hole?.clash?4:COURSE)+"."+H;}
 function resetRecording(){
   recording=[];comparison=null;playback=null;
   $("stopFilm").hidden=true;
@@ -4704,13 +4818,6 @@ function grandMove(h){
        frame.visible=!p||Math.abs(p.z-z)>12||intro>.48;
      }
    }
-   if(!p)continue;
-   const dx=p.x-g.position.x,dz=p.z-g.position.z,a=-g.rotation.y;
-   const f=dx*Math.cos(a)+dz*Math.sin(a);
-   const obscure=o.k==="R"?(f>-.2&&f<o.spoke+1.5&&Math.abs(dx*Math.sin(a)-dz*Math.cos(a))<1.25)||Math.hypot(dx,dz)<3:
-      o.pendulum?Math.hypot(dx,dz)<3.5:o.k==="b"?Math.abs(dx)<o.size*.5&&Math.abs(dz)<1.5:false;
-   const m=g.children[0].material;
-   if(m.transparent!==obscure){m.transparent=obscure;m.opacity=obscure?.24:1;m.depthWrite=!obscure;m.needsUpdate=true}
  }
  for(const {z,mesh,x,r,width} of world.userData.mouths||[]){
    const eye=camera.position;
@@ -4726,9 +4833,8 @@ function grandMove(h){
    }
    const under=Math.abs(eye.x-x)<r-1&&eye.y<Math.sqrt(Math.max(0,r*r-(eye.x-x)**2))+1;
    const near=Math.abs(eye.z-z);
-   const blocked=!under&&p&&Math.abs(p.z-z)<width+9&&intro<.4;
-   mesh.visible=!blocked||near>width+1;
-   mesh.material.opacity=blocked?clamp((near-width-1)*.25,.04,1):1;
+   const blocked=!under&&p&&Math.abs(p.z-z)<width+14&&near<width+4;
+   mesh.visible=!blocked;mesh.material.opacity=1;
  }
 }
 function featureArt(h,cave,cube,lights){
@@ -4802,11 +4908,11 @@ function featureArt(h,cave,cube,lights){
   drum.dispose();
 }
 // A different landmark at each finish. The rings sit behind the flag.
-function landmark(end,at,cave,cube,lights){
+function landmark(end,at,cave,cube,lights,parent){
   const [x,z]=at(end,0,1.51), mast=new THREE.Group(), dial=new THREE.Group(),b=batch();
   const col=[0x56efff,0xffb53a,0x53ffce,0xff5521][COURSE];
   const metal=[0x684dbe,0x974732,0xd09b4b,0x772742][COURSE];
-  mast.position.set(x,1.32,z);mast.rotation.y=-end.a;mast.add(dial);world.add(mast);
+  mast.position.set(x,1.32,z);mast.rotation.y=-end.a;mast.add(dial);parent.add(mast);
   const poly=new THREE.OctahedronGeometry(1,0);
   for(let j=0;j<36;j++){
     const a=j*Math.PI/18, u=Math.sin(a),v=Math.cos(a);
@@ -4919,7 +5025,7 @@ async function hash(s) {
     return "" + h;
   }
 }
-const BALL = 0.0637 * 2.5; // V19 radius in metres
+const BALL = 0.0637 * 2.5 * .875; // 12.5% smaller than V19, radius in metres
 
 
 
@@ -4969,6 +5075,7 @@ function flightRoute(h){
 }
 
 const fixes21=true;
+const solidRotors=true;
 const DEFAULT_LIMIT = 8;
 let strokeLimit = DEFAULT_LIMIT;
 function strokeScore(player, limit = strokeLimit) {
@@ -5693,7 +5800,7 @@ function release() {
   const scale=Math.hypot(1,dx*t.dx+dz*t.dz);
   vx=s*dx/scale; vz=s*dz/scale; vy=0;
   p.y=0; p.air=false; p.cup=false;
-  p.skip=false;p.jumped=false;p.guard21=0;
+  p.skip=false;p.jumped=false;p.guard21=0;p.sweepAt=Infinity;
   if(powerSkipV4 && pw>.5){
     const surface=surf(p);
     // Add a small vertical impulse relative to the local slope.
@@ -5849,6 +5956,64 @@ function featureContact(p,o,dt){
     p.soundAt=p.time+.08;
   }
 }
+// The broad face, rounded tip and fixed hub all use the same angle as the art.
+// Resolution is independent of the release guard used for carts and gates.
+function rotorWidth(o){return o.giant?.94:.90}
+function rotorHub(o){return o.giant?2.64:2.68}
+function solidRotor(p,o){
+  const dx=p.x-o.x,dz=p.z-o.z,r= Math.hypot(dx,dz),half=rotorWidth(o);
+  if(r>o.spoke+half+BALL)return;
+  const hub=rotorHub(o)+BALL;
+  if(r<hub && p.y<(o.giant?3.68:2.68)){
+    const nx=r?dx/r:0,nz=r?dz/r:1;
+    p.x=o.x+nx*hub;p.z=o.z+nz*hub;
+    const v=vx*nx+vz*nz;
+    if(v<0){vx-=1.66*v*nx;vz-=1.66*v*nz}
+  }
+  const a=rotorAngle(o,obsNow),ux=Math.cos(a),uz=Math.sin(a);
+  const along=Math.min(o.spoke,Math.max(0,(p.x-o.x)*ux+(p.z-o.z)*uz));
+  if(p.y>=(along>o.spoke-.65?(o.giant?2.04:1.91):(o.giant?1.87:1.78)))return;
+  const ex=p.x-o.x-along*ux,ez=p.z-o.z-along*uz,d=Math.hypot(ex,ez);
+  const reach=half+BALL;
+  if(d>=reach)return;
+  const rate=o.rate??FURNACE.rate;
+  const nx=d>1e-9?ex/d:-uz*Math.sign(rate),nz=d>1e-9?ez/d:ux*Math.sign(rate);
+  p.x+=nx*(reach-d+.00001);p.z+=nz*(reach-d+.00001);
+  const approach=(vx+uz*along*rate)*nx+(vz-ux*along*rate)*nz;
+  if(approach<0){
+    vx-=1.52*approach*nx;vz-=1.52*approach*nz;
+    const v=Math.hypot(vx,vz);
+    if(v>11.5){vx*=11.5/v;vz*=11.5/v}
+  }
+  if(r>o.spoke-.5)rail(p);
+}
+// At rest, players can putt again until a blade actually reaches the ball.
+// Compute the next contact from angular distance, including the round tip.
+// This time is also used when the server replays a Career shot.
+function nextSweep(p){
+  let next=Infinity;
+  for(const o of hole.obs){
+    if(o.k!=="R"||!o.spoke)continue;
+    const x=p.x-o.x,z=p.z-o.z,r=Math.hypot(x,z),w=rotorWidth(o)+BALL;
+    if(r>=o.spoke+w||r<=w)continue;
+    const rate=o.rate??FURNACE.rate;
+    const edge=r*r<=o.spoke*o.spoke+w*w?Math.asin(w/r):
+      Math.acos(Math.min(1,(r*r+o.spoke*o.spoke-w*w)/(2*r*o.spoke)));
+    const phase=(Math.atan2(z,x)-rotorAngle(o,obsNow))*Math.sign(rate);
+    const delta=Math.atan2(Math.sin(phase),Math.cos(phase));
+    const wait=delta < -edge?delta+2*Math.PI-edge:Math.max(0,delta-edge);
+    next=Math.min(next,obsNow+wait/Math.abs(rate));
+  }
+  return next;
+}
+function wakeBall(p){
+  obsNow=p.sweepAt;p.sweepAt=Infinity;
+  shot={x:p.x,z:p.z};
+  p.time=p.rest=p.still=p.soundAt=p.spin=p.brake=0;
+  p.cup=p.air=p.skip=p.jumped=false;p.guard21=0;
+  vx=vy=vz=0;
+}
+
 function obstacles(p,dt){
   // Ignore only a moving contact already present at release. Rebuild the
   // mask each substep so the first separation restores normal impacts.
@@ -5858,6 +6023,7 @@ function obstacles(p,dt){
   for(const o of hole.obs){
     const bit=1<<index++, guarded=fresh||(prior&bit);
     if(o.k==="spring"||o.k==="ramp"||o.k==="rift"){featureContact(p,o,dt);continue;}
+    if(solidRotors&&o.k==="R"&&o.spoke){solidRotor(p,o);continue}
     if(o.giant&&p.y>=(o.k==="m"?.68*o.size:o.pendulum?5.3:o.k==="b"?.31*o.size:o.spoke?FURNACE.height:.15))continue;
     if(!o.giant&&o.k!=="m" && p.y>=(o.spoke?FURNACE.height:.15)) continue;
     const at=o.k==="b"||o.k==="m"?barAt(o):[o.x,o.z], dx=p.x-at[0], dz=p.z-at[1];
@@ -5956,6 +6122,7 @@ function settle() {
     p.done=true; p.outcome="limit";
     toast("Stroke limit · scored "+(strokeLimit+1));
   }
+  p.sweepAt=solidRotors&&!p.done?nextSweep(p):Infinity;
   nextTurn();
 }
 // Solve sphere vs. the inner rail segments, including their rounded ends.
@@ -6098,7 +6265,7 @@ function physics(dt) {
   p.time=(p.time||0)+dt;
   if(p.out) return flyOut(p,dt);
   if(!p.cup && p.time>20 && !p.air) return settle();
-  if(!p.cup && (p.y||0)<(hole.arena?5.5:hole.furnace?FURNACE.height:.55) && obstacles(p,dt)) return;
+  if(!p.cup && (p.y||0)<(hole.arena?5.5:hole.furnace?(solidRotors?2.8:FURNACE.height):.55) && obstacles(p,dt)) return;
   if(p.air || p.cup) {
     if(p.skip && (p.y>.115 || p.cup))p.skip=false;
     if(!p.cup && p.y>.05) {
@@ -7411,7 +7578,7 @@ function clean(raw){
   if(!Array.isArray(row))break;
   const [n,shots]=row;
   if(!Number.isInteger(n)||n<1||n>8)break;
-  const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=8))&&s.every(Number.isFinite))?shots:null;
+  const proof=Array.isArray(shots)&&shots.length>=1&&shots.length<=goldLimit(list.length)&&shots.every(s=>Array.isArray(s)&&(s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=9))&&s.every(Number.isFinite))?shots:null;
   list.push([n,proof]);
   if(n>goldLimit(list.length-1))break;
  }
@@ -7670,7 +7837,7 @@ function finish(p){
  const success=points(selected,shots)===3,first=success&&k===cleared;
  const improved=!!shots&&shots<(best[selected]||9);
  if(k<=cleared&&(improved||(success&&!book[k]?.[1]&&k>=paid*3))){
-  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,8]):null;
+  const proof=success?recording.map(r=>[r.heading,r.power,r.spin,r.brake,r.start,9]):null;
   book[k]=[Math.min(shots,book[k]?.[0]??9),proof||book[k]?.[1]||null];save();
  }
  result={shots,first,success,improved};
@@ -7767,11 +7934,12 @@ return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
 <p><strong>Publisher</strong> · Underground Putt</p>
 <p>For help with privacy, account data or player conduct, contact us by email.</p>
 <p><a href="mailto:undergroundputthelp@gmail.com">undergroundputthelp@gmail.com</a></p>
-<p>Never send a password or guest key.</p>
+<p>Never send a password, recovery code or guest key.</p>
 <h3>What the game uses</h3>
 <p>Guest play uses a random golfer key on your device. The server uses a derived identifier for online play, wallets and rewards. Account creation adds a username, a salted password verifier and a session cookie. Sessions last up to 14 days. We use these records to identify your golfer and sync saves.</p>
 <p>The game stores Career scores and shot inputs, practice bests, multiplayer results, earned coins, ball purchases and equipment to run matches, verify rewards and restore progress. Guest backups include the name you choose. Settings, follows and replay footage stay on your device.</p>
 <h3>Who can see your data</h3>
+<p>For password recovery, the account database stores a one-way digest of each recovery code. Saved codes are replaced after use. When email recovery is available, you can choose to verify an email address. We store the verified address for account recovery until you replace it, remove it in Account or delete the account. Resend processes the address and delivery data to send verification and reset messages. Email codes expire after 10 minutes. Other players cannot see your address.</p>
 <p>Other players see a numbered golfer label, match activity, preset chat messages and scores. Ranked and Cup results can appear publicly even for private rooms. Only share invitation links with intended players.</p>
 <p>Hosting and database providers process network and game data to deliver the service. The hosted configuration uses Render and Turso. Requests include your network address. The account service uses temporary request counts to limit excessive attempts. This build contains no advertising or third-party tracking code.</p>
 <h3>Retention and choices</h3>
@@ -7783,6 +7951,22 @@ return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
  <p>Check your connection and retry to load a signed-in golfer. If you continue as a guest, new progress stays separate from your account.</p>
  <button id="sessionRetry23">Retry</button><button id="sessionGuest23">Continue as guest</button>
 </dialog>
+<dialog id="welcome24" aria-labelledby="welcomeTitle24" aria-describedby="welcomeCopy24">
+ <div class="entry24">
+  <h1 id="welcomeTitle24">Welcome to the course</h1>
+  <p id="welcomeCopy24">Log in, create a golfer or play as a guest.</p>
+  <div class="actions24">
+   <button id="enter24" class="gold24" type="button">Log in</button>
+   <button id="other24" type="button">Create account</button>
+   <button id="guest24" type="button">Play as guest</button>
+  </div>
+  <div class="links24">
+   <button type="button" id="help24">Forgot password?</button>
+   <button type="button" id="privacyWelcome24">Privacy</button>
+  </div>
+ </div>
+</dialog>
+
 <dialog id="account23" aria-labelledby="heading23">
  <form id="form23">
   <button type="button" id="close23" aria-label="Close account window">×</button>
@@ -7793,9 +7977,17 @@ return {cancelSync,rookieStars,status,open,finish,showResult,map,pad,merge,sync,
   <p id="copy23"></p>
   <div id="fields23">
    <label>Username<input id="name23" name="username" type="text" required minlength="3" maxlength="14" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your golfer name"></label>
-   <label>Password<span class="password23"><input id="pass23" name="password" type="password" required autocomplete="current-password" placeholder="Your password"><button type="button" id="reveal23">Show</button></span></label>
+   <label hidden id="emailField24">Recovery email<input type="email" autocomplete="email" id="email24" maxlength="254" autocapitalize="none" spellcheck="false" disabled></label>
+   <label hidden id="codeField24">Recovery code<input id="code24" autocomplete="one-time-code" maxlength="64" autocapitalize="characters" spellcheck="false" placeholder="Paste or enter your code" disabled></label>
+   <label id="passwordField24"><span id="passwordTitle24">Password</span><span class="password23"><input id="pass23" name="password" type="password" required autocomplete="current-password" placeholder="Your password"><button type="button" id="reveal23">Show</button></span></label>
    <label id="repeat23">Confirm password<input id="again23" name="confirmation" type="password" autocomplete="new-password" placeholder="Enter it again"></label>
   </div>
+  <div id="saved24" hidden><input id="savedCode24" aria-label="Your recovery code" readonly autocomplete="off" spellcheck="false"><button type="button" id="copyCode24">Copy recovery code</button></div>
+  <button type="button" class="help24" id="forgot24" hidden>Forgot password?</button>
+  <button type="button" class="help24" id="send24" hidden>Email me a code</button>
+  <button type="button" class="help24" id="backup24" hidden>Get recovery code</button>
+  <button type="button" class="help24" id="link24" hidden>Add recovery email</button>
+  <button type="button" class="help24" id="unlink24" hidden>Remove recovery email</button>
   <p role="status" aria-live="polite" id="status23"></p>
   <button type="submit" id="submit23">Log in</button>
   <button type="button" id="extra23">Continue as guest</button>
@@ -7844,7 +8036,7 @@ const account23=(()=>{
  document.addEventListener("visibilitychange",()=>{if(document.hidden)flush().catch(()=>{})});
  function apply(m){
   if(!m?.id)return;
-  member23=m;golferSlot=m.id;recordPrefix="up23.practice."+m.id+".";
+  mailAvailable=!!m.mailAvailable;member23=m;golferSlot=m.id;recordPrefix="up23.practice."+m.id+".";
   $("un").value=m.name;$("un").readOnly=true;takeName();access.textContent="Account";
   access.setAttribute("aria-label","Account settings for "+m.name);
   for(const [k,v] of Object.entries(m.progress.best))sv(recordPrefix+"best18."+k,Math.min(v,ls(recordPrefix+"best18."+k,99)));
@@ -7875,31 +8067,73 @@ const account23=(()=>{
   for(const p of ["bg_name.","up12.wallet.","up12.shop."])removeStored23(p+oldSlot);
   selectGuest23(freshGuest23());
  }
+ const gate=$("welcome24"),enter=$("enter24"),other=$("other24"),guest=$("guest24"),help=$("help24"),note=$("welcomeCopy24");
+ let pendingMember=null,offline=false,resolveChoice=null;
  const session=hosted?request("session",{guest:leagueKey()}).catch(()=>null):Promise.resolve({id:null});
- async function restore(){
-  let m=await session;
-  if(!m&&hosted){
-   const retry=$("sessionRetry23"),go=$("sessionGuest23"),prompt=$("sessionError23");
-   prompt.showModal();
-   while(!m){
-    const again=await new Promise(done=>{
-     retry.onclick=()=>done(true);go.onclick=()=>done(false);
-     prompt.oncancel=e=>{e.preventDefault();done(false)};
-    });
-    if(!again)break;
-    retry.disabled=go.disabled=true;retry.textContent="Checking…";
-    m=await request("session",{guest:leagueKey()}).catch(()=>null);
-    retry.disabled=go.disabled=false;retry.textContent="Retry";
-   }
-   prompt.close();
-  }
-  if(m?.id){finishLink(m);apply(m)}
-  else{
-   $("un").value=ls("bg_name."+golferSlot,"");
-   if(!m)access.textContent="Guest · Log in";
-  }
-  journey12.sync();
+ function prepareChoice(m){
+  offline=!m&&hosted;mailAvailable=!!m?.mailAvailable;
+  pendingMember=m?.id?m:null;
+  if(pendingMember)finishLink(pendingMember);
+  $("un").value=ls("bg_name."+golferSlot,"");
+  if(offline)access.textContent="Guest · Log in";
+  $("welcomeTitle24").textContent=m?.id?"Welcome back":"Welcome to the course";
+  note.textContent=!hosted?"Guest play is available on this device.":offline?"Can’t reach the server. Retry or play as a guest on this device.":m?.id?"Your golfer is signed in. Guest progress stays separate.":"Log in, create a golfer or play as a guest.";
+  enter.textContent=m?.id?"Continue as "+m.name:offline?"Retry connection":"Log in";
+  other.textContent=m?.id?"Switch account":"Create account";
+  enter.hidden=!hosted;other.hidden=!hosted||offline;help.hidden=!hosted||offline||!!m?.id;
+  guest.classList.toggle("gold24",!hosted);
  }
+ async function restore(){prepareChoice(await session)}
+ function proceed(){
+  if(!resolveChoice)return;
+  const done=resolveChoice;resolveChoice=null;
+  pendingMember=null;gate.close();
+  journey12.exportBook();journey12.sync();done();
+ }
+ function welcome(){
+  return new Promise(done=>{
+   resolveChoice=done;
+   const art=$("loading10").querySelector("picture");
+   gate.prepend(art);gate.showModal();
+   (enter.hidden?guest:enter).focus({preventScroll:true});
+   let last=[];
+   function poll(){
+    if(!gate.open)return;
+    requestAnimationFrame(poll);
+    if(dialog.open||$("privacy23").open||!navigator.getGamepads)return;
+    const p=Array.from(navigator.getGamepads()).find(Boolean);if(!p)return;
+    const keys=p.buttons.map(b=>b.pressed),edge=i=>keys[i]&&!last[i];
+    const buttons=[...gate.querySelectorAll("button")].filter(b=>!b.hidden&&!b.disabled);
+    const i=buttons.indexOf(document.activeElement),dir=+edge(13)-edge(12)||+edge(15)-edge(14);
+    if(buttons.length&&(dir||i<0))buttons[i<0?0:(i+dir+buttons.length)%buttons.length].focus();
+    if(edge(0)&&i>=0)buttons[i].click();
+    last=keys;
+   }
+   requestAnimationFrame(poll);
+  })
+ }
+ gate.oncancel=e=>e.preventDefault();
+ gate.addEventListener("keydown",e=>e.stopPropagation());
+ enter.onclick=async()=>{
+  if(offline){
+   enter.disabled=true;enter.textContent="Checking…";
+   const m=await request("session",{guest:leagueKey()}).catch(()=>null);
+   if(gate.open)prepareChoice(m);
+   enter.disabled=false;
+   return;
+  }
+  if(pendingMember){apply(pendingMember);showSetup();proceed();return}
+  open("login");
+ };
+ other.onclick=()=>open(pendingMember?"login":"signup");
+ help.onclick=()=>open("reset");
+ guest.onclick=()=>{
+  if(pendingMember||offline)keep(null);
+  proceed();
+ };
+ $("privacyWelcome24").onclick=()=>$("privacyOpen23").click();
+
+
  function clearMember(id){
   for(const k of storageKeys23()){
    if(k.startsWith("up23.practice."+id+".")||k.startsWith("up12.career."+id+".")||
@@ -7907,47 +8141,118 @@ const account23=(()=>{
   }
  }
  const del=$("delete23");
- del.onclick=()=>screen("delete");
+ let mailAvailable=false;
+ const loginMethods=["login","signup","forgot","reset"];
  function screen(next){
-  mode=next;const signed=mode==="account",create=mode==="signup",removing=mode==="delete";
-  $("heading23").textContent=signed?member23.name:"Golfer account";
-  del.hidden=!signed;
-  $("tabs23").hidden=signed||removing;$("fields23").hidden=signed;
-  $("name23").parentElement.hidden=removing;
-  if(removing)$("heading23").textContent="Delete account?";
-  $("login23").setAttribute("aria-pressed",String(!create));
-  $("signup23").setAttribute("aria-pressed",String(create));
-  $("copy23").textContent=signed?"Your career, personal bests, coins and balls are linked to this account.":create?
-    "Keep this guest’s progress and coins. Use 3–14 letters, numbers or underscores and a password of 15–128 characters. Save your password. There is no password recovery and your old guest key will stop working.":
-    "Pick up where you left off on any device. Your guest progress stays on this device.";
-  if(removing)$("copy23").textContent="This permanently deletes "+member23.name+", its progress, coins, balls and leaderboard results. Enter your password to confirm. This cannot be undone.";
-  $("repeat23").hidden=!create;
-  $("name23").disabled=signed||removing;$("pass23").disabled=signed;
-  $("again23").disabled=!create;$("again23").required=create;
-  $("pass23").autocomplete=create?"new-password":"current-password";
+  mode=next;
+  const signed=mode==="account",create=mode==="signup",reset=mode==="reset",login=mode==="login",saved=mode==="saved";
+  const named=loginMethods.includes(mode),needsEmail=["forgot","link","verify"].includes(mode);
+  const needsCode=reset||mode==="verify",needsPass=!["verify","forgot","account","saved"].includes(mode);
+  const titles={login:"Golfer account",signup:"Golfer account",account:member23?.name,delete:"Delete account?",
+   reset:"Reset password",forgot:"Email a reset code",backup:member23?.hasCode?"Replace recovery code?":"Get a recovery code",
+   saved:"Save your recovery code",link:"Recovery email",verify:"Check your inbox",unlink:"Remove recovery email?"};
+  const labels={login:"Log in",signup:"Create account",delete:"Permanently delete",account:"Sync progress",reset:"Reset password",
+   forgot:"Send reset code",backup:member23?.hasCode?"Replace code":"Get code",saved:"Done",link:"Send verification code",verify:"Verify email",unlink:"Remove email"};
+  const hints={
+   login:"Pick up where you left off on any device. Your guest progress stays on this device.",
+   signup:"Keep this guest’s progress and coins. Choose a username with 3–14 letters, numbers or underscores and a password of 8–128 characters. Save your recovery code after signup. Your old guest key will stop working.",
+   account:"Your progress, coins and balls are linked to this account. "+(member23?.hasCode?"Keep your recovery code private.":"Set up a recovery code before you log out.")+(member23?.hasEmail?" Recovery email verified.":""),
+   delete:"This permanently deletes "+member23?.name+", its progress, coins, balls and leaderboard results. Enter your password to confirm. This cannot be undone.",
+   reset:"Use your saved recovery code"+(mailAvailable?" or a code sent to a verified email":"")+". Resetting signs you out on every device. If you never set up recovery, you need your current password.",
+   forgot:"Enter your username and the recovery email you previously verified. Check your spam folder too.",
+   backup:"Enter your current password. A new code replaces your old one and cancels pending password resets.",
+   saved:"Save this one-time code with your username, "+member23?.name+", in a safe place. It won’t be shown again. Never share it, even with support.",
+   link:"Enter an email you control and your current password. Verify the new address before using it for recovery.",
+   verify:"Enter the verification code sent to "+$("email24").value+". It expires in 10 minutes.",
+   unlink:"Enter your password to remove the verified email and cancel email resets. Keep your saved recovery code."
+  };
+  $("heading23").textContent=titles[mode];$("copy23").textContent=hints[mode];
+  $("tabs23").hidden=!(login||create);
+  $("login23").setAttribute("aria-pressed",String(login));$("signup23").setAttribute("aria-pressed",String(create));
+  $("fields23").hidden=signed||saved;
+  function field(input,label,show){
+   const el=$(input);el.disabled=!show;el.required=show;$(label).hidden=!show;
+  }
+  $("name23").parentElement.hidden=!named;$("name23").disabled=!named;
+  field("email24","emailField24",needsEmail);$("email24").readOnly=mode==="verify";
+  field("code24","codeField24",needsCode);
+  field("pass23","passwordField24",needsPass);
+  field("again23","repeat23",create||reset);
+  $("passwordTitle24").textContent=reset?"New password":named?"Password":"Current password";
+  $("pass23").autocomplete=(create||reset)?"new-password":"current-password";
+  $("pass23").placeholder=create||reset?"8–128 characters":"Your password";
   $("pass23").type="password";$("reveal23").textContent="Show";
-  $("pass23").value=$("again23").value="";
-  $("submit23").textContent=removing?"Permanently delete":signed?"Sync progress":create?"Create account":"Log in";
-  $("extra23").textContent=removing?"Cancel":signed?"Log out":"Continue as guest";
+  $("pass23").value=$("again23").value=$("code24").value="";
+  if(!needsEmail)$("email24").value="";
+  $("saved24").hidden=!saved;
+  if(!saved)$("savedCode24").value="";
+  $("forgot24").hidden=!login||!hosted;
+  $("send24").hidden=!reset||!mailAvailable;
+  $("backup24").hidden=!signed;$("backup24").textContent=member23?.hasCode?"Replace recovery code":"Get recovery code";
+  $("link24").hidden=!signed||!mailAvailable;
+  $("link24").textContent=member23?.hasEmail?"Change recovery email":"Add recovery email";
+  $("unlink24").hidden=!signed||!member23?.hasEmail;
+  del.hidden=!signed;
+  $("submit23").textContent=labels[mode];
+  $("extra23").hidden=saved;
+  $("extra23").textContent=signed?"Log out":login||create?"Continue as guest":mode==="reset"?"Back to login":"Cancel";
   status.textContent=!hosted?"Accounts are available in the hosted game.":signed&&pending?"Progress is waiting to sync.":"";
   $("submit23").disabled=!hosted;
+  dialog.scrollTop=0;
  }
- function open(){
+ function showCode(code){
+  member23.hasCode=true;
+  screen("saved");$("savedCode24").value=code;
+ }
+ for(const [id,which] of Object.entries({delete23:"delete",forgot24:"reset",send24:"forgot",backup24:"backup",link24:"link",unlink24:"unlink"})){
+  $(id).onclick=()=>screen(which);
+ }
+ $("copyCode24").onclick=async()=>{
+  const code=$("savedCode24");
+  try{await navigator.clipboard.writeText(code.value);status.textContent="Copied. Store it privately."}
+  catch{code.focus();code.select();code.setSelectionRange(0,code.value.length);status.textContent="Code selected. Use Copy or write it down."}
+ };
+ function open(next){
   if(dialog.open)return;
-  form.reset();screen(member23?"account":"login");dialog.showModal();
+  form.reset();screen(member23?"account":typeof next==="string"?next:"login");dialog.showModal();
   if(!member23)$("name23").focus();
  }
  function busy(b){
   locked=b;
   for(const button of form.querySelectorAll("button"))button.disabled=b;
+  for(const i of form.querySelectorAll("input"))if(i.id!=="savedCode24")i.readOnly=b||i.id==="email24"&&mode==="verify";
  }
  form.onsubmit=async e=>{
   e.preventDefault();if(locked)return;
-  const name=$("name23").value.trim(),password=$("pass23").value;
+  if(mode==="saved"){dialog.close();return}
+  const name=member23?.name||$("name23").value.trim(),password=$("pass23").value;
+  const email=$("email24").value.trim(),code=$("code24").value.trim();
   if(!member23&&!/^[A-Za-z0-9_]{3,14}$/.test(name))return status.textContent="Use 3–14 letters, numbers or underscores.";
-  if(mode==="signup"&&password!==$("again23").value)return status.textContent="The passwords don’t match.";
-  busy(true);status.textContent=mode==="delete"?"Deleting…":member23?"Syncing…":mode==="signup"?"Creating your golfer…":"Logging in…";
+  if(!$("pass23").disabled&&([...password].length<8||[...password].length>128||!password.trim()))return status.textContent="Use a password of 8–128 characters.";
+  if((mode==="signup"||mode==="reset")&&password!==$("again23").value)return status.textContent="The passwords don’t match.";
+  busy(true);status.textContent="Please wait…";
   try{
+   if(mode==="forgot"){
+    await request("forgot",{name,email});screen("reset");
+    status.textContent="If the account and verified email match, a code will arrive shortly. It expires in 10 minutes. Wait one minute before requesting another.";
+    return;
+   }
+   if(mode==="reset"){
+    await request("reset",{name,code,password});
+    sv("up23.change",Date.now());if(pendingMember?.name.toLowerCase()===name.toLowerCase())prepareChoice({id:null,mailAvailable});screen("login");
+    status.textContent="Password reset. Log in with your new password to get a new recovery code.";
+    return;
+   }
+   if(["backup","link","verify","unlink"].includes(mode)){
+    const msg=await request(mode,{name,id:member23.id,password,email,code});
+    if(mode==="backup"){showCode(msg.backupCode);return}
+    if(mode==="link"){screen("verify");return}
+    member23.hasEmail=mode==="verify";
+    screen("account");status.textContent=member23.hasEmail?"Recovery email verified.":"Recovery email removed.";
+    return;
+   }
+
+
    if(mode==="delete"&&member23){
     const {id,name}=member23;
     journey12.cancelSync();clearTimeout(timer);pending=false;
@@ -7961,13 +8266,15 @@ const account23=(()=>{
     const m=await request("session");if(m?.id!==member23.id)throw Error("Session expired. Log out and log in again.");
     apply(m);status.textContent="Progress synced.";return;
    }
-   const create=mode==="signup",guest=leagueKey(),data={name,password,guest};
+   const create=mode==="signup",guest=leagueKey(),data={name,password,guest,issueBackup:true};
    if(create)Object.assign(data,{guest,progress:progress()});
    const m=await request(mode,data);
    const confirmed=await request("session",{guest});
    if(confirmed?.id!==m.id)throw Error("Allow cookies for this game, then log in. If you just signed up, use the same credentials.");
    journey12.cancelSync();finishLink(confirmed);
-   quit();apply(confirmed);journey12.sync();dialog.close();showSetup();toast("Welcome, "+m.name+"!");
+   quit();apply(confirmed);journey12.sync();showSetup();
+   if(m.backupCode)showCode(m.backupCode);else{dialog.close();toast("Welcome, "+m.name+"!")}
+   if(gate.open&&!m.backupCode)proceed();
    sv("up23.change",Date.now());
   }catch(err){
    if(mode==="delete"&&member23){saveSoon();journey12.sync()}
@@ -7976,8 +8283,14 @@ const account23=(()=>{
   finally{busy(false)}
  };
  $("extra23").onclick=async()=>{
-  if(mode==="delete")return screen("account");
-  if(!member23)return dialog.close();
+  if(mode==="reset")return screen("login");
+  if(mode==="forgot")return screen("reset");
+  if(member23&&mode!=="account")return screen("account");
+  if(!member23){
+   dialog.close();
+   if(gate.open)guest.click();
+   return;
+  }
   busy(true);status.textContent="Logging out…";
   try{
     try{await flush()}catch{}
@@ -7989,12 +8302,12 @@ const account23=(()=>{
  $("close23").onclick=()=>dialog.close();
  $("reveal23").onclick=()=>{const show=$("pass23").type==="password";$("pass23").type=show?"text":"password";$("reveal23").textContent=show?"Hide":"Show"};
  dialog.oncancel=e=>{if(locked)e.preventDefault()};
- dialog.onclose=()=>form.reset();
+ dialog.onclose=()=>{form.reset();$("savedCode24").value="";if(mode==="saved"&&member23)proceed()};
  dialog.addEventListener("keydown",e=>e.stopPropagation());
  access.onclick=open;
  $("un").addEventListener("click",()=>{if(member23)open()});
  addEventListener("storage",e=>{if(e.key==="up23.change"){journey12.cancelSync();clearTimeout(timer);pending=false;member23=null;keep(null);location.reload()}});
- return {open,restore,saveSoon};
+ return {open,restore,saveSoon,welcome};
 })();
 
 </script>
@@ -8027,11 +8340,14 @@ addEventListener("load", async () => {
     loadingStep(6, "Ready");
     await paint();
     refit();
-    startGameLoop();
-    restoreLobby();
+    const choice=account23.welcome();
     loader.classList.add("fade12");
     if (loader.getAnimations().length) loader.addEventListener("transitionend", () => loader.remove(), {once:true});
     else loader.remove();
+    await choice;
+    loader.remove();
+    startGameLoop();
+    restoreLobby();
   } catch (err) {
     console.error("Underground Putt startup failed", err);
     loadingError(renderer ? "Couldn’t load the cave." : "Couldn’t start 3D graphics. Check WebGL.");

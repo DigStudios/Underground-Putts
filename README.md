@@ -1,4 +1,4 @@
-# Underground Putt V23.1
+# Underground Putt V23.3
 
 **Windows and Render** — The public game address, publisher Underground Putt and contact undergroundputthelp@gmail.com are already set in release.json. The web build is ready to upload. Open START-HERE.html for GitHub instructions. Keep your existing Render service, Turso database and private settings. The hosting example in tools is for reference only. After deploying, use npm run check-web to compare the hosted game with this build.
 
@@ -10,13 +10,13 @@ Use npm run setup for public configuration. This also sets the Bundle ID and bui
 
 Run the included Node server. Use http://localhost:8080 for local testing and HTTPS for a public site. The frontend, account endpoints and game sockets share the same origin. File previews and static hosting support guest play only. Keep the server database private. Do not upload local SQLite files to the repository.
 
-Use Log in on the main menu to sign up or return. Choose a unique username of 3–14 letters, numbers or underscores and a password of 15–128 characters. Sign-in names are case insensitive. The server displays numbered golfer labels in matches and standings. Save your password in a password manager. There is no email or forgotten-password recovery in this release.
+On the welcome screen, choose Log in, Create account or Play as guest. Signed-in players can continue as their golfer, switch accounts or play separately as a guest. Choose a unique username of 3–14 letters, numbers or underscores and a password of 8–128 characters. Sign-in names are case insensitive. The server displays numbered golfer labels in matches and standings. Save your password in a password manager. Save your one-time recovery code when it appears. If you have an existing session, open Account and choose Get recovery code. Forgot password? accepts your saved code or, when configured, a code sent to a previously verified email. See RECOVERY.md for setup and limitations.
 
 Sign up on the device with your guest golfer. This links the golfer, wallet and ball collection and moves the guest progress into the new account. To use a former golfer key, restore it through Online → Sync golfer before signing up. After linking, that key alone cannot access the account. Logging in to a different existing account keeps guest progress separate.
 
 Career results and practice bests sync automatically. Account → Sync progress refreshes them manually. Coins and balls continue to come from the server. Replays and settings stay local. Sessions last up to 14 days. Choose Account → Log out on shared devices. When the server is unreachable, retry or explicitly continue as a guest. To permanently erase the account, finish or leave active games and wait for pending results, then use Account → Delete account and confirm with the password.
 
-The server adds up23_users and up23_sessions to the same SQLite or Turso database. Preserve your existing database and take a backup before updating. Deploy both client and server together. Players with an old tab should use Restart now.
+The server adds up23_users, up23_sessions and up24_recovery to the same SQLite or Turso database. Preserve your existing database and take a backup before updating. Deploy both client and server together. Players with an old tab should use Restart now.
 
 ## Playing camera
 
@@ -25,7 +25,7 @@ The default playing view rides low behind the ball. Pinch or use the mouse wheel
 
 ## Previous map fixes
 
-Stopped balls settle on the nearer ferry bank. Moving obstacles already touching the ball at release can strike it again once clear. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers, larger ball and original cup. Previous career shot proofs remain supported.
+Stopped balls settle on the nearer ferry bank. Island jumps carry farther with approach speed. Flag distances are marked direct. This build keeps the V20 flyovers and original cup. Previous career shot proofs remain supported.
 
 Extract the complete ZIP with its subdirectories. Keep the full source ZIP separately. For multiplayer, deploy the repository to a Node web service. GitHub Pages alone can only serve the static game.
 
@@ -37,9 +37,11 @@ Open index.html after extraction. Career opens the Crystal Trail in Rookie Tour.
 
 The opening camera starts at the cup, follows the complete layout, then settles into your own aiming view. The flight takes about 5 to 11 seconds depending on the length of the route. Opening flights cannot be skipped by tapping. Reduce Motion remains available for solo play. Online, the server waits for connected golfers to load, starts the group flight, then waits for cameras to land before counting down. A stalled client gets up to 15 seconds to load and 8 extra seconds to land. Disconnected golfers do not block a start. COUNT_MS can extend the final countdown beyond three seconds.
 
-## Larger balls
+## Ball size and obstacles
 
-The ball diameter is now 31.85 cm. The cup and arrow retain their original dimensions. The arrow starts farther forward for visibility. Career progress and personal bests carry over. The server still verifies previous shots with the original ball size. New ghost recordings use a separate slot.
+The playing ball is 12.5% smaller in diameter, approximately 27.87 cm. The cup size and shot power are unchanged. The game, shot preview and multiplayer service use the same radius. Older Career shot records are verified using their original physics. Existing progress carries over. Replay ghosts use a separate slot so older trajectories do not appear in the new game.
+
+Spinning obstacles remain opaque. A blade can deflect a ball already touching it at release or strike a resting ball when it reaches it. You can play again as soon as the ball stops. An automatic impact adds no stroke. The camera moves closer and higher when an obstacle is behind the ball. The finish decorations sit beyond the back rail and move out of view when the camera is behind them.
 
 ## Into the Deep
 
@@ -133,7 +135,7 @@ Deploying a new version can erase the old local database on a free Render servic
 
     node turso.cjs import "PATH_TO_BACKUP"
 
-Use a clean staging database for import. V12 and V23 backups can supply credits, leaderboard entries, guest profiles, accounts, purchases and equipped balls. Sessions are omitted. Expect to sign in again. Test a repeat import before switching and reconcile accounts and balances against the backup. Do not merge active player databases with this tool. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
+Use a clean staging database for import. V12 and V23 backups can supply credits, leaderboard entries, guest profiles, accounts, purchases and equipped balls. V23.2 recovery digests and verified email addresses are included when present. Sessions, pending verifications and temporary email codes are omitted. Expect to sign in again. Test a repeat import before switching and reconcile accounts and balances against the backup. Do not merge active player databases with this tool. A browser balance is a display cache and cannot be used as proof of credits. If you do not have old records to preserve, skip the import.
 
 
 

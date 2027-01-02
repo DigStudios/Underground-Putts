@@ -14,6 +14,8 @@ function packaging(){
  assert.ok(sw.startsWith('const build="'+build+'"'))
  for(const f of JSON.parse(sw.match(/files=(\[.*?\]);/)[1]))assert.ok(read(f).length)
  for(const file of [mobile,web]){
+   for(const id of ["welcome24","guest24","forgot24","savedCode24"])assert.ok(file.includes('id="'+id+'"'))
+   assert.ok(file.includes("8–128 characters"))
    assert.ok(file.includes('name="putt-build" content="'+build+'"'))
    assert.ok(file.includes(require("../policy.cjs").body))
    assert.doesNotMatch(file,/id="tournaments"/)
@@ -23,6 +25,7 @@ function packaging(){
  assert.ok(sw.includes("support.html"))
  assert.ok(!mobile.includes('$("tools").appendChild(full)'))
  assert.ok(read("ios/PrivacyInfo.xcprivacy").includes("NSPrivacyCollectedDataTypeProductInteraction"))
+ assert.ok(read("ios/PrivacyInfo.xcprivacy").includes("NSPrivacyCollectedDataTypeEmailAddress"))
  assert.ok(read("ios/UndergroundPutt.xcodeproj/xcshareddata/xcschemes/UndergroundPutt.xcscheme").includes('BlueprintIdentifier="00000000000000000000001A"'))
  assert.doesNotMatch(mobile,/<link\s|<script[^>]*\ssrc=|<text y=%22|updates\.js|src(?:set)?="cave\d+\.webp"/i)
  for(const sound of ["cavern","drift","mine","molten","temple","tour","win"])assert.ok(mobile.includes('"18-'+sound+'":function()'))

@@ -16,7 +16,7 @@ if (!marker.test(html)) throw Error("Missing putt-build tag");
 const worker = read("sw.js").toString().replace(/^const build=.*\r?\n/,"");
 const hash = crypto.createHash("sha256").update(worker).update(html.replace(marker,""));
 for (const name of names) {
-  if ((files.includes(name) && name !== "index.html") || /^(accounts\.cjs|server\.js|sim\.js|league\.cjs|shop-store\.cjs|turso\.cjs|ws-.*\.cjs)$/.test(name))
+  if ((files.includes(name) && name !== "index.html") || /^(accounts\.cjs|recovery\.cjs|server\.js|sim\.js|league\.cjs|shop-store\.cjs|turso\.cjs|ws-.*\.cjs)$/.test(name))
     hash.update(name).update(read(name));
 }
 const build = hash.digest("hex").slice(0,20);

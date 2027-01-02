@@ -26,6 +26,7 @@ function checkClient(){
  a.run('finish({st:2,outcome:"holed"});selected=H=1;finish({st:2,outcome:"holed"})')
  b.run('finish({st:2,outcome:"holed"})')
  assert.equal(tab(shared).run("book.length"),2)
+ assert.equal(tab(shared).run("book[0][1][0][5]"),9)
  const blocked=tab({setItem(){throw Error()},getItem(){throw Error()}})
  const quota=local(),original="a".repeat(48)
  quota.setItem("league.v10.0",JSON.stringify(original))
@@ -84,7 +85,7 @@ async function checkAccount(storage,cloud){
  await storage.store(id,JSON.stringify({data:{"best18.4.1":3}}))
  const user=await api("signup",{...credentials,progress:{trail:[[1,null]],best:{"4.0":4}}})
  assert.equal(user.status,200);assert.equal(user.linked,true);assert.equal(user.coins,350);assert.equal(user.progress.best["4.1"],3)
- const proof=[[0,.5,0,0,1,8],[0,.5,0,0,3,8]]
+ const proof=[[0,.5,0,0,1,9],[0,.5,0,0,3,9]]
  assert.equal((await api("save",{id:user.id,progress:{best:{"4.0":3},trail:[[2,proof]]}})).status,200)
  assert.equal((await api("logout")).status,200);assert.equal((await api("session")).id,null)
  const m=await api("login",{...credentials,name:"localuser"})
@@ -119,7 +120,7 @@ async function cloudFixture(){
  const remote=turso.open({endpoint:"mock",token:"fixture"})
  const tmp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"putt-test-")),file=path.join(tmp,"source.sqlite")
  try{
-  await remote.ready();await checkAccount(remote,true)
+  await remote.ready();await checkAccount(remote,true);await require("./recovery.cjs")(remote,true)
   const golfer=(id,score,account,timeout=false)=>({id,tag:"tag-"+id,name:"Golfer "+id,account,sc:Array(9).fill(score),outcomes:Array(9).fill(timeout?"timeout":"holed")})
   const entries=[golfer(1,1,"a",true),golfer(2,2,"b"),golfer(3,3,"b"),golfer(4,4,"c"),golfer(5,5,"d")]
   const room={players:new Map(entries.map(p=>[p.id,p])),set:{mode:"ranked",course:1},public:true,coinEvent:"fixture"}
@@ -134,13 +135,19 @@ async function cloudFixture(){
   console.log("Passed cloud SQL fixture for eligible payouts, duplicate writes, current layout and friends filtering.")
   const src=new DatabaseSync(file)
   src.exec("CREATE TABLE up23_users(golfer,username,salt,verifier,progress,rev);INSERT INTO up23_users VALUES('g','Test','s','v','{}',1);CREATE TABLE up12_balls(golfer,skin,price);INSERT INTO up12_balls VALUES('g','basketball',500);CREATE TABLE up12_anime_balls(golfer,skin,price);INSERT INTO up12_anime_balls VALUES('g','flashpoint',750);CREATE TABLE up12_equipped(golfer,skin);INSERT INTO up12_equipped VALUES('g','flashpoint');CREATE TABLE podium_credits(golfer,event,coins,place,played);INSERT INTO podium_credits VALUES('g','event',25,1,1);")
+  assert.equal(await turso.importCopy(remote,file),5)
+  src.exec("CREATE TABLE up24_recovery(golfer,backup,email,reset_token);INSERT INTO up24_recovery VALUES('g','digest','test@example.invalid','temp');")
   src.close()
-  for(let n=0;n<2;n++)assert.equal(await turso.importCopy(remote,file),5)
+  for(let n=0;n<2;n++)assert.equal(await turso.importCopy(remote,file),6)
+  const recovered=db.prepare("SELECT backup,email,reset_token FROM up24_recovery WHERE golfer='g'").get()
+  assert.equal(recovered.backup,"digest")
+  assert.equal(recovered.email,"test@example.invalid")
+  assert.equal(recovered.reset_token,null)
   assert.equal(db.prepare("SELECT count(*) AS n FROM up23_users").get().n,1)
   const inv=await remote.inventory("g")
   assert.equal(inv.skin,"flashpoint");assert.equal(inv.owned.length,2);assert.equal(inv.coins,25-500-750)
   console.log("Passed repeat migration of users, receipts, credits and equipment. No remote requests.")
  }finally{global.fetch=oldFetch;db.close();fs.unlinkSync(file);fs.rmdirSync(tmp)}
 }
-;(async()=>{checkClient();await checkAccount(league,false);await cloudFixture()})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>league.close())
+;(async()=>{checkClient();await checkAccount(league,false);await require("./recovery.cjs")(league,false);await cloudFixture()})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>league.close())
 

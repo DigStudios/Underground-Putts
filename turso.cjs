@@ -163,6 +163,7 @@ async function importCopy(remote,filename){
     }
     for(const [table,fields] of Object.entries({
       up23_users:"golfer,username,salt,verifier,progress,rev",
+      up24_recovery:"golfer,backup,email",
       up12_balls:"golfer,skin,price",up12_anime_balls:"golfer,skin,price",up12_equipped:"golfer,skin"
     })){
       if(!has(table))continue;

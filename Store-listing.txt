@@ -30,18 +30,18 @@ Choose Hold or Pull controls, adjust the aim wheel and earn coins through Career
 Play as a guest or create an optional account to sync Career progress and practice bests. Online matches, account sync and server-verified rewards require an internet connection.
 
 WHAT TO TEST IN TESTFLIGHT
-Play one complete round. Rotate the phone during play, try Hold and Pull and check the aim wheel near the home indicator. Try guest play in airplane mode. Reconnect, create a test account, save progress and sign in again. Play an online match with a second phone, briefly switch apps and rejoin. Check the result and coin balance. Delete only a disposable account. Report your phone model, iOS version and steps to reproduce. Never include passwords or guest keys.
+Play one complete round. Putt from behind the cup, play a shot into a spinning arm, and let an arm strike a stopped ball. Check that no extra stroke is added. Rotate the phone during play, try Hold and Pull and check the aim wheel near the home indicator. Try guest play in airplane mode. Reconnect, create a test account and keep the recovery code private. Save progress, log out and use Forgot password? to reset your password. Sign in again and check your scores. Play an online match with a second phone, briefly switch apps and rejoin. Check the result and coin balance. Delete only a disposable account. Report your phone model, iOS version and steps to reproduce. Never include passwords, recovery codes or guest keys.
 
 APP REVIEW NOTES
 Underground Putt is a 3D mini golf game with 45 holes. The courses, game logic, artwork and audio are bundled with the app. The online service runs multiplayer matches and handles account sync, leaderboards and earned rewards.
 
-For a quick round, choose Learn, then Practice a hole. Select a course and hole and choose Just this hole. Drag to aim, hold to charge and release to shoot. Career begins with Rookie Tour. If a session lookup fails, retry or choose guest play for offline practice.
+For a quick round, choose Play as guest on the welcome screen, then Learn and Practice a hole. Select a course and hole and choose Just this hole. Drag to aim, hold to charge and release to shoot. Career begins with Rookie Tour. If a session lookup fails, retry or choose guest play for offline practice.
 
-Accounts are optional. Use Log in / Sign up on the main menu to access the supplied review account. Account settings include Sync progress, Log out and Delete account. Deletion requires the password. Please create a separate disposable account to test deletion.
+Accounts are optional. Choose Log in on the welcome screen to access the supplied review account. Create account offers a one-time recovery code. Save it privately. Account settings include Sync progress, Log out and Delete account. Deletion requires the password. Please create a separate disposable account to test deletion.
 
 To test multiplayer, open Online, create a private lobby and join from another device using the room code. Ready the second player, then start as host. Public labels are numbered. In-match chat uses preset messages. Ranked and Cup scores can appear publicly, including for private rooms. The Shop uses coins earned through gameplay. There is no real-money checkout.
 
-The privacy policy is available from Privacy on the main menu.
+The privacy policy is available from Privacy on the welcome screen and main menu.
 
 PUBLISHER CHECKLIST   /   DO NOT PASTE THIS SECTION INTO REVIEW NOTES
 • Public brand — Underground Putt

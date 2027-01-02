@@ -79,7 +79,7 @@ function loadHole(r, i) {
   r.playMs=process.env.HOLE_MS?HOLE_MS:r.set.seconds*1000;
   r.go=r.loadUntil+r.flightMs+8500+Math.max(3000,COUNT_MS);
   r.end=r.go+r.playMs;
-  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, loaded23:false, landed23:false, guard21: 0, jumped: false, skip:false, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
+  r.players.forEach((p) => Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, st: 0, n: 0, loaded23:false, landed23:false, sweepAt:Infinity, guard21: 0, jumped: false, skip:false, done: false, outcome:null, moving: false, cup: false, air: false, rest: 0, time: 0, out: 0, shot: { x: 0, z: 0 } }));
   let k = 0; // spread the balls out on the tee, two rows of six
   r.players.forEach((p) => { p.x = (k % 6 - (Math.min(r.players.size, 6) - 1) / 2) * .4; p.z = Math.floor(k / 6) * .36; p.shot = { x: p.x, z: p.z }; k++; });
   info(r); all(r, holeMsg(r));
@@ -217,6 +217,7 @@ function step(r, now) {
   // shots can otherwise cross an entire ball diameter in one server tick.
   const parts=r.set.collide && r.players.size>1 ? 4 : 1;
   for(const p of r.players.values()){
+    if(!p.moving&&p.sweepAt<=(now-r.go)/1000)r.sim.wake(p,(now-r.go)/1000);
     if(p.moving) p.n++;
   }
   for(let i=0;i<parts;i++){
@@ -259,24 +260,29 @@ async function verifyTrail(group,runs,ws){
   for(let j=0;j<3;j++){
    const k=group*3+j,shots=runs[j],legacy=shots?.[0]?.length===5;
    const version=legacy?1:shots?.[0]?.[5];
-   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8)return false;
+   if(!legacy && version!==2 && version!==3 && version!==4 && version!==5 && version!==6 && version!==7 && version!==8 && version!==9)return false;
    const test=checks[version]??=sim(legacy,version),h=test.course(k%9,0,Math.floor(k/9)%4);
    const goldLimit=h.par-(k<9?0:1);
    if(!Array.isArray(shots)||shots.length<1||shots.length>goldLimit)return false;
    const ball={...h.tee,y:0,st:0,th:0,banks:0,out:0,done:false};
    let prev=-1;
-   for(const shot of shots){
+   for(const [index,shot] of shots.entries()){
     if(ball.done||!Array.isArray(shot)||(legacy?shot.length!==5:shot.length!==6||shot[5]!==version)||!shot.every(Number.isFinite))return false;
     const [angle,power,spin,brake,start]=shot;
     if(start<0||start<=prev||start>1e8||power<.04||power>1||Math.abs(spin)>1||brake<0||brake>1)return false;
     prev=start;
     test.clock(start);test.hit(ball,angle,power,spin,brake);
-    for(let n=0;n<60&&ball.moving;n++){
-     if(ws.readyState!==1)return false;
-     test.step(ball,360,true);
-     await new Promise(resolve=>setImmediate(resolve));
-    }
-    if(ball.moving)return false;
+    // A waiting ball can be struck again without spending a stroke.
+    const until=shots[index+1]?.[4]??Infinity;
+    let slices=0;
+    do{
+      while(ball.moving){
+        if(++slices>360||ws.readyState!==1)return false;
+        test.step(ball,360,true);
+        await new Promise(resolve=>setImmediate(resolve));
+      }
+      if(version===9 && test.time()>until+1e-6)return false;
+    }while(version===9 && test.wake(ball,until));
    }
    if(ball.outcome!=="holed"||ball.st!==shots.length||ball.st>goldLimit)return false;
   }

@@ -1,5 +1,6 @@
 "use strict";
 const crypto=require("node:crypto");
+const recovery=require("./recovery.cjs");
 const scrypt=require("node:util").promisify(crypto.scrypt);
 const hash=s=>crypto.createHash("sha256").update(s).digest("hex");
 const random=n=>crypto.randomBytes(n).toString("hex");
@@ -25,7 +26,7 @@ function cookie(req){
 const idFor=g=>"member."+g.slice(0,24);
 function validProof(run){
  return Array.isArray(run)&&run.length>0&&run.length<=8&&run.every(s=>Array.isArray(s)&&
-   (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=8))&&s.every(Number.isFinite));
+   (s.length===5||(s.length===6&&Number.isInteger(s[5])&&s[5]>=2&&s[5]<=9))&&s.every(Number.isFinite));
 }
 function combine(a,b){
  const progress={trail:[],best:{}};
@@ -48,9 +49,10 @@ function combine(a,b){
  if(Buffer.byteLength(text)>110000)throw Error("profile too large");
  return text;
 }
-function open(storage,revoke,canDelete=()=>true){
+function open(storage,revoke,canDelete=()=>true,send=recovery.delivery()){
  const query=storage.accountQuery;
  const rows=async(sql,...args)=>(await query([[sql,args]]))[0];
+ const codes=recovery.open({rows,send,derive,revoke});
  const deleting=new Set();
  // All dependent rows are removed in the same statement as the account.
  // The two storage backends have distinct names for results, credits and guest saves.
@@ -65,7 +67,7 @@ function open(storage,revoke,canDelete=()=>true){
    DELETE FROM podium_credits WHERE golfer=OLD.golfer;
    DELETE FROM rounds WHERE player=substr(OLD.golfer,1,12);`}
  END`;
- const ready=()=>query([...schema,cascade].map(sql=>[sql,[]]));
+ const ready=()=>query([...schema,cascade,...recovery.schema].map(sql=>[sql,[]]));
  const session=async digest=>digest?(await rows("SELECT u.golfer,username,progress,rev,expires FROM up23_sessions s JOIN up23_users u ON s.golfer=u.golfer WHERE digest=? AND expires>?",digest,Date.now()))[0]:null;
  const claimed=async g=>!!(await rows("SELECT 1 FROM up23_users WHERE golfer=?",g))[0];
  const limits=new Map();
@@ -97,14 +99,16 @@ function open(storage,revoke,canDelete=()=>true){
    if(digest){await rows("DELETE FROM up23_sessions WHERE digest=?",digest);revoke(digest)}
    setCookie("");return reply(200,{ok:true});
   }
-  async function result(user){
+  async function result(user,backupCode=null){
    const inv=await storage.inventory(user.golfer);
+   const [state]=await rows("SELECT backup IS NOT NULL AS saved,email IS NOT NULL AS verified FROM up24_recovery WHERE golfer=?",user.golfer);
    const linked=typeof m.guest==="string"&&/^[0-9a-f]{48}$/.test(m.guest)&&hash(m.guest)===user.golfer;
-   return reply(200,{name:user.username,id:idFor(user.golfer),linked,progress:JSON.parse(user.progress),...inv});
+   return reply(200,{name:user.username,id:idFor(user.golfer),linked,progress:JSON.parse(user.progress),...inv,
+     mailAvailable:!!send,hasCode:!!state?.saved,hasEmail:!!state?.verified,...(backupCode?{backupCode}:{})});
   }
   if(action==="session"||action==="save"){
    let user=await session(digest);
-   if(action==="session")return user?result(user):reply(200,{id:null});
+   if(action==="session")return user?result(user):reply(200,{id:null,mailAvailable:!!send});
    for(let n=0;n<4;n++){
     if(!user||m.id!==idFor(user.golfer))return fail(401,"Log in again to sync this golfer.");
     const progress=combine(JSON.parse(user.progress),m.progress);
@@ -114,15 +118,48 @@ function open(storage,revoke,canDelete=()=>true){
    }
    return fail(409,"Please sync again.");
   }
-  if(!["login","signup","delete"].includes(action))return fail(404,"Unknown action.");
+  const manage=["backup","link","verify","unlink"].includes(action);
+  if(!manage&&!["login","signup","delete","forgot","reset"].includes(action))return fail(404,"Unknown action.");
   const name=typeof m.name==="string"?m.name.trim():"",pass=m.password;
   if(!/^[A-Za-z0-9_]{3,14}$/.test(name))return fail(400,"Use 3–14 letters, numbers or underscores.");
-  if(typeof pass!=="string"||[...pass].length<15||[...pass].length>128||!pass.trim())return fail(400,"Use a password of 15–128 characters.");
+  if(!["forgot","verify"].includes(action)&&(typeof pass!=="string"||[...pass].length<8||[...pass].length>128||!pass.trim()))return fail(400,"Use a password of 8–128 characters.");
   const source=process.env.RENDER?req.headers["x-forwarded-for"]?.split(",").at(-1)?.trim():null;
-  if(excess("ip:"+(source||req.socket.remoteAddress),45)||excess("user:"+name.toLowerCase(),10)||busy>=3)return fail(429,"Too many attempts. Try again later.");
+  const email=recovery.address(m.email);
+  if(["forgot","link","verify"].includes(action)){
+   if(!send)return fail(503,"Email recovery is unavailable. Use a saved recovery code.");
+   if(!email)return fail(400,"Enter a valid email address.");
+  }
+  const scope=action==="reset"?"reset":action==="forgot"?"forgot":manage?"settings":"user";
+  if(excess("ip:"+(source||req.socket.remoteAddress),45)||excess(scope+":"+name.toLowerCase(),scope==="forgot"?4:10)||busy>=3||
+     (["forgot","link"].includes(action)&&excess("mail:"+hash(email),6)))return fail(429,"Too many attempts. Try again later.");
+  if(action==="forgot"){
+   // Respond before lookup and delivery so unknown and known addresses behave alike.
+   reply(200,{ok:true});
+   void codes.request(name,email).catch(()=>console.warn("Password email could not be processed. Check storage and email delivery settings."));
+   return;
+  }
   let user;
   busy++;
   try{
+   if(action==="reset"){
+    if(!await codes.reset(name,m.code,pass))return fail(400,"Invalid username or code. Check the code or request a new one.");
+    return reply(200,{ok:true});
+   }
+   if(manage){
+    const current=await session(digest);
+    if(!current||m.id!==idFor(current.golfer)||name!==current.username)return fail(401,"Log in again to update recovery.");
+    const g=current.golfer;
+    if(action==="verify")return await codes.confirm(g,digest,email,m.code)?reply(200,{ok:true}):fail(400,"Invalid or expired verification code.");
+    const [record]=await rows("SELECT salt,verifier FROM up23_users WHERE golfer=?",g);
+    if(!record||!crypto.timingSafeEqual(await derive(pass,record.salt),Buffer.from(record.verifier,"hex")))return fail(401,"Incorrect password.");
+    if(action==="backup"){
+     const backupCode=await codes.issue(g,record.verifier,digest);
+     return backupCode?reply(200,{backupCode}):fail(409,"Log in again and retry.");
+    }
+    if(action==="unlink")return await codes.remove(g,digest)?reply(200,{ok:true}):fail(409,"Log in again and retry.");
+    try{return await codes.start(g,digest,email)?reply(200,{ok:true}):fail(409,"Log in again and retry.")}
+    catch{return fail(503,"Could not send a verification email. Keep your saved recovery code and try later.")}
+   }
    if(action==="delete"){
     const current=await session(digest);
     if(!current||m.id!==idFor(current.golfer)||current.username!==name)return fail(401,"Log in again before deleting your account.");
@@ -146,7 +183,7 @@ function open(storage,revoke,canDelete=()=>true){
     const progress=combine(saved,m.progress);
     const [row]=await rows("INSERT INTO up23_users(golfer,username,salt,verifier,progress) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING golfer,username,progress",golfer,name,salt,verifier,progress);
     if(!row)return fail(409,"That username or golfer is already registered. Try another name or log in.");
-    user=row;revoke(null,golfer);
+    user={...row,verifier};revoke(null,golfer);
    }else{
     [user]=await rows("SELECT golfer,username,salt,verifier,progress FROM up23_users WHERE username=?",name);
     const proof=await derive(pass,user?.salt||random(16));
@@ -154,9 +191,10 @@ function open(storage,revoke,canDelete=()=>true){
    }
   }finally{busy--}
   const token=random(32);
-  await query([["DELETE FROM up23_sessions WHERE expires<=? OR digest=?",[Date.now(),digest]],["INSERT INTO up23_sessions SELECT ?,golfer,? FROM up23_users WHERE golfer=? AND username=? ON CONFLICT(digest) DO NOTHING",[hash(token),Date.now()+life*1000,user.golfer,user.username]]]);
+  await query([["DELETE FROM up23_sessions WHERE expires<=? OR digest=?",[Date.now(),digest]],["INSERT INTO up23_sessions SELECT ?,golfer,? FROM up23_users WHERE golfer=? AND username=? AND verifier=? ON CONFLICT(digest) DO NOTHING",[hash(token),Date.now()+life*1000,user.golfer,user.username,user.verifier]]]);
   if(digest)revoke(digest);
-  setCookie(token);return result(user);
+  const backup=m.issueBackup===true?await codes.issue(user.golfer,user.verifier):null;
+  setCookie(token);return result(user,backup);
  }
  return {ready,session,claimed,origin,cookie,idFor,deleting:g=>deleting.has(g),handle(req,res){handle(req,res).catch(()=>{if(!res.headersSent)res.writeHead(503);res.end(JSON.stringify({error:"Unable to reach account storage. Try again."}))})}};
 }
